@@ -103,6 +103,11 @@ func (s *Server) apply(ctx *sim.Context, c command) {
 			game.Answer(ctx, sess.entity, c.x)
 		}
 		return
+	case cmdItem:
+		if game != nil {
+			game.ItemOp(ctx, sess.entity, c.action, c.x, c.y, c.target, int(c.id))
+		}
+		return
 	}
 	if game != nil && game.Busy(sess.entity) {
 		return // pas de déplacement pendant un dialogue

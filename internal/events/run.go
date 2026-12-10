@@ -21,6 +21,12 @@ type Env interface {
 	LuaCommand(name string, args map[string]any) (string, error)
 	// LuaCondition évalue une condition de module.
 	LuaCondition(name string, args map[string]any) (bool, error)
+	// Give ajoute des objets au sac et renvoie ce qui n'a pas tenu ; Take
+	// les retire (tout ou rien) ; Count compte ; HasTag cherche un tag.
+	Give(item string, qty int) (left int, err error)
+	Take(item string, qty int) bool
+	Count(item string) int
+	HasTag(tag string) bool
 }
 
 // Output est ce que le joueur doit voir : un message ou un choix.
@@ -140,6 +146,14 @@ func (r *Run) advance(env Env) (*Output, error) {
 				r.frames = nil
 				return nil, err
 			}
+		case "donner":
+			left, err := env.Give(c.Donner.Objet, c.Donner.Qty())
+			if err == nil && left > 0 {
+				r.pending = &Command{Message: "Votre sac est plein : une partie n'a pas pu être prise."}
+				return r.output(env), nil
+			}
+		case "retirer":
+			env.Take(c.Retirer.Objet, c.Retirer.Qty())
 		case "lua":
 			// Une commande de module absent ou en erreur est sautée (journalisée
 			// par l'environnement) : l'événement continue.
@@ -179,6 +193,14 @@ func (r *Run) test(c *Condition, env Env) bool {
 	case c.Lua != "":
 		ok, err := env.LuaCondition(c.Lua, c.Args)
 		return err == nil && ok
+	case c.Objet != "":
+		m := 1
+		if c.Min != nil {
+			m = *c.Min
+		}
+		return env.Count(c.Objet) >= m
+	case c.Tag != "":
+		return env.HasTag(c.Tag)
 	}
 	return false
 }

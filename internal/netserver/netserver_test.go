@@ -17,11 +17,13 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/gameplay"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/modules"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/netserver"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence/sqlitestore"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/protocol"
@@ -55,11 +57,19 @@ func newHarness(t *testing.T) *harness {
 	}
 	t.Cleanup(func() { store.Close() })
 	acc := accounts.New(store, true).WithIterations(1000)
-	lib, err := events.LoadDir("../../monde/evenements", atlas, nil)
+	eventBus := bus.New(log)
+	mods := modules.NewManager("../../modules", eventBus, log)
+	if err := mods.Load([]string{"base"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(mods.Close)
+	lib, err := events.LoadDir("../../monde/evenements", atlas, mods)
 	if err != nil {
 		t.Fatal(err)
 	}
 	game := gameplay.New(atlas, lib, log)
+	game.SetBus(eventBus)
+	game.SetModules(mods)
 	ns, err := netserver.New(netserver.Config{
 		Game:     game,
 		StartMap: "village", StartPoint: "depart", ResourcesDir: "../../monde",
@@ -81,6 +91,7 @@ func newHarness(t *testing.T) *harness {
 	l.AddSystem(game.System())
 	l.AddSystem(ns.OutputSystem())
 
+	mods.SetNotifier(ns)
 	h := &harness{t: t, net: ns, loop: l, world: w, stop: make(chan struct{}), done: make(chan struct{})}
 	h.srv = httptest.NewServer(ns.Handler())
 	go func() {
@@ -542,3 +553,136 @@ func TestActionsAndEvents(t *testing.T) {
 }
 
 var testLogOut io.Writer = io.Discard
+
+// inv lit les messages « inventaire » jusqu'à ce que cond soit vraie.
+func (c *client) inv(cond func(sac []any, eq map[string]any) bool) {
+	c.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		m := c.next(protocol.TypeInventaire)
+		if cond(m["sac"].([]any), m["equipement"].(map[string]any)) {
+			return
+		}
+	}
+	c.t.Fatal("inventaire jamais conforme")
+}
+
+func pile(sac []any, i int) (string, float64) {
+	p := sac[i].(map[string]any)
+	o, _ := p["objet"].(string)
+	q, _ := p["quantite"].(float64)
+	return o, q
+}
+
+func (c *client) item(op string, slot int, extra ...func(*protocol.ClientMessage)) {
+	m := protocol.ClientMessage{Type: protocol.TypeObjet, Operation: op, Case: slot}
+	for _, f := range extra {
+		f(&m)
+	}
+	c.send(m)
+}
+
+func TestInventoryAndChests(t *testing.T) {
+	h := newHarness(t)
+	c, me := h.play("Bohort", "graal123", "Bohort")
+	if cat := c.next(protocol.TypeObjets); len(cat["liste"].([]any)) != 7 {
+		t.Fatalf("catalogue : %v", cat)
+	}
+	c.inv(func(sac []any, _ map[string]any) bool { return len(sac) == gameplay.DefaultBagSize })
+
+	// Coffre de la place, en (22 ; 13).
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 21, Y: 14})
+	coffre := c.actionsWith(gameplay.ActionOpen, "coffre_place")
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionOpen, Cible: coffre})
+	ct := c.next(protocol.TypeConteneur)
+	cases := ct["cases"].([]any)
+	if o, q := pile(cases, 0); o != "base.pomme" || q != 5 {
+		t.Fatalf("coffre : %v", cases)
+	}
+	if o, _ := pile(cases, 2); o != "base.cle_maison" {
+		t.Fatalf("coffre : %v", cases)
+	}
+	c.item("prendre", 2) // la clé
+	c.item("prendre", 0) // les pommes
+	c.inv(func(sac []any, _ map[string]any) bool {
+		o0, _ := pile(sac, 0)
+		o1, q1 := pile(sac, 1)
+		return o0 == "base.cle_maison" && o1 == "base.pomme" && q1 == 5
+	})
+	// Déposer une pomme… non : déposer toute la pile, puis la reprendre.
+	c.item("deposer", 1)
+	c.inv(func(sac []any, _ map[string]any) bool { o, _ := pile(sac, 1); return o == "" })
+	c.item("prendre", 0)
+	c.inv(func(sac []any, _ map[string]any) bool { o, _ := pile(sac, 1); return o == "base.pomme" })
+
+	// Manger une pomme : une de moins, et le module « base » réagit.
+	c.item("utiliser", 1)
+	if n := c.next(protocol.TypeNotification); !strings.Contains(n["texte"].(string), "Pomme") {
+		t.Fatalf("notification : %v", n)
+	}
+	c.inv(func(sac []any, _ map[string]any) bool { _, q := pile(sac, 1); return q == 4 })
+	// La clé ne s'utilise pas.
+	c.item("utiliser", 0)
+	if e := c.next(protocol.TypeErreur); !strings.Contains(e["message"].(string), "ne s'utilise pas") {
+		t.Fatalf("%v", e)
+	}
+	// Ranger : la clé passe en case 5.
+	c.item("ranger", 0, func(m *protocol.ClientMessage) { m.Vers = 5 })
+	c.inv(func(sac []any, _ map[string]any) bool { o, _ := pile(sac, 5); return o == "base.cle_maison" })
+
+	// S'éloigner ferme le coffre.
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 30, Y: 15})
+	c.next(protocol.TypeConteneurFerme)
+
+	// Maison : le coffre verrouillé s'ouvre avec la clé.
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 10, Y: 9})
+	c.dialogue("Il fait bon")
+	c.answer(0)
+	c.next(protocol.TypeFinDialogue)
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 3, Y: 3})
+	cm := c.actionsWith(gameplay.ActionOpen, "coffre_maison")
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionOpen, Cible: cm})
+	ct = c.next(protocol.TypeConteneur)
+	if o, _ := pile(ct["cases"].([]any), 1); o != "base.hache" {
+		t.Fatalf("coffre de la maison : %v", ct)
+	}
+	c.item("prendre", 1)
+	c.inv(func(sac []any, _ map[string]any) bool { o, _ := pile(sac, 0); return o == "base.hache" })
+	c.item("equiper", 0)
+	c.inv(func(sac []any, eq map[string]any) bool {
+		o, _ := pile(sac, 0)
+		hand, _ := eq["main_droite"].(map[string]any)
+		return o == "" && hand != nil && hand["objet"] == "base.hache"
+	})
+	c.send(protocol.ClientMessage{Type: protocol.TypeObjet, Operation: "desequiper", Emplacement: "main_droite"})
+	c.inv(func(sac []any, eq map[string]any) bool {
+		o, _ := pile(sac, 0)
+		return o == "base.hache" && len(eq) == 0
+	})
+	// Jeter la hache.
+	c.item("jeter", 0)
+	c.inv(func(sac []any, _ map[string]any) bool { o, _ := pile(sac, 0); return o == "" })
+
+	// Le contenu des coffres et le sac font partie du monde (sauvegardés).
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	chests := 0
+	ecs.Each(h.world, func(_ ecs.EntityID, _ *core.Conteneur) { chests++ })
+	bag := ecs.Get[core.Inventaire](h.world, ecs.EntityID(me))
+	if chests != 2 || bag == nil || bag.Cases[5].Objet != "base.cle_maison" {
+		t.Fatalf("coffres %d, sac %+v", chests, bag)
+	}
+}
+
+func TestLockedChestWithoutKey(t *testing.T) {
+	h := newHarness(t)
+	c, _ := h.play("Galaad", "graal123", "Galaad")
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 10, Y: 9})
+	c.dialogue("Il fait bon")
+	c.answer(0)
+	c.next(protocol.TypeFinDialogue)
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 3, Y: 3})
+	cm := c.actionsWith(gameplay.ActionOpen, "coffre_maison")
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionOpen, Cible: cm})
+	c.dialogue("verrouillé")
+}

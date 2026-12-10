@@ -60,8 +60,9 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `comptes.inscription_libre` | `true` | Un nom de compte libre crée le compte à la première connexion |
 | `comptes.personnages_max` | 3 | Nombre de personnages par compte |
 | `modules.dossier` | `modules` | Dossier des modules |
-| `modules.actifs` | `["accueil", "cloches"]` | Modules chargés |
+| `modules.actifs` | `["base", "accueil", "cloches"]` | Modules chargés |
 | `modules.reglages` | vide | Réglages par module |
+| `inventaires.taille_sac` / `taille_coffre` | 24 / 12 | Nombre de cases |
 | `reseau.dossier_client` | vide | Servir le client depuis ce dossier au lieu de la copie intégrée |
 | `reseau.envoi_tous_les_ticks` | 1 | Fréquence d'envoi de l'état aux joueurs |
 | `reseau.vitesse_joueur` | 4 | Cases par seconde |
@@ -102,6 +103,7 @@ internal/events/         événements façon RPG Maker (JSON) et leur interprét
 internal/gameplay/       actions, déclencheurs, dialogues
 internal/bus/            bus d'événements (cœur et modules)
 internal/modules/        chargeur de modules JSON + Lua
+internal/items/          objets (catalogue des modules) et inventaires
 modules/                 modules de gameplay
 internal/netserver/      entrée publique : HTTP, WebSocket, échanges avec la boucle
 client/                  client web Phaser (intégré à l'exécutable)

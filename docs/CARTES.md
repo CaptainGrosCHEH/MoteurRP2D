@@ -44,7 +44,7 @@ automatiquement ; celles qu'on ne modifie pas gardent leur valeur par défaut.
 | `point` | **obligatoire, unique** | — | Arrivée d'une porte, point de départ… |
 | `zone` | **obligatoire, unique** | — | Zone nommée (place, quartier…) |
 | `obstacle` | libre | — | Cases infranchissables |
-| `coffre` | **obligatoire, unique** (identifiant) | `verrouille` | Coffre que l'on peut ouvrir (contenu à l'étape 5) |
+| `coffre` | **obligatoire, unique** (identifiant) | `verrouille`, `cle`, `contenu` | Coffre que l'on ouvre pour prendre ou déposer des objets. `contenu` : contenu de départ, par exemple `base.pomme:3, base.pain`. Verrouillé : s'ouvre si le joueur a un objet portant le tag `cle` (par exemple `cle:maison`). |
 | `apparition_pnj` | libre | `pnj`*, `nombre`, `rayon` | Fait apparaître des PNJ |
 | `evenement` | libre (sert de libellé : « Examiner « panneau » ») | `declencheur` (action, contact, automatique), `script`*, `une_fois` | Lance l'événement `script` (voir [EVENEMENTS.md](EVENEMENTS.md)) |
 

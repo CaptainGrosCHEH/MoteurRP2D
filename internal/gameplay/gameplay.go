@@ -23,6 +23,7 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/items"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/modules"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/protocol"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
@@ -56,6 +57,9 @@ type Engine struct {
 	bus     *bus.Bus
 	mods    *modules.Manager
 	players map[ecs.EntityID]*player
+
+	bagSize, chestSize int
+	noItems            *items.Catalog // catalogue vide quand aucun module n'est relié
 }
 
 type player struct {
@@ -67,11 +71,17 @@ type player struct {
 	runNPC         ecs.EntityID
 	shown          bool   // un dialogue est affiché chez le client
 	lastActions    string // dernière liste envoyée (JSON)
+
+	container     ecs.EntityID // coffre ouvert, ou 0
+	lastInventory string
+	lastContainer string
+	lastCatalog   any // catalogue déjà envoyé
 }
 
 // New crée le moteur.
 func New(atlas *tilemap.Atlas, lib *events.Library, log *slog.Logger) *Engine {
-	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{}}
+	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{},
+		bagSize: DefaultBagSize, chestSize: DefaultChestSize}
 }
 
 // SetBus relie le moteur au bus d'événements (joueur_entre, joueur_sort,
@@ -95,6 +105,7 @@ func (e *Engine) publish(ctx *sim.Context, name string, data bus.Data) {
 // automatiques de sa carte se déclenchent.
 func (e *Engine) Join(ctx *sim.Context, id ecs.EntityID, out Player) {
 	p := &player{out: out, arrivalPending: true}
+	e.ensureInventory(ctx.World, id)
 	if pos := ecs.Get[core.Position](ctx.World, id); pos != nil {
 		p.lastMap, p.lastCell = pos.Carte, pos.Cell()
 	}
@@ -228,7 +239,7 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 		case ActionExamine:
 			e.trigger(ctx, id, m, o)
 		case ActionOpen:
-			e.openChest(ctx, id, o)
+			e.openChest(ctx, id, m, o)
 		case ActionPass:
 			e.passDoor(ctx, id, o)
 		}
@@ -253,15 +264,6 @@ func (e *Engine) object(w *ecs.World, id ecs.EntityID, target string) (*tilemap.
 		}
 	}
 	return nil, nil
-}
-
-// openChest : le contenu des coffres arrive avec les inventaires (étape 5).
-func (e *Engine) openChest(ctx *sim.Context, id ecs.EntityID, o *tilemap.Object) {
-	text := "Le coffre est vide."
-	if o.Bool("verrouille") {
-		text = "Ce coffre est verrouillé."
-	}
-	e.start(ctx, id, &events.Event{Name: "coffre", Commandes: []events.Command{{Message: text}}}, 0)
 }
 
 // passDoor fait franchir une porte.
@@ -477,6 +479,7 @@ func (e *Engine) System() sim.System {
 				e.contact(ctx, id, m, c)
 			}
 			e.sendActions(w, id, p)
+			e.sendInventory(w, id, p)
 		}
 	}}
 }

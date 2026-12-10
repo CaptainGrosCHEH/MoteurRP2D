@@ -26,10 +26,14 @@
   },
   "modules": {
     "dossier": "modules",
-    "actifs": ["accueil", "cloches"],
+    "actifs": ["base", "accueil", "cloches"],
     "reglages": {
       "cloches": {"heure_debut": 7, "heure_fin": 21}
     }
+  },
+  "inventaires": {
+    "taille_sac": 24,
+    "taille_coffre": 12
   },
   "persistance": {
     "chemin": "data/monde.db",

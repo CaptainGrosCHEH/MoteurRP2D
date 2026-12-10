@@ -1,0 +1,18 @@
+{
+  "objets": [
+    {"id": "pomme", "nom": "Pomme", "icone": "🍎", "description": "Croquante et sucrée.",
+     "tags": ["nourriture", "fruit"], "pile_max": 20, "consommable": true},
+    {"id": "pain", "nom": "Pain", "icone": "🍞", "description": "Encore tiède.",
+     "tags": ["nourriture"], "pile_max": 10, "consommable": true},
+    {"id": "hache", "nom": "Hache", "icone": "🪓", "description": "Pour couper du bois.",
+     "tags": ["outil:hache", "arme"], "emplacement": "main_droite"},
+    {"id": "pioche", "nom": "Pioche", "icone": "⛏️", "description": "Pour casser la pierre.",
+     "tags": ["outil:pioche"], "emplacement": "main_droite"},
+    {"id": "chapeau", "nom": "Chapeau de paille", "icone": "👒", "description": "Protège du soleil.",
+     "tags": ["vetement"], "emplacement": "tete"},
+    {"id": "cle_maison", "nom": "Clé de la maison", "icone": "🗝️", "description": "Ouvre le coffre de la maison.",
+     "tags": ["cle:maison"]},
+    {"id": "lettre", "nom": "Lettre cachetée", "icone": "✉️", "description": "Une lettre trouvée sous la dalle gravée.",
+     "tags": ["document"], "utilisable": true}
+  ]
+}

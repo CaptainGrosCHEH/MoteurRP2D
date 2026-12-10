@@ -169,6 +169,15 @@ func loadEvents(cfg config.Config, atlas *tilemap.Atlas, reg events.LuaRegistry,
 	for _, w := range lib.Warnings {
 		log.Warn(w)
 	}
+	if reg, ok := reg.(*modules.Manager); ok {
+		warnings, err := gameplay.ValidateChests(atlas, reg.Catalog())
+		if err != nil {
+			return nil, err
+		}
+		for _, w := range warnings {
+			log.Warn(w)
+		}
+	}
 	log.Info("événements chargés", "dossier", cfg.Cartes.Evenements, "nombre", lib.Len())
 	return lib, nil
 }
@@ -198,6 +207,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	game := gameplay.New(atlas, lib, log)
 	game.SetBus(eventBus)
 	game.SetModules(mods)
+	game.SetInventorySizes(cfg.Inventaires.TailleSac, cfg.Inventaires.TailleCoffre)
 
 	// SIGHUP (« systemctl reload ») : rechargement à chaud des modules et
 	// des événements, au début du tick suivant.
@@ -390,13 +400,21 @@ func printMaps(cfg config.Config, out io.Writer) error {
 	for _, w := range lib.Warnings {
 		fmt.Fprintln(out, "Attention :", w)
 	}
+	chestWarnings, err := gameplay.ValidateChests(atlas, mods.Catalog())
+	if err != nil {
+		fmt.Fprintln(out, "ERREUR :", err)
+		return errors.New("coffres invalides")
+	}
+	for _, w := range chestWarnings {
+		fmt.Fprintln(out, "Attention :", w)
+	}
 	fmt.Fprintf(out, "Dossier : %s — %d carte(s) ; %s — %d événement(s) : %s\n",
 		cfg.Cartes.Dossier, atlas.Len(), cfg.Cartes.Evenements, lib.Len(), strings.Join(lib.Names(), ", "))
 	var ids []string
 	for _, m := range mods.Modules() {
 		ids = append(ids, m.ID)
 	}
-	fmt.Fprintf(out, "Modules actifs : %s\n", strings.Join(ids, ", "))
+	fmt.Fprintf(out, "Modules actifs : %s ; %d objet(s)\n", strings.Join(ids, ", "), len(mods.Catalog().All()))
 	for _, name := range atlas.Names() {
 		m, _ := atlas.Get(name)
 		fmt.Fprintf(out, "\n%s — %d×%d cases de %d×%d px, %d cases bloquées\n",

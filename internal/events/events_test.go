@@ -66,6 +66,7 @@ type fakeEnv struct {
 	perso, monde core.Memoire
 	period       string
 	teleports    []Destination
+	bag          map[string]int
 }
 
 func (f *fakeEnv) Memory(scope string) *core.Memoire {
@@ -83,6 +84,22 @@ func (f *fakeEnv) LuaCommand(name string, args map[string]any) (string, error) {
 func (f *fakeEnv) LuaCondition(name string, args map[string]any) (bool, error) {
 	return name == "vrai", nil
 }
+func (f *fakeEnv) Give(item string, qty int) (int, error) {
+	if f.bag == nil {
+		f.bag = map[string]int{}
+	}
+	f.bag[item] += qty
+	return 0, nil
+}
+func (f *fakeEnv) Take(item string, qty int) bool {
+	if f.bag[item] < qty {
+		return false
+	}
+	f.bag[item] -= qty
+	return true
+}
+func (f *fakeEnv) Count(item string) int  { return f.bag[item] }
+func (f *fakeEnv) HasTag(tag string) bool { return tag == "cle:maison" && f.bag["base.cle"] > 0 }
 
 func ptr[T any](v T) *T { return &v }
 

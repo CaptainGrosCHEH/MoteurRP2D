@@ -1,5 +1,14 @@
 {
   "commandes": [
-    {"message": "Vous marchez sur une dalle gravée. On y lit : « Jour {jour}, {heure} ».", "nom": ""}
+    {"message": "Vous marchez sur une dalle gravée. On y lit : « Jour {jour}, {heure} »."},
+    {"si": {"objet": "base.lettre"},
+     "sinon": [
+       {"si": {"interrupteur": "lettre_trouvee"},
+        "sinon": [
+          {"message": "Une lettre dépasse de sous la dalle. Vous la ramassez."},
+          {"donner": {"objet": "base.lettre"}},
+          {"interrupteur": "lettre_trouvee"}
+        ]}
+     ]}
   ]
 }

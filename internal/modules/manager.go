@@ -15,6 +15,7 @@ import (
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/items"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
 )
 
@@ -55,12 +56,20 @@ type Manager struct {
 	modules    []*Module
 	commands   map[string]luaFn // « module.nom »
 	conditions map[string]luaFn
+	catalog    *items.Catalog // objets déclarés par les modules actifs
 }
 
 // NewManager crée le gestionnaire (aucun module chargé).
 func NewManager(dir string, b *bus.Bus, log *slog.Logger) *Manager {
-	return &Manager{dir: dir, bus: b, log: log, commands: map[string]luaFn{}, conditions: map[string]luaFn{}}
+	return &Manager{dir: dir, bus: b, log: log, commands: map[string]luaFn{}, conditions: map[string]luaFn{},
+		catalog: items.NewCatalog()}
 }
+
+// Catalog renvoie le catalogue des objets des modules actifs.
+func (m *Manager) Catalog() *items.Catalog { return m.catalog }
+
+// HasItem indique si un objet est déclaré par un module actif.
+func (m *Manager) HasItem(id string) bool { return m.catalog.Has(id) }
 
 // SetNotifier relie les modules aux joueurs (jeu.notifier, jeu.annoncer).
 func (m *Manager) SetNotifier(n Notifier) { m.notifier = n }
@@ -82,12 +91,16 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 		return err
 	}
 	next := &Manager{dir: m.dir, bus: m.bus, log: m.log, notifier: m.notifier,
-		commands: map[string]luaFn{}, conditions: map[string]luaFn{}}
+		commands: map[string]luaFn{}, conditions: map[string]luaFn{}, catalog: items.NewCatalog()}
 	// Abonnements faits pendant le chargement : mis de côté, puis installés
 	// seulement si tout a réussi.
 	var subs []pendingSub
 	var errs []error
 	for _, man := range order {
+		if err := next.catalog.LoadModule(man.ID, man.Dir); err != nil {
+			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
+			continue
+		}
 		mod, s, err := next.start(man, settings[man.ID])
 		if err != nil {
 			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
@@ -112,7 +125,7 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 		m.bus.Unsubscribe(old.ID)
 	}
 	m.closeStates()
-	m.modules, m.commands, m.conditions = next.modules, next.commands, next.conditions
+	m.modules, m.commands, m.conditions, m.catalog = next.modules, next.commands, next.conditions, next.catalog
 	for _, mod := range m.modules {
 		mod.mgr = m
 	}

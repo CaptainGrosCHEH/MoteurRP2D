@@ -86,6 +86,8 @@ var Classes = []ClassDef{
 		Help: "Coffre ; son nom sert d'identifiant.",
 		Members: []Member{
 			{Name: "verrouille", Type: "bool", Default: false},
+			{Name: "cle", Type: "string", Default: "", Help: "tag d'objet qui ouvre le coffre verrouillé, par exemple cle:maison"},
+			{Name: "contenu", Type: "string", Default: "", Help: "contenu de départ, par exemple base.pomme:3, base.pain"},
 		},
 	},
 	{

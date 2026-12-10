@@ -10,6 +10,7 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/items"
 )
 
 // installAPI crée la table globale « jeu » du module. Les fonctions qui
@@ -221,6 +222,64 @@ func installAPI(mod *Module, subs *[]pendingSub) {
 		(*d)[mod.ID][key] = fromLua(v)
 		return 0
 	})
+	// --- Objets ---
+	bag := func(n int) *core.Inventaire {
+		w := world()
+		inv := ecs.Get[core.Inventaire](w, entity(n))
+		if inv == nil {
+			L.ArgError(n, "cette entité n'a pas d'inventaire")
+		}
+		return inv
+	}
+	// jeu.objet(id) -> {id, nom, description, icone, tags, pile_max, emplacement} ou nil.
+	set("objet", func(L *lua.LState) int {
+		d, ok := mod.mgr.catalog.Get(L.CheckString(1))
+		if !ok {
+			L.Push(lua.LNil)
+			return 1
+		}
+		tags := make([]any, 0, len(d.Tags))
+		for _, t := range d.Tags {
+			tags = append(tags, t)
+		}
+		L.Push(toLua(L, map[string]any{"id": d.ID, "nom": d.Nom, "description": d.Description, "icone": d.Icone,
+			"tags": tags, "pile_max": float64(d.PileMax), "emplacement": d.Emplacement}))
+		return 1
+	})
+	// jeu.donner(entite, objet, quantite) -> nombre qui n'a pas tenu dans le sac.
+	set("donner", func(L *lua.LState) int {
+		inv := bag(1)
+		id := L.CheckString(2)
+		if !mod.mgr.catalog.Has(id) {
+			L.ArgError(2, fmt.Sprintf("objet %q inconnu", id))
+		}
+		n := int(L.OptNumber(3, 1))
+		if n < 1 {
+			L.ArgError(3, "quantité positive attendue")
+		}
+		L.Push(lua.LNumber(mod.mgr.catalog.Add(inv, id, n)))
+		return 1
+	})
+	// jeu.retirer(entite, objet, quantite) -> vrai si tout a été retiré.
+	set("retirer", func(L *lua.LState) int {
+		inv := bag(1)
+		L.Push(lua.LBool(items.Remove(inv, L.CheckString(2), int(L.OptNumber(3, 1)))))
+		return 1
+	})
+	// jeu.compter(entite, objet) -> nombre d'exemplaires dans le sac.
+	set("compter", func(L *lua.LState) int {
+		inv := bag(1)
+		L.Push(lua.LNumber(items.Count(inv, L.CheckString(2))))
+		return 1
+	})
+	// jeu.a_tag(entite, tag) -> vrai si le sac ou l'équipement contient un objet portant ce tag.
+	set("a_tag", func(L *lua.LState) int {
+		w := world()
+		e := entity(1)
+		L.Push(lua.LBool(mod.mgr.catalog.HasTag(ecs.Get[core.Inventaire](w, e), ecs.Get[core.Equipement](w, e), L.CheckString(2))))
+		return 1
+	})
+
 	// jeu.module : identifiant du module ; jeu.actif(id) : un autre module
 	// est-il actif ? (pour les dépendances optionnelles).
 	L.SetField(jeu, "module", lua.LString(mod.ID))

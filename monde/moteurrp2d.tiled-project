@@ -79,6 +79,16 @@
                     "name": "verrouille",
                     "type": "bool",
                     "value": false
+                },
+                {
+                    "name": "cle",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "contenu",
+                    "type": "string",
+                    "value": ""
                 }
             ],
             "name": "coffre",

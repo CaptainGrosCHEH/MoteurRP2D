@@ -150,7 +150,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 2 | Cartes Tiled, types perso, collisions, chemins | terminé (PR #2) |
 | 3 | Protocole + client Phaser | terminé (PR #3 et #4) |
 | 4 | Actions + événements | terminé (PR #5) |
-| 5 | Inventaires, monnaie, propriété, chargeur de modules | en cours : 5a chargeur de modules terminé (branche `etape-5a-modules`) ; 5b objets et inventaires, 5c monnaie et propriété à faire |
+| 5 | Inventaires, monnaie, propriété, chargeur de modules | en cours : 5a chargeur de modules (PR #6) et 5b objets et inventaires (branche `etape-5b-objets-inventaires`) terminés ; 5c monnaie et propriété à faire |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | à faire |
 | 7 | Combat, magie, économie, immobilier, société | à faire |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
@@ -298,7 +298,32 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Test d'architecture : chaque module du dépôt seul, et tous ensemble, se chargent avec
   les événements du dépôt sans erreur.
 
-### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5a)
+### Étape 5b — ce qui existe
+
+- `internal/items` : objets **déclarés par les modules** (`objets.json`), identifiés
+  `module.objet` ; tags (`outil:hache`, `cle:maison`…), piles, emplacement d'équipement,
+  utilisable / consommable ; catalogue rechargé avec les modules. Opérations
+  d'inventaire : ajout avec empilement, retrait tout ou rien, ajout atomique de
+  plusieurs piles, recherche par tag.
+- Composants `core.inventaire` (cases), `core.equipement` (9 emplacements),
+  `core.conteneur` (coffre de carte). Chaque personnage a un sac (24 cases par défaut)
+  et un équipement ; les coffres deviennent des entités à leur première ouverture, avec
+  leur `contenu` prévu dans Tiled : tout est sauvegardé avec le monde.
+- Coffres verrouillés : s'ouvrent avec un objet portant le tag `cle` (« objet requis »).
+  Fermés automatiquement quand le joueur s'éloigne.
+- Opérations du joueur : utiliser, équiper (échange avec l'objet porté), déséquiper,
+  jeter, ranger (fusion ou échange), prendre, déposer. Événements du bus
+  `objet_utilise`, `objet_jete`, `coffre_ouvert`.
+- Événements : commandes `donner`, `retirer` ; conditions `objet` (avec `min`) et `tag`.
+  API Lua : `jeu.objet`, `jeu.donner`, `jeu.retirer`, `jeu.compter`, `jeu.a_tag`.
+- Protocole **v4** : `objets` (catalogue), `inventaire`, `conteneur`, `conteneur_ferme`,
+  `objet`. Client : panneau Inventaire (sac, détail de l'objet, équipement) et fenêtre
+  du coffre, utilisables au doigt.
+- Module `base` : pomme, pain, hache, pioche, chapeau, clé de la maison, lettre ; la
+  lettre se trouve sous la dalle gravée, la clé dans le coffre de la place, le coffre de
+  la maison est verrouillé.
+
+### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5b)
 
 - Météo et saisons (avec les modules de nature / météo).
 - Effets temporaires (buffs, poisons, recharges) : étape 4 ou 5.
@@ -314,9 +339,9 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Sprites LPC (personnages en calques, animations de marche).
 - API HTTP + WebSocket public en lecture seule pour le site.
 - HTTPS : à faire par le reverse proxy (Caddy ou nginx) devant le serveur.
-- Conditions sur les actions (« permis requis », objet nécessaire) : avec les inventaires
-  et les documents (étape 5). Commandes et conditions d'événements en Lua : avec le
-  chargeur de modules (étape 5).
+- Conditions « permis requis » sur les actions : avec les documents officiels.
+- Objets posés au sol (aujourd'hui « jeter » détruit l'objet) ; poids et encombrement ;
+  objets uniques avec données propres (durabilité, inscription).
 - Commande `attendre` et événements « en parallèle » (PNJ qui se déplacent selon un
   script).
 
@@ -389,5 +414,11 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - 2026-12-10 — Données des modules : un composant unique `core.donnees_modules` rangé par
   identifiant de module (chaque module ne voit que les siennes).
 - 2026-12-10 — Référence à un module absent dans un événement = avertissement, pas erreur.
+- 2026-12-10 — Étape 5b : objets identifiés `module.objet` et décrits par des tags ;
+  icônes en emoji en attendant les graphismes.
+- 2026-12-10 — Les coffres des cartes deviennent des entités à la première ouverture
+  (contenu de départ dans Tiled), donc sauvegardés comme le reste du monde.
+- 2026-12-10 — Un objet d'un module désactivé est conservé (inutilisable) plutôt que
+  supprimé.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.
