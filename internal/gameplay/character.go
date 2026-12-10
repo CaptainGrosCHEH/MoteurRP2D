@@ -230,8 +230,9 @@ func (e *Engine) EffectsSystem() sim.System {
 			if e.walkSpeed > 0 {
 				t.Vitesse = e.walkSpeed * st[items.StatSpeed]
 			}
-			if v := ecs.Get[core.Vie](w, id); v != nil && v.Points > st[items.StatLifeMax] {
-				v.Points = st[items.StatLifeMax]
+			if v := ecs.Get[core.Vie](w, id); v != nil {
+				v.Max = st[items.StatLifeMax]
+				v.Points = math.Min(v.Points, v.Max)
 			}
 		})
 	}}

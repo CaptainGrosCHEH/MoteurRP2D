@@ -151,8 +151,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 3 | Protocole + client Phaser | terminé (PR #3 et #4) |
 | 4 | Actions + événements | terminé (PR #5) |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
-| 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (branche `etape-6d-postes-ressources-epuisees`) |
-| 7 | Combat, magie, économie, immobilier, société | à faire |
+| 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (PR #13) |
+| 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (branche `etape-7a-combat`) ; à venir : 7b magie, 7c économie entre joueurs, 7d immobilier entre joueurs, 7e société |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
 | 9 | Mode créateur en jeu | à faire |
 | 10 | Bots Ollama (optionnel) | à faire |
@@ -466,6 +466,29 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   `masquer_epuisee` (vrai par défaut : l'icône et le décor sous l'objet disparaissent).
   Message `ressources` (objets épuisés de la carte). Arbres du village : souche 🪵.
 
+### Étape 7a — ce qui existe (combat contre les monstres)
+
+- **Monstres** déclarés par les modules (`monstres.json` : vie, attaque, défense,
+  vitesse, rayon d'agression, recharge, argent, butin) et placés par des objets Tiled
+  `zone_monstres` (monstre, nombre, minutes de réapparition).
+- `jeu.monstres` (système) : apparition et remplacement, promenade dans la zone,
+  poursuite du personnage le plus proche (agressifs) ou de celui qui l'a frappé,
+  abandon à 4 cases hors de la zone, coups à recharge.
+- **Coup d'un personnage** : action « Attaquer » (en tête de liste : la touche
+  d'interaction frappe), recharge `combat.recharge_attaque_s`, dégâts
+  `degats_base` + force, ±20 %, moins la défense, au moins 1.
+- **Défaite** : vie à 0 → réveil au point de réapparition avec la moitié de sa vie,
+  perte de `perte_argent_pct` % de son argent (sortie de l'économie), dialogue fermé.
+  Le poison seul ne tue toujours pas.
+- **Butin** dans le sac du vainqueur (plus de l'argent créé). Bus : `monstre_tue`,
+  `joueur_mort`. Protocole : `vie` (en %) dans les entités blessées, message `combat`.
+- Module **bestiaire** : lapin (gibier), loup et sanglier (agressifs), viande, viande
+  grillée, fourrure, défense de sanglier ; épée de bois, bouclier et armure de cuir dans
+  `equipement`. Village : garenne, lisière aux loups, bauge.
+- Client : monstres (icône, nom, jauge de vie), dégâts qui s'envolent, jauge de vie des
+  personnages blessés. Smartphone : boutons d'action sur deux colonnes, personnage
+  montré un peu plus haut que le centre.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -486,6 +509,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   Immobilier, étape 7. Transferts d'argent entre joueurs (don, paiement) : étape 7.
 - Permis et pièces d'identité dans le registre ; menus du notaire de plus de 8 biens
   (pagination).
+- Combat entre joueurs (zones, consentement, prison), objets au sol, expérience et
+  niveaux, monstres sur d'autres cartes (donjons).
 - Saisons pour les cultures, maladies, mort des bêtes non nourries, reproduction ;
   animaux qui suivent le joueur ; vol de récoltes (module crime).
 - Objets posés **bloquants** (une cabane qui empêche de passer) : nécessite des
@@ -602,5 +627,11 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   poste « alambic » qui produisent des objets à effet.
 - 2026-12-10 — Une ressource épuisée garde ses collisions (le décor est seulement caché
   chez le client) : les collisions dynamiques viendront avec les objets bloquants.
+- 2026-12-10 — Étape 7 découpée : 7a combat, 7b magie, 7c économie entre joueurs, 7d
+  immobilier entre joueurs, 7e société.
+- 2026-12-10 — Combat 7a : contre les monstres seulement (pas de combat entre joueurs
+  pour l'instant) ; tomber ne fait perdre qu'un peu d'argent (réglable), jamais les
+  objets ; le butin va dans le sac (pas d'objets au sol). Les monstres réapparus après
+  un redémarrage du serveur reviennent aussitôt.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

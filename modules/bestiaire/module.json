@@ -1,0 +1,9 @@
+{
+  "id": "bestiaire",
+  "nom": "Bestiaire",
+  "version": "1.0.0",
+  "description": "Gibier et bêtes sauvages (lapin, loup, sanglier), leur butin (viande, fourrure, défenses) et la viande grillée.",
+  "requires": [],
+  "optional": ["artisanat"],
+  "reglages": {}
+}

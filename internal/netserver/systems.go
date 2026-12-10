@@ -294,6 +294,9 @@ func (s *Server) OutputSystem() sim.System {
 			if a := ecs.Get[core.Apparence](w, id); a != nil {
 				v.Sprite, v.Variante = a.Sprite, a.Variante
 			}
+			if l := ecs.Get[core.Vie](w, id); l != nil && l.Max > 0 && l.Points < l.Max {
+				v.Vie = min(max(int(math.Ceil(100*l.Points/l.Max)), 1), 99)
+			}
 			byMap[p.Carte] = append(byMap[p.Carte], v)
 		})
 

@@ -183,6 +183,11 @@ func loadEvents(cfg config.Config, atlas *tilemap.Atlas, reg events.LuaRegistry,
 		if err != nil {
 			return nil, err
 		}
+		mw, err := gameplay.ValidateMonsters(atlas, func(id string) bool { return reg.Monster(id) != nil })
+		if err != nil {
+			return nil, err
+		}
+		rw = append(rw, mw...)
 		warnings = append(append(warnings, rw...), reg.Warnings()...)
 		for _, w := range warnings {
 			log.Warn(w)
@@ -256,6 +261,17 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	}
 	game.SetEconomy(ledger, cfg.Economie.ArgentDepart)
 	game.SetCharacters(cfg.Personnages.Caracteristiques, cfg.Reseau.VitesseJoueur)
+	respawn := events.Destination{Carte: cfg.Combat.CarteReapparition, Point: cfg.Combat.PointReapparition}
+	if respawn.Carte == "" {
+		respawn = events.Destination{Carte: cfg.Cartes.CarteDepart, Point: cfg.Cartes.PointDepart}
+	}
+	if m, ok := atlas.Get(respawn.Carte); !ok {
+		return fmt.Errorf("combat : carte de réapparition %q introuvable", respawn.Carte)
+	} else if _, ok := m.Point(respawn.Point); !ok {
+		return fmt.Errorf("combat : point de réapparition %q introuvable dans %s", respawn.Point, respawn.Carte)
+	}
+	game.SetCombat(gameplay.CombatRules{Cooldown: cfg.Combat.RechargeAttaqueS, BaseDmg: cfg.Combat.DegatsBase,
+		LossPct: cfg.Combat.PerteArgentPct, Respawn: respawn})
 	mods.SetLedger(ledger)
 	if fresh {
 		clockState.GameTimeMs = int64(cfg.Monde.HeureDepart * float64(clock.MsPerHour))
@@ -332,6 +348,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	loop.AddSystem(game.RentSystem())
 	loop.AddSystem(game.FarmSystem())
 	loop.AddSystem(game.EffectsSystem())
+	loop.AddSystem(game.MonsterSystem())
 	if cfg.MondeDeTest {
 		for _, s := range testworld.Systems(atlas) {
 			loop.AddSystem(s)
@@ -434,6 +451,12 @@ func printMaps(cfg config.Config, out io.Writer) error {
 		fmt.Fprintln(out, "ERREUR :", err)
 		return errors.New("ressources invalides")
 	}
+	monWarnings, err := gameplay.ValidateMonsters(atlas, func(id string) bool { return mods.Monster(id) != nil })
+	if err != nil {
+		fmt.Fprintln(out, "ERREUR :", err)
+		return errors.New("zones de monstres invalides")
+	}
+	resWarnings = append(resWarnings, monWarnings...)
 	for _, w := range append(append(chestWarnings, resWarnings...), mods.Warnings()...) {
 		fmt.Fprintln(out, "Attention :", w)
 	}
@@ -443,8 +466,8 @@ func printMaps(cfg config.Config, out io.Writer) error {
 	for _, m := range mods.Modules() {
 		ids = append(ids, m.ID)
 	}
-	fmt.Fprintf(out, "Modules actifs : %s ; %d objet(s), %d recette(s), %d culture(s), %d animal(aux)\n", strings.Join(ids, ", "),
-		len(mods.Catalog().All()), len(mods.Recipes()), len(mods.Crops()), len(mods.Animals()))
+	fmt.Fprintf(out, "Modules actifs : %s ; %d objet(s), %d recette(s), %d culture(s), %d animal(aux), %d monstre(s)\n", strings.Join(ids, ", "),
+		len(mods.Catalog().All()), len(mods.Recipes()), len(mods.Crops()), len(mods.Animals()), len(mods.Monsters()))
 	for _, name := range atlas.Names() {
 		m, _ := atlas.Get(name)
 		fmt.Fprintf(out, "\n%s — %d×%d cases de %d×%d px, %d cases bloquées\n",

@@ -3,6 +3,9 @@
     {"id": "tunique", "nom": "Tunique de laine", "icone": "👕", "description": "Chaude et solide.", "tags": ["vetement"], "emplacement": "torse", "bonus": {"defense": 2}},
     {"id": "bottes", "nom": "Bottes de marche", "icone": "🥾", "description": "Pour aller plus loin, plus vite.", "tags": ["vetement"], "emplacement": "pieds", "bonus": {"vitesse": 0.2}},
     {"id": "gants", "nom": "Gants de cueilleur", "icone": "🧤", "description": "Rien ne vous échappe.", "tags": ["vetement"], "emplacement": "mains", "bonus": {"recolte": 1}},
+    {"id": "epee", "nom": "Épée de bois", "icone": "🗡️", "description": "Mieux que rien.", "tags": ["arme"], "emplacement": "main_droite", "bonus": {"force": 4}},
+    {"id": "bouclier", "nom": "Bouclier", "icone": "🛡️", "description": "Planches et fourrure.", "tags": ["armure"], "emplacement": "main_gauche", "bonus": {"defense": 2}},
+    {"id": "armure_cuir", "nom": "Armure de cuir", "icone": "🦺", "description": "Souple et solide.", "tags": ["armure"], "emplacement": "torse", "bonus": {"defense": 4}},
     {"id": "amulette", "nom": "Amulette de vitalité", "icone": "📿", "description": "Une pierre qui bat doucement.", "tags": ["bijou"], "emplacement": "cou", "bonus": {"vie_max": 25}}
   ]
 }

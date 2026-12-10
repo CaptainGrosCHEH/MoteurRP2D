@@ -6,6 +6,12 @@
      "ingredients": [{"objet": "ferme.laine", "quantite": 2}], "poste": "poste:etabli"},
     {"id": "bottes", "nom": "Bottes de marche", "resultat": "equipement.bottes",
      "ingredients": [{"objet": "ferme.laine", "quantite": 2}, {"objet": "artisanat.planche", "quantite": 1}], "poste": "poste:etabli"},
+    {"id": "epee", "nom": "Épée de bois", "resultat": "equipement.epee",
+     "ingredients": [{"objet": "artisanat.planche", "quantite": 3}], "poste": "poste:etabli"},
+    {"id": "bouclier", "nom": "Bouclier", "resultat": "equipement.bouclier",
+     "ingredients": [{"objet": "artisanat.planche", "quantite": 3}, {"objet": "bestiaire.fourrure", "quantite": 1}], "poste": "poste:etabli"},
+    {"id": "armure_cuir", "nom": "Armure de cuir", "resultat": "equipement.armure_cuir",
+     "ingredients": [{"objet": "bestiaire.fourrure", "quantite": 3}], "poste": "poste:etabli"},
     {"id": "amulette", "nom": "Amulette de vitalité", "resultat": "equipement.amulette",
      "ingredients": [{"objet": "artisanat.pierre", "quantite": 3}, {"objet": "alchimie.potion_soin", "quantite": 1}], "poste": "poste:alambic"}
   ]

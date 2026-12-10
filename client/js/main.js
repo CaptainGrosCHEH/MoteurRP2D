@@ -163,6 +163,7 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
     if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
   c.on("ressources", (msg) => scene.appliquerRessources(msg));
+  c.on("combat", (msg) => scene.afficherCoup(msg));
   c.on("recettes", (msg) => {
     artisanat.definir(msg.liste);
     if (panneauOuvert === "artisanat") rafraichirPanneau();
@@ -447,6 +448,8 @@ function remplirAide(c) {
     <p>Près d'un panneau, d'un coffre, d'une porte ou d'un villageois, des boutons apparaissent en bas de l'écran. ${touches.raccourci("interagir")} déclenche le premier. Dans un dialogue : ${touches.raccourci("interagir")}, Entrée ou un clic pour continuer, 1 à 9 pour choisir.</p>
     <h3>Récolter et fabriquer</h3>
     <p>Près d'un arbre, d'un rocher ou de l'étang, un bouton permet de récolter (certaines ressources demandent un outil : hache, pioche, canne à pêche). Une ressource épuisée repousse avec le temps. Sur votre terrain agricole, semez des graines (arrosez-les chaque jour) et installez des animaux (nourrissez-les pour qu'ils produisent). Le panneau Artisanat (${touches.raccourci("artisanat")}) liste les recettes et ce qu'il vous manque ; certaines se font près d'un établi ou d'un alambic.</p>
+    <h3>Combat</h3>
+    <p>Lapins, loups et sangliers vivent autour du village. Près d'une bête, « Attaquer » (ou ${touches.raccourci("interagir")}) porte un coup ; la force (arme) augmente les dégâts, la défense (armure) les réduit. Loups et sangliers attaquent d'eux-mêmes si l'on s'approche. Si votre vie tombe à zéro, vous vous réveillez au village en perdant un peu d'argent. Le butin va directement dans votre sac.</p>
     <h3>Vie, équipement et potions</h3>
     <p>Votre vie s'affiche en haut à gauche, avec les effets en cours (potion, poison…). Les objets équipés améliorent vos caractéristiques (panneau Personnage). La nourriture et les potions soignent ; certaines potions ne se reprennent qu'après un temps de recharge. Attention aux champignons crus !</p>
     <h3>Touches</h3>

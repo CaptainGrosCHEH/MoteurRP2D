@@ -41,6 +41,7 @@ const (
 	TypeRecettes       = "recettes"
 	TypePersonnage     = "personnage"
 	TypeRessources     = "ressources"
+	TypeCombat         = "combat"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -131,6 +132,8 @@ type Entite struct {
 	X        float64 `json:"x"` // en cases ; centre d'une case = n + 0,5
 	Y        float64 `json:"y"`
 	Joueur   bool    `json:"joueur,omitempty"`
+	// Vie : en % (1 à 99) quand l'entité est blessée ; absente sinon.
+	Vie int `json:"vie,omitempty"`
 }
 
 // Etat : ce que le joueur voit, envoyé régulièrement (état complet de sa
@@ -334,4 +337,14 @@ type Ressources struct {
 	Type     string `json:"type"`
 	Carte    string `json:"carte"`
 	Epuisees []int  `json:"epuisees"`
+}
+
+// Combat : un coup porté (envoyé aux joueurs de la carte, pour afficher les
+// dégâts).
+type Combat struct {
+	Type   string `json:"type"`
+	Source uint64 `json:"source"`
+	Cible  uint64 `json:"cible"`
+	Degats int    `json:"degats"`
+	Mort   bool   `json:"mort,omitempty"` // la cible est tombée
 }

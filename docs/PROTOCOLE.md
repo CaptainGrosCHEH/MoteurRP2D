@@ -61,9 +61,10 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `compte` | `version_protocole`, `compte`, `nouveau` (compte créé à l'instant), `personnages` [{`id`, `nom`, `carte`}], `max` |
 | `bienvenue` | `entite` (mon personnage), `nom` |
 | `carte` | `nom`, `url` (carte au format Tiled JSON, tilesets intégrés, images sous `/monde/…`) |
-| `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`}] |
-| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat, sur les recettes du poste `poste` donné dans l'action), `libelle`, `cible`}] |
+| `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`, `vie` (en %, seulement si blessé)}] |
+| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, attaquer, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat, sur les recettes du poste `poste` donné dans l'action), `libelle`, `cible`}] |
 | `dialogue` | `nom` (qui parle, facultatif), `texte`, `choix` (liste vide pour un simple message), `saisie` {`min`, `max`} (facultatif : le joueur tape un nombre, renvoyé dans `choix` de `dialogue_suite`) |
+| `combat` | `source`, `cible`, `degats`, `mort` : un coup porté sur la carte (affichage des dégâts) |
 | `ressources` | `carte`, `epuisees` [numéros des objets Tiled `ressource` épuisés] — à l'arrivée sur une carte et quand la liste change |
 | `fin_dialogue` | — |
 | `notification` | `texte` : message court à afficher quelques secondes (envoyé par exemple par un module) |
@@ -78,7 +79,8 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 
 Un objet posé apparaît dans `etat` avec `sprite` = `objet:<identifiant>` (le client
 l'affiche avec l'icône du catalogue) ; une culture ou un animal avec `sprite` =
-`icone:<emoji>` (l'emoji change quand la culture pousse).
+`icone:<emoji>` (l'emoji change quand la culture pousse) ; un monstre avec `sprite` =
+`monstre:<emoji>`.
 
 Les positions `x`, `y` sont en cases (le centre de la case 3 est 3,5). `etat` contient
 toutes les entités visibles de la carte du joueur (pas des différences).

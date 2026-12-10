@@ -70,6 +70,8 @@ type Engine struct {
 	now        int64 // temps de jeu (ms) du tick en cours
 	baseStats  map[string]float64
 	walkSpeed  float64
+	combat     CombatRules
+	respawns   map[zoneKey][]int64 // réapparitions de monstres prévues (temps de jeu)
 }
 
 type player struct {
@@ -89,12 +91,14 @@ type player struct {
 	lastRecipes   string
 	lastCharacter string
 	lastResources string
+	attackWait    float64 // secondes avant de pouvoir frapper de nouveau
 }
 
 // New crée le moteur.
 func New(atlas *tilemap.Atlas, lib *events.Library, log *slog.Logger) *Engine {
-	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{},
-		bagSize: DefaultBagSize, chestSize: DefaultChestSize, placement: DefaultPlacementRules, viaNotary: true}
+	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{}, respawns: map[zoneKey][]int64{},
+		bagSize: DefaultBagSize, chestSize: DefaultChestSize, placement: DefaultPlacementRules, viaNotary: true,
+		combat: CombatRules{Cooldown: 1, BaseDmg: 3, LossPct: 10}}
 }
 
 // SetBus relie le moteur au bus d'événements (joueur_entre, joueur_sort,
@@ -154,11 +158,11 @@ func (e *Engine) Busy(id ecs.EntityID) bool {
 // Available renvoie les actions possibles pour le personnage, dans un ordre
 // stable (objets de la carte par numéro, puis entités par identifiant).
 func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
-	list := []protocol.Action{}
 	pos := ecs.Get[core.Position](w, id)
 	if pos == nil {
-		return list
+		return []protocol.Action{}
 	}
+	list := append([]protocol.Action{}, e.monsterActions(w, id, pos)...)
 	m, ok := e.atlas.Get(pos.Carte)
 	if !ok {
 		return list
@@ -244,6 +248,11 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 	}
 	if !allowed {
 		p.out.Send(protocol.Erreur{Type: protocol.TypeErreur, Message: "action impossible ici"})
+		return
+	}
+	if action == ActionAttack {
+		e.attack(ctx, id, parseEntity(target, "entite:"))
+		e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
 		return
 	}
 	if e.farmAct(ctx, id, action, target) || e.propertyAct(ctx, id, action, target) {

@@ -22,6 +22,7 @@ const (
 	ClassProperty = "propriete"
 	ClassResource = "ressource"
 	ClassStation  = "poste"
+	ClassMonsters = "zone_monstres"
 )
 
 // Classe de calque de tuiles : toute tuile posée sur un tel calque bloque.
@@ -135,6 +136,15 @@ var Classes = []ClassDef{
 			{Name: "icone", Type: "string", Default: "", Help: "emoji affiché sur la carte (facultatif)"},
 			{Name: "icone_epuisee", Type: "string", Default: "", Help: "emoji affiché quand la ressource est épuisée (souche, pierre brisée…), facultatif"},
 			{Name: "masquer_epuisee", Type: "bool", Default: true, Help: "épuisée : cacher l'icône et le décor sous l'objet (l'arbre disparaît) ; les collisions ne changent pas"},
+		},
+	},
+	{
+		Name: ClassMonsters, NameRequired: true, Color: "#ffc0392b",
+		Help: "Zone où vivent des monstres (rectangle) : ils y apparaissent, s'y promènent et ne s'en éloignent guère",
+		Members: []Member{
+			{Name: "monstre", Type: "string", Default: "", Required: true, Help: "identifiant du monstre, par exemple bestiaire.loup"},
+			{Name: "nombre", Type: "int", Default: 3, Help: "nombre de monstres vivants dans la zone"},
+			{Name: "reapparition_minutes", Type: "int", Default: 30, Help: "minutes de jeu avant qu'un monstre abattu soit remplacé"},
 		},
 	},
 	{

@@ -1,0 +1,10 @@
+{
+  "monstres": [
+    {"id": "lapin", "nom": "Lapin", "icone": "🐇", "vie": 6, "vitesse": 2.5,
+     "butin": [{"objet": "bestiaire.viande"}]},
+    {"id": "loup", "nom": "Loup", "icone": "🐺", "vie": 30, "attaque": 5, "defense": 1, "vitesse": 2.2, "aggro": 4, "recharge": 1.5, "argent": 3,
+     "butin": [{"objet": "bestiaire.viande", "min": 1, "max": 2}, {"objet": "bestiaire.fourrure", "chance": 60}]},
+    {"id": "sanglier", "nom": "Sanglier", "icone": "🐗", "vie": 45, "attaque": 9, "defense": 2, "vitesse": 1.8, "aggro": 2, "recharge": 2, "argent": 6,
+     "butin": [{"objet": "bestiaire.viande", "min": 2, "max": 3}, {"objet": "bestiaire.defense_sanglier", "chance": 40}]}
+  ]
+}

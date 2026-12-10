@@ -25,6 +25,7 @@ type Config struct {
 	Inventaires Inventaires `json:"inventaires"`
 	Economie    Economie    `json:"economie"`
 	Personnages Personnages `json:"personnages"`
+	Combat      Combat      `json:"combat"`
 	Proprietes  Proprietes  `json:"proprietes"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
@@ -79,6 +80,19 @@ var statRe = regexp.MustCompile(`^[a-z][a-z_]*$`)
 // Une clé absente du fichier garde sa valeur par défaut.
 type Personnages struct {
 	Caracteristiques map[string]float64 `json:"caracteristiques"`
+}
+
+// Combat : règles du combat contre les monstres.
+type Combat struct {
+	// RechargeAttaqueS : secondes entre deux coups d'un personnage.
+	RechargeAttaqueS float64 `json:"recharge_attaque_s"`
+	// DegatsBase : dégâts d'un coup à mains nues (plus la force).
+	DegatsBase int `json:"degats_base"`
+	// PerteArgentPct : part de son argent perdue quand on tombe (0 à 100).
+	PerteArgentPct int `json:"perte_argent_pct"`
+	// Carte et point où l'on se réveille (vides : point de départ).
+	CarteReapparition string `json:"carte_reapparition"`
+	PointReapparition string `json:"point_reapparition"`
 }
 
 // Economie : monnaie.
@@ -158,9 +172,10 @@ func Default() Config {
 		Cartes:      Cartes{Dossier: "monde/cartes", Evenements: "monde/evenements", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
 		Reseau:      Reseau{Adresse: ":8080", EnvoiTousLesTicks: 1, VitesseJoueur: 4},
 		Comptes:     Comptes{InscriptionLibre: true, PersonnagesMax: 3},
-		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement"}},
+		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire"}},
 		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12},
 		Economie:    Economie{ArgentDepart: 200},
+		Combat:      Combat{RechargeAttaqueS: 1, DegatsBase: 3, PerteArgentPct: 10},
 		Personnages: Personnages{Caracteristiques: map[string]float64{
 			"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0,
 		}},
@@ -259,6 +274,12 @@ func (c Config) Validate() error {
 	}
 	if c.Personnages.Caracteristiques["vie_max"] < 1 || c.Personnages.Caracteristiques["vitesse"] <= 0 {
 		return errors.New("personnages.caracteristiques : vie_max doit valoir au moins 1 et vitesse être positive")
+	}
+	if c.Combat.RechargeAttaqueS < 0.2 || c.Combat.DegatsBase < 1 || c.Combat.PerteArgentPct < 0 || c.Combat.PerteArgentPct > 100 {
+		return errors.New("combat : recharge_attaque_s au moins 0,2, degats_base au moins 1, perte_argent_pct entre 0 et 100")
+	}
+	if (c.Combat.CarteReapparition == "") != (c.Combat.PointReapparition == "") {
+		return errors.New("combat : carte_reapparition et point_reapparition vont ensemble")
 	}
 	for t := range c.Proprietes.TagsAutorises {
 		if t != "maison" && t != "terrain_agricole" && t != "terrain_constructible" {
