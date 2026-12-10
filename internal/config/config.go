@@ -18,6 +18,7 @@ import (
 type Config struct {
 	Monde       Monde       `json:"monde"`
 	Cartes      Cartes      `json:"cartes"`
+	Reseau      Reseau      `json:"reseau"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
 	// MondeDeTest : peuple un monde neuf avec quelques entités de
@@ -40,6 +41,27 @@ type Monde struct {
 type Cartes struct {
 	// Dossier contenant les cartes .tmj (sous-dossiers compris).
 	Dossier string `json:"dossier"`
+	// Ressources : dossier servi aux navigateurs sous /monde/ (images des
+	// tilesets). Les images des cartes doivent s'y trouver.
+	Ressources string `json:"ressources"`
+	// CarteDepart et PointDepart : où apparaissent les nouveaux personnages.
+	CarteDepart string `json:"carte_depart"`
+	PointDepart string `json:"point_depart"`
+}
+
+// Reseau règle l'entrée publique (client web et WebSocket de jeu).
+type Reseau struct {
+	// Adresse d'écoute ; vide = pas d'entrée publique.
+	Adresse string `json:"adresse"`
+	// InscriptionLibre : un nom inconnu crée le compte à la première connexion.
+	InscriptionLibre bool `json:"inscription_libre"`
+	// DossierClient : servir le client depuis ce dossier plutôt que la copie
+	// intégrée à l'exécutable (pratique pour modifier le client sans recompiler).
+	DossierClient string `json:"dossier_client"`
+	// EnvoiTousLesTicks : fréquence d'envoi de l'état aux joueurs.
+	EnvoiTousLesTicks int `json:"envoi_tous_les_ticks"`
+	// VitesseJoueur : en cases par seconde.
+	VitesseJoueur float64 `json:"vitesse_joueur"`
 }
 
 // Persistance règle la sauvegarde.
@@ -70,7 +92,8 @@ func Default() Config {
 			DureeTransitionMinutes: 60,
 			HeureDepart:            8,
 		},
-		Cartes: Cartes{Dossier: "monde/cartes"},
+		Cartes: Cartes{Dossier: "monde/cartes", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
+		Reseau: Reseau{Adresse: ":8080", InscriptionLibre: true, EnvoiTousLesTicks: 1, VitesseJoueur: 4},
 		Persistance: Persistance{
 			Chemin:                "data/monde.db",
 			IntervalleSauvegardeS: 30,
@@ -128,6 +151,17 @@ func (c Config) Validate() error {
 	}
 	if strings.TrimSpace(c.Cartes.Dossier) == "" {
 		return errors.New("cartes.dossier est vide")
+	}
+	if c.Reseau.Adresse != "" {
+		if c.Cartes.CarteDepart == "" || c.Cartes.PointDepart == "" || c.Cartes.Ressources == "" {
+			return errors.New("cartes.carte_depart, cartes.point_depart et cartes.ressources sont obligatoires quand reseau.adresse est rempli")
+		}
+		if c.Reseau.EnvoiTousLesTicks < 1 {
+			return errors.New("reseau.envoi_tous_les_ticks doit valoir au moins 1")
+		}
+		if c.Reseau.VitesseJoueur <= 0 || c.Reseau.VitesseJoueur > 50 {
+			return errors.New("reseau.vitesse_joueur doit être entre 0 et 50")
+		}
 	}
 	if strings.TrimSpace(c.Persistance.Chemin) == "" {
 		return errors.New("persistance.chemin est vide")

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MoteurRP2D</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="jeu"></div>
+
+  <div id="hud" hidden>
+    <div id="hud-heure">—</div>
+    <div id="hud-joueur"></div>
+    <div id="hud-aide">Clic : aller · Flèches / ZQSD : marcher · Molette : zoom</div>
+  </div>
+
+  <div id="message" hidden></div>
+
+  <form id="connexion">
+    <h1>MoteurRP2D</h1>
+    <label>Nom du personnage
+      <input id="nom" name="nom" autocomplete="username" minlength="3" maxlength="20" required autofocus>
+    </label>
+    <label>Mot de passe
+      <input id="mdp" name="mdp" type="password" autocomplete="current-password" minlength="6" required>
+    </label>
+    <button type="submit">Entrer dans le monde</button>
+    <p class="note">Un nom encore libre crée le personnage.</p>
+    <p id="erreur" role="alert"></p>
+  </form>
+
+  <script src="vendor/phaser.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

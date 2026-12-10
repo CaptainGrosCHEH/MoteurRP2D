@@ -8,7 +8,17 @@
     "heure_depart": 8
   },
   "cartes": {
-    "dossier": "monde/cartes"
+    "dossier": "monde/cartes",
+    "ressources": "monde",
+    "carte_depart": "village",
+    "point_depart": "depart"
+  },
+  "reseau": {
+    "adresse": ":8080",
+    "inscription_libre": true,
+    "dossier_client": "",
+    "envoi_tous_les_ticks": 1,
+    "vitesse_joueur": 4
   },
   "persistance": {
     "chemin": "data/monde.db",

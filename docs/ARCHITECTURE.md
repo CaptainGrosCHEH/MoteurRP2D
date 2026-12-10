@@ -147,8 +147,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | # | Étape | État |
 |---|---|---|
 | 1 | Cœur Go : horloge, boucle, ECS, SQLite | terminé (PR #1) |
-| 2 | Cartes Tiled, types perso, collisions, chemins | terminé (branche `etape-2-cartes-tiled`) |
-| 3 | Protocole + client Phaser | à faire |
+| 2 | Cartes Tiled, types perso, collisions, chemins | terminé (PR #2) |
+| 3 | Protocole + client Phaser | terminé (branche `etape-3-protocole-client`) |
 | 4 | Actions + événements | à faire |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | à faire |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | à faire |
@@ -209,7 +209,33 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   tileset provisoire `monde/tilesets/base.png` (8 tuiles dessinées pour l'occasion).
 - Commande `-verifier-cartes`. Guide de dessin : [`docs/CARTES.md`](CARTES.md).
 
-### Reporté à plus tard (prévu au §4, non fait aux étapes 1 et 2)
+### Étape 3 — ce qui existe
+
+- `internal/accounts` : comptes (nom unique sans tenir compte de la casse, mot de passe
+  PBKDF2-SHA256 600 000 itérations + sel), inscription libre réglable. Table `comptes`
+  (migration 2).
+- `internal/protocol` + [`docs/PROTOCOLE.md`](PROTOCOLE.md) : protocole v1 (`connexion`,
+  `deplacer`, `marcher`, `ping` / `bienvenue`, `carte`, `etat`, `erreur`, `pong`).
+- `internal/netserver` : entrée publique HTTP (client, `/ws`, `/api/cartes/{nom}`,
+  `/monde/…`). Le réseau ne touche jamais le monde : file de commandes vidée au début
+  de chaque tick (`reseau.entrees`), état envoyé à la fin (`reseau.sorties`). Protections :
+  taille et débit des messages, client lent déconnecté, une connexion par compte.
+- Composants du cœur ajoutés : `core.nom`, `core.apparence` (sprite + variante),
+  `core.joueur` (compte), `core.connecte` (retiré au démarrage) ; `core.trajet` gagne
+  une direction (marche au clavier, glissement le long des murs).
+- Le personnage d'un joueur est une entité persistante : il reste dans le monde,
+  invisible, quand le joueur est déconnecté.
+- `tilemap.ClientJSON` : carte prête pour Phaser (tilesets externes intégrés, images en
+  URL, données décodées, propriétés des objets retirées).
+- `client/` : client Phaser **3.90** sans outil de construction (modules JS natifs),
+  intégré à l'exécutable (`go:embed`) ou servi depuis un dossier
+  (`reseau.dossier_client`). Connexion, carte, entités lissées, clic pour aller,
+  flèches / ZQSD / WASD pour marcher, molette pour zoomer, voile de nuit, heure.
+  Personnages provisoires (ronds de couleur) en attendant les sprites LPC.
+- Tests : réseau de bout en bout (connexion, déplacement, deux joueurs, double
+  connexion, refus, routes HTTP) ; client vérifié dans Chrome sans écran.
+
+### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 3)
 
 - Météo et saisons (avec les modules de nature / météo).
 - Effets temporaires (buffs, poisons, recharges) : étape 4 ou 5.
@@ -220,6 +246,11 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Passage d'une porte (téléportation) : c'est une action, étape 4 ; les données sont prêtes.
 - Chemins entre cartes (passer par les portes) et évitement entre entités.
 - Modèles d'objets Tiled (templates) et objets tournés.
+- Envoi des seules différences d'état et limitation au champ de vision (aujourd'hui :
+  toute la carte à chaque tick, suffisant pour de petites cartes).
+- Sprites LPC (personnages en calques, animations de marche).
+- API HTTP + WebSocket public en lecture seule pour le site.
+- HTTPS : à faire par le reverse proxy (Caddy ou nginx) devant le serveur.
 
 ## 9. Journal des décisions
 
@@ -255,3 +286,14 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - 2026-12-10 — Déplacements en temps réel (cases par seconde réelle), besoins en temps de
   jeu (par heure de jeu).
 - 2026-12-10 — Une carte invalide empêche le démarrage (mieux qu'un monde à moitié chargé).
+- 2026-12-10 — Étape 3 : WebSocket avec `github.com/coder/websocket`. Phaser **3.90** (dernière
+  version 3, bien connue) plutôt que la 4 ; client en modules JS natifs, sans npm ni
+  outil de construction, embarqué dans l'exécutable.
+- 2026-12-10 — Le client web et le WebSocket de jeu partagent le même port (par défaut
+  8080) ; l'administration aura son port privé à part (étape 8).
+- 2026-12-10 — Inscription libre par défaut : le premier `connexion` avec un nom libre
+  crée le compte (réglable : `reseau.inscription_libre`).
+- 2026-12-10 — Les joueurs sont des entités persistantes du monde ; « connecté » n'est
+  pas persistant.
+- 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
+  robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

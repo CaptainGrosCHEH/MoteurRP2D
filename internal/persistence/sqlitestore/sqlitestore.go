@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence"
 
@@ -36,6 +37,15 @@ var migrations = []string{
 		donnees   TEXT    NOT NULL,
 		PRIMARY KEY (entite_id, type)
 	);`,
+	// 1 → 2 : comptes des joueurs (étape 3).
+	`CREATE TABLE comptes (
+		cle        TEXT PRIMARY KEY,
+		nom        TEXT    NOT NULL,
+		hash       BLOB    NOT NULL,
+		sel        BLOB    NOT NULL,
+		iterations INTEGER NOT NULL,
+		cree_le    TEXT    NOT NULL
+	);`,
 }
 
 // Clés de la table meta.
@@ -52,7 +62,10 @@ type Store struct {
 	readOnly bool
 }
 
-var _ persistence.Store = (*Store)(nil)
+var (
+	_ persistence.Store = (*Store)(nil)
+	_ accounts.Store    = (*Store)(nil)
+)
 
 // Open ouvre (ou crée) la base, active le mode WAL et applique les
 // migrations nécessaires.
@@ -305,4 +318,38 @@ func (s *Store) Close() error {
 		_, _ = s.db.Exec("PRAGMA wal_checkpoint(TRUNCATE)")
 	}
 	return s.db.Close()
+}
+
+// GetAccount implémente accounts.Store.
+func (s *Store) GetAccount(ctx context.Context, key string) (*accounts.Credentials, error) {
+	var c accounts.Credentials
+	var created string
+	err := s.db.QueryRowContext(ctx,
+		"SELECT nom, hash, sel, iterations, cree_le FROM comptes WHERE cle = ?", key).
+		Scan(&c.Name, &c.Hash, &c.Salt, &c.Iterations, &created)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	c.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
+	return &c, nil
+}
+
+// CreateAccount implémente accounts.Store.
+func (s *Store) CreateAccount(ctx context.Context, key string, c accounts.Credentials) error {
+	if s.readOnly {
+		return errors.New("base ouverte en lecture seule")
+	}
+	res, err := s.db.ExecContext(ctx,
+		"INSERT INTO comptes (cle, nom, hash, sel, iterations, cree_le) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(cle) DO NOTHING",
+		key, c.Name, c.Hash, c.Salt, c.Iterations, c.CreatedAt.UTC().Format(time.RFC3339Nano))
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return accounts.ErrNameTaken
+	}
+	return nil
 }

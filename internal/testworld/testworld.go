@@ -15,11 +15,6 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/tilemap"
 )
 
-// Nom d'une entité.
-type Nom struct {
-	Valeur string `json:"valeur"`
-}
-
 // Faim de 0 (rassasié) à 100 (affamé).
 type Faim struct {
 	Valeur   float64 `json:"valeur"`
@@ -51,7 +46,6 @@ const vitesseMarche = 2.5
 // doivent l'être aussi : core.Register).
 func Register(w *ecs.World) error {
 	for _, err := range []error{
-		ecs.Register[Nom](w, "test.nom"),
 		ecs.Register[Faim](w, "test.faim"),
 		ecs.Register[Croissance](w, "test.croissance"),
 		ecs.Register[Flaneur](w, "test.flaneur"),
@@ -82,7 +76,8 @@ func Populate(w *ecs.World, atlas *tilemap.Atlas) int {
 			}
 			for _, c := range freeCellsAround(m, sp.Cell(), sp.Int("rayon"), sp.Int("nombre")) {
 				e := w.NewEntity()
-				ecs.Add(w, e, Nom{prenoms[n%len(prenoms)]})
+				ecs.Add(w, e, core.Nom{Valeur: prenoms[n%len(prenoms)]})
+				ecs.Add(w, e, core.Apparence{Sprite: "villageois", Variante: n})
 				ecs.Add(w, e, core.At(m.Name, c))
 				ecs.Add(w, e, core.Trajet{Vitesse: vitesseMarche})
 				ecs.Add(w, e, Faim{Valeur: float64((10 + 30*n) % 90), ParHeure: float64(3 + n%3)})
@@ -105,7 +100,8 @@ func Populate(w *ecs.World, atlas *tilemap.Atlas) int {
 				continue
 			}
 			e := w.NewEntity()
-			ecs.Add(w, e, Nom{a.nom})
+			ecs.Add(w, e, core.Nom{Valeur: a.nom})
+			ecs.Add(w, e, core.Apparence{Sprite: "arbre"})
 			ecs.Add(w, e, core.At(m.Name, a.c))
 			ecs.Add(w, e, Croissance{StadeMax: 5, HeuresParStade: a.heures})
 		}
@@ -218,6 +214,9 @@ func croissance(ctx *sim.Context) {
 		for c.Progression >= 1 && c.Stade < c.StadeMax {
 			c.Progression--
 			c.Stade++
+			if a := ecs.Get[core.Apparence](ctx.World, id); a != nil {
+				a.Variante = c.Stade
+			}
 			ctx.Log.Info("un arbre grandit", "nom", nomDe(ctx.World, id), "stade", c.Stade)
 		}
 		if c.Stade >= c.StadeMax {
@@ -226,18 +225,16 @@ func croissance(ctx *sim.Context) {
 	})
 }
 
-func nomDe(w *ecs.World, id ecs.EntityID) string {
-	if n := ecs.Get[Nom](w, id); n != nil {
-		return n.Valeur
-	}
-	return fmt.Sprintf("#%d", id)
-}
+func nomDe(w *ecs.World, id ecs.EntityID) string { return core.NameOf(w, id) }
 
 // Describe renvoie une ligne lisible par entité, pour l'affichage de l'état.
 func Describe(w *ecs.World) []string {
 	var lines []string
 	for _, id := range w.Entities() {
 		s := fmt.Sprintf("#%d %s", id, nomDe(w, id))
+		if j := ecs.Get[core.Joueur](w, id); j != nil {
+			s += " (joueur)"
+		}
 		if p := ecs.Get[core.Position](w, id); p != nil {
 			s += fmt.Sprintf(" — %s (%.2f ; %.2f)", p.Carte, p.X, p.Y)
 		}

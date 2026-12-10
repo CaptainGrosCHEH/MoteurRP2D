@@ -14,17 +14,21 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"github.com/CaptainGrosCHEH/MoteurRP2D/client"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/config"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/logging"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/netserver"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence/sqlitestore"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/testworld"
@@ -135,8 +139,11 @@ func loadMaps(cfg config.Config, log *slog.Logger) (*tilemap.Atlas, error) {
 
 func serve(cfg config.Config, log *slog.Logger) error {
 	// Arrêt propre sur Ctrl+C ou sur « systemctl stop » / « pct stop ».
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// ctx est aussi annulé si l'entrée publique tombe (port déjà pris…).
+	ctx, cancel := context.WithCancelCause(sigCtx)
+	defer cancel(nil)
 
 	atlas, err := loadMaps(cfg, log)
 	if err != nil {
@@ -191,19 +198,71 @@ func serve(cfg config.Config, log *slog.Logger) error {
 		log.Warn("position douteuse : " + w)
 	}
 
+	var net *netserver.Server
+	if cfg.Reseau.Adresse != "" {
+		var clientFS fs.FS = client.Files
+		if cfg.Reseau.DossierClient != "" {
+			clientFS = os.DirFS(cfg.Reseau.DossierClient)
+			log.Info("client servi depuis un dossier", "dossier", cfg.Reseau.DossierClient)
+		}
+		net, err = netserver.New(netserver.Config{
+			Addr:         cfg.Reseau.Adresse,
+			StartMap:     cfg.Cartes.CarteDepart,
+			StartPoint:   cfg.Cartes.PointDepart,
+			ResourcesDir: cfg.Cartes.Ressources,
+			Client:       clientFS,
+			SendEvery:    cfg.Reseau.EnvoiTousLesTicks,
+			PlayerSpeed:  cfg.Reseau.VitesseJoueur,
+		}, atlas, accounts.New(store, cfg.Reseau.InscriptionLibre), log)
+		if err != nil {
+			return err
+		}
+		if _, err := net.Listen(); err != nil {
+			return fmt.Errorf("entrée publique : %w", err)
+		}
+		netserver.ResetConnections(world)
+	}
+
 	loop := sim.New(clk, world, store, sim.Options{SaveEvery: cfg.SaveEvery(), Log: log})
+	if net != nil {
+		loop.AddSystem(net.InputSystem())
+	}
 	if cfg.MondeDeTest {
 		for _, s := range testworld.Systems(atlas) {
 			loop.AddSystem(s)
 		}
 	}
 	loop.AddSystem(core.MovementSystem(atlas))
+	if net != nil {
+		loop.AddSystem(net.OutputSystem())
+	}
 	if fresh {
 		if err := loop.SaveNow(ctx); err != nil {
 			return fmt.Errorf("première sauvegarde : %w", err)
 		}
 	}
-	return loop.Run(ctx)
+
+	netDone := make(chan error, 1)
+	if net != nil {
+		go func() {
+			err := net.Serve(ctx)
+			if err != nil && ctx.Err() == nil {
+				cancel(fmt.Errorf("entrée publique : %w", err))
+			}
+			netDone <- err
+		}()
+	} else {
+		netDone <- nil
+	}
+	runErr := loop.Run(ctx)
+	<-netDone
+	if runErr != nil {
+		return runErr
+	}
+	if cause := context.Cause(ctx); cause != nil && sigCtx.Err() == nil {
+		return cause
+	}
+	return nil
 }
 
 // printMaps vérifie les cartes et en affiche un résumé.

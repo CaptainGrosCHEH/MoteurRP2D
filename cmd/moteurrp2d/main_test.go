@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -25,8 +26,11 @@ func TestExecutableSurvivesRestart(t *testing.T) {
 	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("compilation : %v\n%s", err, out)
 	}
-	cfg := `{"monde":{"ticks_par_seconde":50,"echelle_temps":3600},
-	         "persistance":{"chemin":"data/monde.db","intervalle_sauvegarde_s":1}}`
+	monde, _ := filepath.Abs("../../monde")
+	cfg := fmt.Sprintf(`{"monde":{"ticks_par_seconde":50,"echelle_temps":3600},
+	         "persistance":{"chemin":"data/monde.db","intervalle_sauvegarde_s":1},
+	         "cartes":{"dossier":%q,"ressources":%q},
+	         "reseau":{"adresse":"127.0.0.1:0"}}`, filepath.Join(monde, "cartes"), monde)
 	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}

@@ -32,18 +32,60 @@ func At(carte string, c tilemap.Cell) Position {
 }
 
 // Trajet : chemin restant à parcourir (cases successives) et vitesse en
-// cases par seconde réelle.
+// cases par seconde réelle. Direction (composantes -1, 0 ou 1) : quand le
+// chemin est vide, l'entité continue case par case dans cette direction
+// (marche au clavier) ; (0, 0) = arrêt.
 type Trajet struct {
-	Chemin  []tilemap.Cell `json:"chemin"`
-	Vitesse float64        `json:"vitesse"`
+	Chemin    []tilemap.Cell `json:"chemin"`
+	Vitesse   float64        `json:"vitesse"`
+	Direction tilemap.Cell   `json:"direction"`
 }
+
+// Nom affiché d'une entité.
+type Nom struct {
+	Valeur string `json:"valeur"`
+}
+
+// Apparence : ce que le client doit dessiner (identifiant de sprite et
+// variante, par exemple le stade de croissance d'un arbre).
+type Apparence struct {
+	Sprite   string `json:"sprite"`
+	Variante int    `json:"variante"`
+}
+
+// Joueur : l'entité est le personnage d'un compte.
+type Joueur struct {
+	Compte string `json:"compte"`
+}
+
+// Connecte : le joueur est en ligne. Ce composant n'a pas de sens après
+// un redémarrage ; le serveur réseau le retire de toutes les entités au
+// démarrage.
+type Connecte struct{}
 
 // Register enregistre les composants du cœur.
 func Register(w *ecs.World) error {
-	if err := ecs.Register[Position](w, "core.position"); err != nil {
-		return err
+	for _, err := range []error{
+		ecs.Register[Position](w, "core.position"),
+		ecs.Register[Trajet](w, "core.trajet"),
+		ecs.Register[Nom](w, "core.nom"),
+		ecs.Register[Apparence](w, "core.apparence"),
+		ecs.Register[Joueur](w, "core.joueur"),
+		ecs.Register[Connecte](w, "core.connecte"),
+	} {
+		if err != nil {
+			return err
+		}
 	}
-	return ecs.Register[Trajet](w, "core.trajet")
+	return nil
+}
+
+// NameOf renvoie le nom d'une entité, ou « #id ».
+func NameOf(w *ecs.World, id ecs.EntityID) string {
+	if n := ecs.Get[Nom](w, id); n != nil {
+		return n.Valeur
+	}
+	return fmt.Sprintf("#%d", id)
 }
 
 // MovementSystem fait avancer les entités le long de leur trajet. Si la
@@ -52,7 +94,7 @@ func Register(w *ecs.World) error {
 func MovementSystem(atlas *tilemap.Atlas) sim.System {
 	return sim.SystemFunc{SystemName: "core.deplacement", Fn: func(ctx *sim.Context) {
 		ecs.Each2(ctx.World, func(_ ecs.EntityID, p *Position, t *Trajet) {
-			if len(t.Chemin) == 0 {
+			if len(t.Chemin) == 0 && t.Direction == (tilemap.Cell{}) {
 				return
 			}
 			m, ok := atlas.Get(p.Carte)
@@ -61,7 +103,14 @@ func MovementSystem(atlas *tilemap.Atlas) sim.System {
 				return
 			}
 			budget := t.Vitesse * ctx.Step.RealSeconds
-			for budget > 0 && len(t.Chemin) > 0 {
+			for budget > 0 {
+				if len(t.Chemin) == 0 {
+					next, ok := stepToward(m, p.Cell(), t.Direction)
+					if !ok {
+						break
+					}
+					t.Chemin = []tilemap.Cell{next}
+				}
 				next := t.Chemin[0]
 				if !m.Walkable(next) {
 					t.Chemin = nil
@@ -85,6 +134,38 @@ func MovementSystem(atlas *tilemap.Atlas) sim.System {
 			}
 		})
 	}}
+}
+
+// stepToward renvoie la case voisine dans la direction d. En diagonale, si
+// le passage est bloqué, l'entité glisse le long du mur (axe horizontal,
+// puis vertical).
+func stepToward(m *tilemap.Map, c, d tilemap.Cell) (tilemap.Cell, bool) {
+	if d == (tilemap.Cell{}) {
+		return c, false
+	}
+	try := func(dx, dy int) (tilemap.Cell, bool) {
+		if dx == 0 && dy == 0 {
+			return c, false
+		}
+		n := tilemap.Cell{X: c.X + dx, Y: c.Y + dy}
+		if !m.Walkable(n) {
+			return c, false
+		}
+		if dx != 0 && dy != 0 && (!m.Walkable(tilemap.Cell{X: c.X + dx, Y: c.Y}) || !m.Walkable(tilemap.Cell{X: c.X, Y: c.Y + dy})) {
+			return c, false
+		}
+		return n, true
+	}
+	if n, ok := try(d.X, d.Y); ok {
+		return n, true
+	}
+	if d.X != 0 && d.Y != 0 {
+		if n, ok := try(d.X, 0); ok {
+			return n, true
+		}
+		return try(0, d.Y)
+	}
+	return c, false
 }
 
 // CheckPositions signale les entités placées sur une carte inconnue ou
