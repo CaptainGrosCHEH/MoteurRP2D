@@ -38,6 +38,8 @@ type Config struct {
 	Client       fs.FS  // fichiers du client web
 	SendEvery    int    // envoi de l'état tous les N ticks
 	PlayerSpeed  float64
+	// MaxCharacters : nombre de personnages par compte.
+	MaxCharacters int
 }
 
 // Limites de protection.
@@ -70,7 +72,8 @@ type Server struct {
 	listener net.Listener
 
 	// boucle
-	online    map[ecs.EntityID]*session
+	online    map[ecs.EntityID]*session // personnages en jeu
+	byAccount map[string]*session       // sessions authentifiées, par clé de compte
 	tickCount int
 }
 
@@ -89,11 +92,15 @@ func New(cfg Config, atlas *tilemap.Atlas, acc *accounts.Service, log *slog.Logg
 	if cfg.PlayerSpeed <= 0 {
 		cfg.PlayerSpeed = 4
 	}
+	if cfg.MaxCharacters < 1 {
+		cfg.MaxCharacters = 1
+	}
 	s := &Server{
 		cfg: cfg, atlas: atlas, accounts: acc, log: log,
-		cmds:     make(chan command, commandQueue),
-		sessions: map[uint64]*session{},
-		online:   map[ecs.EntityID]*session{},
+		cmds:      make(chan command, commandQueue),
+		sessions:  map[uint64]*session{},
+		online:    map[ecs.EntityID]*session{},
+		byAccount: map[string]*session{},
 	}
 	return s, nil
 }
@@ -201,6 +208,7 @@ type session struct {
 	log     *slog.Logger
 
 	account string // nom du compte, fixé avant l'entrée dans la boucle
+	key     string // clé du compte (accounts.Key)
 	created bool
 
 	// boucle
@@ -318,6 +326,12 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		switch msg.Type {
 		case protocol.TypePing:
 			sess.send(protocol.Pong{Type: protocol.TypePong, N: msg.N})
+		case protocol.TypeChoisirPersonnage:
+			s.enqueue(command{kind: cmdChoose, s: sess, id: ecs.EntityID(msg.ID)})
+		case protocol.TypeCreerPersonnage:
+			s.enqueue(command{kind: cmdCreate, s: sess, name: msg.Nom})
+		case protocol.TypeChangerPersonnage:
+			s.enqueue(command{kind: cmdSwitch, s: sess})
 		case protocol.TypeDeplacer:
 			s.enqueue(command{kind: cmdMoveTo, s: sess, x: msg.X, y: msg.Y})
 		case protocol.TypeMarcher:
@@ -341,7 +355,7 @@ func (s *Server) login(ctx context.Context, sess *session) bool {
 		sess.sendNow(protocol.Erreur{Type: protocol.TypeErreur, Message: "le premier message doit être « connexion »", Fatale: true})
 		return false
 	}
-	name, created, err := s.accounts.Login(lctx, msg.Nom, msg.MotDePasse)
+	name, created, err := s.accounts.Login(lctx, msg.Compte, msg.MotDePasse)
 	if err != nil {
 		text := "connexion impossible"
 		if accounts.IsUserError(err) {
@@ -349,11 +363,11 @@ func (s *Server) login(ctx context.Context, sess *session) bool {
 		} else {
 			sess.log.Error("connexion", "erreur", err)
 		}
-		sess.log.Info("connexion refusée", "nom", msg.Nom, "raison", text, "adresse", sess.remote)
+		sess.log.Info("connexion refusée", "compte", msg.Compte, "raison", text, "adresse", sess.remote)
 		sess.sendNow(protocol.Erreur{Type: protocol.TypeErreur, Message: text, Fatale: true})
 		return false
 	}
-	sess.account, sess.created = name, created
+	sess.account, sess.key, sess.created = name, accounts.Key(name), created
 	sess.log = sess.log.With("compte", name)
 	if created {
 		sess.log.Info("compte créé", "adresse", sess.remote)
@@ -370,6 +384,9 @@ type cmdKind int
 const (
 	cmdLogin cmdKind = iota
 	cmdLogout
+	cmdChoose
+	cmdCreate
+	cmdSwitch
 	cmdMoveTo
 	cmdWalk
 )
@@ -378,6 +395,8 @@ type command struct {
 	kind cmdKind
 	s    *session
 	x, y int
+	id   ecs.EntityID
+	name string
 }
 
 func (s *Server) enqueue(c command) {
@@ -396,5 +415,3 @@ func (s *Server) enqueue(c command) {
 		}
 	}
 }
-
-func sleepShort() { time.Sleep(20 * time.Millisecond) }

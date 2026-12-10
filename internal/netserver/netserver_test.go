@@ -56,7 +56,7 @@ func newHarness(t *testing.T) *harness {
 	ns, err := netserver.New(netserver.Config{
 		StartMap: "village", StartPoint: "depart", ResourcesDir: "../../monde",
 		Client:    fstest.MapFS{"index.html": {Data: []byte("<html>client</html>")}},
-		SendEvery: 1, PlayerSpeed: 4,
+		SendEvery: 1, PlayerSpeed: 4, MaxCharacters: 2,
 	}, atlas, acc, log)
 	if err != nil {
 		t.Fatal(err)
@@ -113,8 +113,24 @@ func (h *harness) dial(name, password string) *client {
 	}
 	h.t.Cleanup(func() { conn.CloseNow() })
 	c := &client{t: h.t, conn: conn}
-	c.send(protocol.ClientMessage{Type: protocol.TypeConnexion, Nom: name, MotDePasse: password})
+	c.send(protocol.ClientMessage{Type: protocol.TypeConnexion, Compte: name, MotDePasse: password})
 	return c
+}
+
+// play se connecte et crée (ou reprend) le personnage du même nom ;
+// renvoie le client et l'identifiant du personnage.
+func (h *harness) play(account, password, character string) (*client, float64) {
+	h.t.Helper()
+	c := h.dial(account, password)
+	acc := c.next(protocol.TypeCompte)
+	for _, p := range acc["personnages"].([]any) {
+		if pm := p.(map[string]any); pm["nom"] == character {
+			c.send(protocol.ClientMessage{Type: protocol.TypeChoisirPersonnage, ID: uint64(pm["id"].(float64))})
+			return c, c.next(protocol.TypeBienvenue)["entite"].(float64)
+		}
+	}
+	c.send(protocol.ClientMessage{Type: protocol.TypeCreerPersonnage, Nom: character})
+	return c, c.next(protocol.TypeBienvenue)["entite"].(float64)
 }
 
 func (c *client) send(m protocol.ClientMessage) {
@@ -171,8 +187,14 @@ func TestLoginMoveAndSeeEachOther(t *testing.T) {
 	h := newHarness(t)
 
 	a := h.dial("Perceval", "graal123")
+	acc := a.next(protocol.TypeCompte)
+	if acc["compte"] != "Perceval" || acc["nouveau"] != true || acc["version_protocole"] != float64(protocol.Version) ||
+		len(acc["personnages"].([]any)) != 0 || acc["max"] != 2.0 {
+		t.Fatalf("compte : %v", acc)
+	}
+	a.send(protocol.ClientMessage{Type: protocol.TypeCreerPersonnage, Nom: "Perceval le Gallois"})
 	bv := a.next(protocol.TypeBienvenue)
-	if bv["nom"] != "Perceval" || bv["nouveau"] != true || bv["version_protocole"] != float64(protocol.Version) {
+	if bv["nom"] != "Perceval le Gallois" {
 		t.Fatalf("bienvenue : %v", bv)
 	}
 	me := bv["entite"].(float64)
@@ -205,8 +227,7 @@ func TestLoginMoveAndSeeEachOther(t *testing.T) {
 	}
 
 	// Un second joueur voit le premier, et inversement.
-	b := h.dial("Gauvain", "graal456")
-	other := b.next(protocol.TypeBienvenue)["entite"].(float64)
+	b, other := h.play("Gauvain", "graal456", "Gauvain")
 	b.waitEtat(func(ents []any) bool { return find(ents, me) != nil && find(ents, other) != nil })
 	a.waitEtat(func(ents []any) bool { return find(ents, other) != nil })
 
@@ -226,18 +247,77 @@ func TestLoginMoveAndSeeEachOther(t *testing.T) {
 		t.Fatal("le personnage d'un joueur parti doit rester dans le monde")
 	}
 
-	// Il revient : même personnage, pas un nouveau.
+	// Il revient : son personnage est dans la liste, il le reprend.
 	b2 := h.dial("gauvain", "graal456")
-	bv2 := b2.next(protocol.TypeBienvenue)
-	if bv2["entite"] != other || bv2["nouveau"] != false || bv2["nom"] != "Gauvain" {
-		t.Fatalf("retour : %v", bv2)
+	acc2 := b2.next(protocol.TypeCompte)
+	list := acc2["personnages"].([]any)
+	if acc2["nouveau"] != false || len(list) != 1 || list[0].(map[string]any)["id"] != other ||
+		list[0].(map[string]any)["carte"] != "village" {
+		t.Fatalf("retour : %v", acc2)
 	}
+	b2.send(protocol.ClientMessage{Type: protocol.TypeChoisirPersonnage, ID: uint64(other)})
+	if b2.next(protocol.TypeBienvenue)["entite"] != other {
+		t.Fatal("mauvais personnage repris")
+	}
+}
+
+func TestSeveralCharacters(t *testing.T) {
+	h := newHarness(t)
+	c := h.dial("Merlin", "enchanteur")
+	c.next(protocol.TypeCompte)
+
+	// Nom invalide, puis premier personnage.
+	c.send(protocol.ClientMessage{Type: protocol.TypeCreerPersonnage, Nom: "x"})
+	if e := c.next(protocol.TypeErreur); !strings.Contains(e["message"].(string), "invalide") || e["fatale"] == true {
+		t.Fatalf("%v", e)
+	}
+	c.send(protocol.ClientMessage{Type: protocol.TypeCreerPersonnage, Nom: "Merlin"})
+	first := c.next(protocol.TypeBienvenue)["entite"].(float64)
+
+	// Changer de personnage : retour à la liste, le premier disparaît du monde.
+	c.send(protocol.ClientMessage{Type: protocol.TypeChangerPersonnage})
+	if l := c.next(protocol.TypeCompte)["personnages"].([]any); len(l) != 1 {
+		t.Fatalf("liste : %v", l)
+	}
+	// Un nom déjà pris (même par un autre compte, casse différente) est refusé.
+	other, _ := h.play("Viviane", "lacdame1", "Viviane")
+	_ = other
+	c.send(protocol.ClientMessage{Type: protocol.TypeCreerPersonnage, Nom: "VIVIANE"})
+	if e := c.next(protocol.TypeErreur); !strings.Contains(e["message"].(string), "déjà pris") {
+		t.Fatalf("%v", e)
+	}
+	c.send(protocol.ClientMessage{Type: protocol.TypeCreerPersonnage, Nom: "Myrddin"})
+	second := c.next(protocol.TypeBienvenue)["entite"].(float64)
+	if second == first {
+		t.Fatal("même identifiant")
+	}
+	// Maximum de 2 atteint.
+	c.send(protocol.ClientMessage{Type: protocol.TypeChangerPersonnage})
+	if l := c.next(protocol.TypeCompte)["personnages"].([]any); len(l) != 2 {
+		t.Fatalf("liste : %v", l)
+	}
+	c.send(protocol.ClientMessage{Type: protocol.TypeCreerPersonnage, Nom: "Ambrosius"})
+	if e := c.next(protocol.TypeErreur); !strings.Contains(e["message"].(string), "maximal") {
+		t.Fatalf("%v", e)
+	}
+	// On ne peut pas prendre le personnage d'un autre compte.
+	vid := h.dial("Viviane", "lacdame1")
+	vid.next(protocol.TypeCompte)
+	vid.send(protocol.ClientMessage{Type: protocol.TypeChoisirPersonnage, ID: uint64(first)})
+	if e := vid.next(protocol.TypeErreur); !strings.Contains(e["message"].(string), "inconnu") {
+		t.Fatalf("%v", e)
+	}
+	// Reprendre le premier.
+	c.send(protocol.ClientMessage{Type: protocol.TypeChoisirPersonnage, ID: uint64(first)})
+	if c.next(protocol.TypeBienvenue)["entite"] != first {
+		t.Fatal("mauvais personnage")
+	}
+	c.waitEtat(func(ents []any) bool { return find(ents, first) != nil && find(ents, second) == nil })
 }
 
 func TestRejectedLogins(t *testing.T) {
 	h := newHarness(t)
-	a := h.dial("Lancelot", "excalibur")
-	a.next(protocol.TypeBienvenue)
+	h.play("Lancelot", "excalibur", "Lancelot")
 
 	bad := h.dial("Lancelot", "mauvais!")
 	if e := bad.next(protocol.TypeErreur); e["fatale"] != true || !strings.Contains(e["message"].(string), "mot de passe") {
@@ -263,17 +343,16 @@ func TestRejectedLogins(t *testing.T) {
 
 func TestSecondLoginReplacesFirst(t *testing.T) {
 	h := newHarness(t)
-	a := h.dial("Tristan", "iseut123")
-	id := a.next(protocol.TypeBienvenue)["entite"]
-	b := h.dial("Tristan", "iseut123")
-	if b.next(protocol.TypeBienvenue)["entite"] != id {
+	a, id := h.play("Tristan", "iseut123", "Tristan")
+	b, id2 := h.play("Tristan", "iseut123", "Tristan")
+	if id2 != id {
 		t.Fatal("la seconde connexion doit reprendre le même personnage")
 	}
 	if e := a.next(protocol.TypeErreur); !strings.Contains(e["message"].(string), "autre endroit") {
 		t.Fatalf("%v", e)
 	}
 	// La seconde connexion continue de recevoir l'état.
-	b.waitEtat(func(ents []any) bool { return find(ents, id.(float64)) != nil })
+	b.waitEtat(func(ents []any) bool { return find(ents, id) != nil })
 }
 
 func TestHTTPRoutes(t *testing.T) {

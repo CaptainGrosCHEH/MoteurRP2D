@@ -1,7 +1,11 @@
-// Point d'entrée du client : écran de connexion, HUD et jeu Phaser.
+// Point d'entrée du client : écrans (compte, personnages), interface en jeu
+// (menu, panneaux, touches, joystick tactile) et jeu Phaser.
 
 import { Connexion } from "./net.js";
 import { SceneMonde } from "./monde.js";
+import { ACTIONS, Touches, TOUCHE_ECHAP, nomTouche } from "./touches.js";
+
+const $ = (id) => document.getElementById(id);
 
 const scene = new SceneMonde();
 new Phaser.Game({
@@ -9,72 +13,423 @@ new Phaser.Game({
   parent: "jeu",
   backgroundColor: "#000000",
   pixelArt: true,
+  // Le clavier est géré ici (et non par Phaser) pour ne jamais gêner la
+  // saisie dans les champs.
+  input: { keyboard: false },
   scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" },
   scene: [scene],
 });
 
-const formulaire = document.getElementById("connexion");
-const champNom = document.getElementById("nom");
-const champMdp = document.getElementById("mdp");
-const bouton = formulaire.querySelector("button");
-const erreur = document.getElementById("erreur");
-const hud = document.getElementById("hud");
-const hudHeure = document.getElementById("hud-heure");
-const hudJoueur = document.getElementById("hud-joueur");
-const message = document.getElementById("message");
+const touches = new Touches();
+const tactile = window.matchMedia("(pointer: coarse)").matches;
 
 let connexion = null;
+let compte = null; // dernier message « compte »
+let moi = null; // { entite, nom }
+let heure = null;
 let derniereErreurFatale = "";
+
+// --- Écrans ---
+
+function montrer(ecran) {
+  $("ecran-connexion").hidden = ecran !== "connexion";
+  $("ecran-personnages").hidden = ecran !== "personnages";
+  $("interface").hidden = ecran !== "jeu";
+  if (ecran !== "jeu") {
+    fermerPanneau();
+    arreterMarche();
+  }
+}
+
 let minuterieMessage = 0;
-
 function afficherMessage(texte) {
-  message.textContent = texte;
-  message.hidden = false;
+  const m = $("message");
+  m.textContent = texte;
+  m.hidden = false;
   clearTimeout(minuterieMessage);
-  minuterieMessage = setTimeout(() => (message.hidden = true), 4000);
+  minuterieMessage = setTimeout(() => (m.hidden = true), 4000);
 }
 
-function deux(n) {
-  return String(n).padStart(2, "0");
-}
+const deux = (n) => String(n).padStart(2, "0");
 
-formulaire.addEventListener("submit", (ev) => {
+// --- Connexion ---
+
+$("ecran-connexion").addEventListener("submit", (ev) => {
   ev.preventDefault();
-  erreur.textContent = "";
+  $("erreur-connexion").textContent = "";
+  const bouton = ev.target.querySelector("button");
   bouton.disabled = true;
   derniereErreurFatale = "";
 
-  connexion = new Connexion();
-  const c = connexion;
+  const c = new Connexion();
+  connexion = c;
+  c.on("compte", (msg) => {
+    compte = msg;
+    moi = null;
+    scene.vider();
+    afficherPersonnages();
+    montrer("personnages");
+  });
   c.on("bienvenue", (msg) => {
-    formulaire.hidden = true;
-    hud.hidden = false;
-    hudJoueur.textContent = msg.nouveau ? `Bienvenue, ${msg.nom} !` : msg.nom;
+    moi = msg;
+    $("hud-nom").textContent = msg.nom;
     scene.setConnexion(c);
     scene.setMoi(msg.entite);
-    champNom.blur();
-    champMdp.blur();
+    document.activeElement?.blur();
+    montrer("jeu");
   });
   c.on("carte", (msg) => {
     scene.chargerCarte(msg.nom, msg.url).catch((e) => afficherMessage(`Carte indisponible : ${e.message}`));
   });
   c.on("etat", (msg) => {
-    const h = msg.heure;
-    hudHeure.textContent = `Jour ${h.jour} — ${deux(h.heure)}:${deux(h.minute)} (${h.periode})`;
+    heure = msg.heure;
+    $("hud-heure").textContent = `Jour ${heure.jour} — ${deux(heure.heure)}:${deux(heure.minute)} (${heure.periode})`;
     scene.appliquerEtat(msg);
+    if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
   c.on("erreur", (msg) => {
     if (msg.fatale) derniereErreurFatale = msg.message;
+    else if (!$("ecran-personnages").hidden) $("erreur-personnages").textContent = msg.message;
     else afficherMessage(msg.message);
   });
   c.on("fermeture", () => {
     if (connexion !== c) return;
     connexion = null;
+    compte = null;
+    moi = null;
     scene.vider();
-    hud.hidden = true;
-    formulaire.hidden = false;
+    montrer("connexion");
     bouton.disabled = false;
-    erreur.textContent = derniereErreurFatale || "Connexion au serveur perdue.";
+    $("erreur-connexion").textContent = derniereErreurFatale || "Connexion au serveur perdue.";
   });
-  c.open(champNom.value.trim(), champMdp.value);
+  c.open($("compte").value.trim(), $("mdp").value);
 });
+
+function deconnecter() {
+  derniereErreurFatale = "Déconnecté.";
+  connexion?.close();
+}
+$("deconnexion-liste").addEventListener("click", deconnecter);
+
+// --- Personnages ---
+
+function afficherPersonnages() {
+  $("titre-compte").textContent = `Compte ${compte.compte}${compte.nouveau ? " (nouveau)" : ""}`;
+  $("erreur-personnages").textContent = "";
+  const liste = $("liste-personnages");
+  liste.replaceChildren();
+  for (const p of compte.personnages) {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = `<strong></strong><span class="lieu"></span>`;
+    b.querySelector("strong").textContent = p.nom;
+    b.querySelector(".lieu").textContent = p.carte;
+    b.addEventListener("click", () => connexion?.send({ type: "choisir_personnage", id: p.id }));
+    li.append(b);
+    liste.append(li);
+  }
+  const restant = compte.max - compte.personnages.length;
+  $("creer-personnage").hidden = restant <= 0;
+  $("places").textContent = restant > 0
+    ? `${compte.personnages.length} personnage(s) sur ${compte.max}.`
+    : `Nombre maximal de personnages atteint (${compte.max}).`;
+  if (compte.personnages.length === 0) $("nom-personnage").focus();
+}
+
+$("creer-personnage").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  $("erreur-personnages").textContent = "";
+  connexion?.send({ type: "creer_personnage", nom: $("nom-personnage").value.trim() });
+  $("nom-personnage").value = "";
+});
+
+// --- Panneaux ---
+
+let panneauOuvert = null;
+let captureTouche = null; // { id, emplacement, bouton } pendant un réglage
+
+const PANNEAUX = {
+  personnage: { titre: "Personnage", remplir: rafraichirPersonnage },
+  inventaire: {
+    titre: "Inventaire",
+    remplir(c) {
+      c.innerHTML = `<p>L'inventaire arrive à l'étape 5.</p><div class="grille-inventaire">${"<div></div>".repeat(24)}</div>`;
+    },
+  },
+  options: { titre: "Options", remplir: remplirOptions },
+  aide: { titre: "Aide", remplir: remplirAide },
+};
+
+function ouvrirPanneau(id) {
+  if (panneauOuvert === id) return fermerPanneau();
+  panneauOuvert = id;
+  captureTouche = null;
+  $("panneau-titre").textContent = PANNEAUX[id].titre;
+  PANNEAUX[id].remplir($("panneau-contenu"));
+  $("panneau").hidden = false;
+  majBoutonsMenu();
+}
+
+function fermerPanneau() {
+  panneauOuvert = null;
+  captureTouche = null;
+  $("panneau").hidden = true;
+  majBoutonsMenu();
+}
+$("panneau-fermer").addEventListener("click", fermerPanneau);
+
+function majBoutonsMenu() {
+  for (const b of document.querySelectorAll("#menu button")) {
+    const a = b.dataset.action;
+    b.classList.toggle("actif", a === panneauOuvert || (a === "carte" && scene.miniCarteVoulue));
+    b.querySelector("kbd").textContent = touches.raccourci(a) === "—" ? "" : touches.raccourci(a);
+  }
+}
+
+function rafraichirPersonnage(c = $("panneau-contenu")) {
+  const pos = scene.maPosition();
+  const h = heure ? `Jour ${heure.jour}, ${deux(heure.heure)}:${deux(heure.minute)}` : "—";
+  c.innerHTML = `
+    <table>
+      <tr><td>Nom</td><td id="p-nom"></td></tr>
+      <tr><td>Compte</td><td id="p-compte"></td></tr>
+      <tr><td>Carte</td><td id="p-carte"></td></tr>
+      <tr><td>Position</td><td id="p-pos"></td></tr>
+      <tr><td>Heure du monde</td><td id="p-heure"></td></tr>
+    </table>
+    <p class="note">Caractéristiques, compétences et équipement viendront avec les modules.</p>`;
+  c.querySelector("#p-nom").textContent = moi?.nom ?? "";
+  c.querySelector("#p-compte").textContent = compte?.compte ?? "";
+  c.querySelector("#p-carte").textContent = pos?.carte ?? "";
+  c.querySelector("#p-pos").textContent = pos ? `${pos.x} ; ${pos.y}` : "";
+  c.querySelector("#p-heure").textContent = h;
+}
+
+function remplirAide(c) {
+  const lignes = ACTIONS.map((a) => {
+    const t = touches.correspondances[a.id].filter((x) => x).map(nomTouche).join(" ou ") || "—";
+    return `<tr><td>${a.libelle}</td><td>${t}</td></tr>`;
+  }).join("");
+  c.innerHTML = `
+    <h3>Se déplacer</h3>
+    <p>Cliquer (ou toucher) une case pour y aller.${tactile ? " Utiliser le joystick en bas à gauche pour marcher." : ""}</p>
+    <h3>Touches</h3>
+    <table>${lignes}<tr><td>Fermer le panneau / Options</td><td>Échap</td></tr></table>
+    <p class="note">Les touches se règlent dans Options.</p>`;
+}
+
+function remplirOptions(c) {
+  const lignes = ACTIONS.map((a) => `
+    <tr><td>${a.libelle}</td><td>
+      <button class="touche" data-id="${a.id}" data-emplacement="0"></button>
+      <button class="touche" data-id="${a.id}" data-emplacement="1"></button>
+    </td></tr>`).join("");
+  c.innerHTML = `
+    <h3>Affichage</h3>
+    <label>Zoom <input type="range" id="o-zoom" min="0.5" max="4" step="0.1"></label>
+    <label><input type="checkbox" id="o-joystick"> Joystick tactile</label>
+    <h3>Personnage</h3>
+    <div class="boutons">
+      <button class="secondaire" id="o-changer">Changer de personnage</button>
+      <button class="secondaire" id="o-deconnexion">Se déconnecter</button>
+    </div>
+    <details ${tactile ? "" : "open"}><summary>Touches du clavier</summary>
+    <div class="boutons">
+      <button class="secondaire" id="o-azerty">Clavier AZERTY</button>
+      <button class="secondaire" id="o-qwerty">Clavier QWERTY</button>
+    </div>
+    <p class="note">Cliquer sur une touche puis appuyer sur la nouvelle (Échap : annuler, Retour arrière : effacer).</p>
+    <table>${lignes}</table></details>`;
+
+  const zoom = c.querySelector("#o-zoom");
+  zoom.value = scene.cameras.main.zoom;
+  zoom.addEventListener("input", () => scene.definirZoom(Number(zoom.value)));
+  const joy = c.querySelector("#o-joystick");
+  joy.checked = !$("joystick").hidden;
+  joy.addEventListener("change", () => afficherJoystick(joy.checked));
+  c.querySelector("#o-changer").addEventListener("click", () => connexion?.send({ type: "changer_personnage" }));
+  c.querySelector("#o-deconnexion").addEventListener("click", deconnecter);
+  c.querySelector("#o-azerty").addEventListener("click", () => { touches.appliquerDisposition("azerty"); remplirOptions(c); majBoutonsMenu(); });
+  c.querySelector("#o-qwerty").addEventListener("click", () => { touches.appliquerDisposition("qwerty"); remplirOptions(c); majBoutonsMenu(); });
+  for (const b of c.querySelectorAll(".touche")) {
+    b.textContent = nomTouche(touches.correspondances[b.dataset.id][b.dataset.emplacement]);
+    b.addEventListener("click", () => {
+      for (const x of c.querySelectorAll(".touche.attente")) x.classList.remove("attente");
+      captureTouche = { id: b.dataset.id, emplacement: Number(b.dataset.emplacement), bouton: b };
+      b.classList.add("attente");
+      b.textContent = "…";
+    });
+  }
+}
+
+scene.surZoom = (z) => {
+  const r = document.getElementById("o-zoom");
+  if (r) r.value = z;
+};
+
+// --- Actions (clavier, boutons du menu, boutons de zoom) ---
+
+function executer(action) {
+  switch (action) {
+    case "personnage":
+    case "inventaire":
+    case "options":
+    case "aide":
+      ouvrirPanneau(action);
+      break;
+    case "carte":
+      scene.basculerMiniCarte();
+      majBoutonsMenu();
+      break;
+    case "zoom_plus":
+      scene.zoomer(1.2);
+      break;
+    case "zoom_moins":
+      scene.zoomer(1 / 1.2);
+      break;
+  }
+}
+
+for (const b of document.querySelectorAll("#menu button, #zoom button")) {
+  b.addEventListener("click", () => executer(b.dataset.action));
+}
+
+// --- Clavier ---
+
+const enfoncees = new Set();
+let directionClavier = { dx: 0, dy: 0 };
+let directionJoystick = { dx: 0, dy: 0 };
+let directionEnvoyee = { dx: 0, dy: 0 };
+
+function envoyerDirection() {
+  const d = directionJoystick.dx || directionJoystick.dy ? directionJoystick : directionClavier;
+  if (d.dx === directionEnvoyee.dx && d.dy === directionEnvoyee.dy) return;
+  directionEnvoyee = { ...d };
+  connexion?.send({ type: "marcher", dx: d.dx, dy: d.dy });
+}
+
+function majDirectionClavier() {
+  const actif = (id) => touches.correspondances[id].some((t) => t && enfoncees.has(t));
+  directionClavier = {
+    dx: (actif("droite") ? 1 : 0) - (actif("gauche") ? 1 : 0),
+    dy: (actif("bas") ? 1 : 0) - (actif("haut") ? 1 : 0),
+  };
+  envoyerDirection();
+}
+
+function arreterMarche() {
+  enfoncees.clear();
+  directionClavier = { dx: 0, dy: 0 };
+  directionJoystick = { dx: 0, dy: 0 };
+  envoyerDirection();
+}
+
+const enSaisie = (ev) => ["INPUT", "TEXTAREA", "SELECT"].includes(ev.target?.tagName);
+
+window.addEventListener("keydown", (ev) => {
+  if ($("interface").hidden || enSaisie(ev)) return; // laisser écrire dans les champs
+  const t = ev.key.toLowerCase();
+
+  // Réglage d'une touche en cours.
+  if (captureTouche) {
+    ev.preventDefault();
+    const { id, emplacement } = captureTouche;
+    captureTouche = null;
+    if (t === TOUCHE_ECHAP) {
+      // annulé
+    } else if (t === "backspace" || t === "delete") {
+      touches.affecter(id, emplacement, "");
+    } else {
+      touches.affecter(id, emplacement, t);
+    }
+    remplirOptions($("panneau-contenu"));
+    majBoutonsMenu();
+    return;
+  }
+
+  if (t === TOUCHE_ECHAP) {
+    ev.preventDefault();
+    if (panneauOuvert) fermerPanneau();
+    else ouvrirPanneau("options");
+    return;
+  }
+  const action = touches.action(t);
+  if (!action) return;
+  ev.preventDefault();
+  if (["haut", "bas", "gauche", "droite"].includes(action)) {
+    enfoncees.add(t);
+    majDirectionClavier();
+  } else if (!ev.repeat) {
+    executer(action);
+  }
+});
+
+window.addEventListener("keyup", (ev) => {
+  const t = ev.key.toLowerCase();
+  if (enfoncees.delete(t)) majDirectionClavier();
+});
+// Fenêtre qui perd le focus : on s'arrête (sinon la touche resterait « enfoncée »).
+window.addEventListener("blur", arreterMarche);
+
+// --- Joystick tactile ---
+
+const joystick = $("joystick");
+const pouce = $("joystick-bouton");
+
+function afficherJoystick(oui) {
+  joystick.hidden = !oui;
+  try {
+    localStorage.setItem("moteurrp2d.joystick", oui ? "1" : "0");
+  } catch {}
+}
+
+let prefJoystick = null;
+try {
+  prefJoystick = localStorage.getItem("moteurrp2d.joystick");
+} catch {}
+afficherJoystick(prefJoystick === null ? tactile : prefJoystick === "1");
+
+let doigt = null;
+function suivreJoystick(ev) {
+  const r = joystick.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = ev.clientX - cx, dy = ev.clientY - cy;
+  const rayon = r.width / 2;
+  const dist = Math.hypot(dx, dy);
+  if (dist > rayon) {
+    dx = (dx / dist) * rayon;
+    dy = (dy / dist) * rayon;
+  }
+  pouce.style.transform = `translate(${dx}px, ${dy}px)`;
+  // Zone morte au centre, puis 8 directions.
+  let d = { dx: 0, dy: 0 };
+  if (dist > rayon * 0.25) {
+    const angle = Math.atan2(dy, dx);
+    const secteur = Math.round(angle / (Math.PI / 4));
+    const dirs = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+    const [x, y] = dirs[(secteur + 8) % 8];
+    d = { dx: x, dy: y };
+  }
+  directionJoystick = d;
+  envoyerDirection();
+}
+joystick.addEventListener("pointerdown", (ev) => {
+  doigt = ev.pointerId;
+  joystick.setPointerCapture(ev.pointerId);
+  suivreJoystick(ev);
+});
+joystick.addEventListener("pointermove", (ev) => {
+  if (ev.pointerId === doigt) suivreJoystick(ev);
+});
+const lacher = (ev) => {
+  if (ev.pointerId !== doigt) return;
+  doigt = null;
+  pouce.style.transform = "";
+  directionJoystick = { dx: 0, dy: 0 };
+  envoyerDirection();
+};
+joystick.addEventListener("pointerup", lacher);
+joystick.addEventListener("pointercancel", lacher);
+
+majBoutonsMenu();

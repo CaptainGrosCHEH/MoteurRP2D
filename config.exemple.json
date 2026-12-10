@@ -15,10 +15,13 @@
   },
   "reseau": {
     "adresse": ":8080",
-    "inscription_libre": true,
     "dossier_client": "",
     "envoi_tous_les_ticks": 1,
     "vitesse_joueur": 4
+  },
+  "comptes": {
+    "inscription_libre": true,
+    "personnages_max": 3
   },
   "persistance": {
     "chemin": "data/monde.db",

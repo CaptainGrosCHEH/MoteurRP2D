@@ -17,7 +17,9 @@ export class SceneMonde extends Phaser.Scene {
     this.carteEnCours = null; // nom de la carte en chargement
     this.entites = new Map(); // id → { conteneur, cibleX, cibleY }
     this.dernierEtat = null;
-    this.direction = { dx: 0, dy: 0 };
+    this.miniCarte = null; // caméra de la mini-carte, ou null si masquée
+    this.miniCarteVoulue = false;
+    this.surZoom = null; // rappel quand le zoom change
   }
 
   create() {
@@ -39,14 +41,47 @@ export class SceneMonde extends Phaser.Scene {
       this.connexion.send({ type: "deplacer", x, y });
       this.marqueur(x, y);
     });
-    this.input.on("wheel", (_p, _o, _dx, dy) => {
-      const cam = this.cameras.main;
-      cam.setZoom(Phaser.Math.Clamp(cam.zoom * (dy > 0 ? 0.9 : 1.1), 0.5, 4));
-    });
-    this.touches = this.input.keyboard.addKeys({
-      haut: "UP", bas: "DOWN", gauche: "LEFT", droite: "RIGHT",
-      z: "Z", q: "Q", s: "S", d: "D", w: "W", a: "A",
-    });
+    this.input.on("wheel", (_p, _o, _dx, dy) => this.zoomer(dy > 0 ? 0.9 : 1.1));
+    this.scale.on("resize", () => this.placerMiniCarte());
+  }
+
+  // Zoom de la vue principale (facteur multiplicatif).
+  zoomer(facteur) {
+    this.definirZoom(this.cameras.main.zoom * facteur);
+  }
+
+  definirZoom(z) {
+    const cam = this.cameras.main;
+    cam.setZoom(Phaser.Math.Clamp(z, 0.5, 4));
+    this.surZoom?.(cam.zoom);
+  }
+
+  // Mini-carte : seconde caméra qui montre toute la carte, en haut à gauche.
+  basculerMiniCarte() {
+    this.miniCarteVoulue = !this.miniCarteVoulue;
+    this.placerMiniCarte();
+    return this.miniCarteVoulue;
+  }
+
+  placerMiniCarte() {
+    if (this.miniCarte) {
+      this.cameras.remove(this.miniCarte);
+      this.miniCarte = null;
+    }
+    if (!this.miniCarteVoulue || !this.carte) return;
+    const tm = this.carte.tilemap;
+    const petit = this.scale.width < 700;
+    const cote = petit ? 130 : 200;
+    const zoom = Math.min(cote / tm.widthInPixels, cote / tm.heightInPixels);
+    const l = Math.round(tm.widthInPixels * zoom), h = Math.round(tm.heightInPixels * zoom);
+    // En haut à gauche, sous l'heure (les panneaux s'ouvrent à droite ou en bas).
+    const x = 10;
+    const y = petit ? 66 : 76;
+    const cam = this.cameras.add(x, y, l, h).setZoom(zoom).setBackgroundColor(0x000000);
+    cam.centerOn(tm.widthInPixels / 2, tm.heightInPixels / 2);
+    cam.ignore(this.voile);
+    for (const e of this.entites.values()) if (e.etiquette) cam.ignore(e.etiquette);
+    this.miniCarte = cam;
   }
 
   // Textures dessinées à la volée : personnages et arbres provisoires.
@@ -89,7 +124,9 @@ export class SceneMonde extends Phaser.Scene {
     this.carteEnCours = null;
     this.moi = 0;
     this.connexion = null;
+    this.dernierEtat = null;
     this.voile.setAlpha(0);
+    this.placerMiniCarte();
   }
 
   // Charge et affiche une carte (message « carte »).
@@ -131,6 +168,7 @@ export class SceneMonde extends Phaser.Scene {
     this.carte = { nom, tilemap, tw: tilemap.tileWidth, th: tilemap.tileHeight };
     const cam = this.cameras.main;
     cam.setBounds(0, 0, tilemap.widthInPixels, tilemap.heightInPixels);
+    this.placerMiniCarte();
     if (this.dernierEtat) this.appliquerEtat(this.dernierEtat);
   }
 
@@ -176,15 +214,17 @@ export class SceneMonde extends Phaser.Scene {
 
     const image = this.add.image(0, 0, texture).setOrigin(0.5, origineY);
     const enfants = [image];
+    let etiquette = null;
     if (e.nom && e.sprite !== "arbre") {
-      const etiquette = this.add.text(0, -28, e.nom, {
+      etiquette = this.add.text(0, -28, e.nom, {
         fontFamily: "system-ui, sans-serif", fontSize: "11px", color: "#ffffff",
         stroke: "#000000", strokeThickness: 3,
       }).setOrigin(0.5, 1).setResolution(2);
       enfants.push(etiquette);
     }
     const conteneur = this.add.container(x, y, enfants);
-    const ent = { conteneur, image, cibleX: x, cibleY: y, variante: -1 };
+    const ent = { conteneur, image, etiquette, cibleX: x, cibleY: y, variante: -1 };
+    if (this.miniCarte && etiquette) this.miniCarte.ignore(etiquette);
     if (e.id === this.moi) {
       this.cameras.main.startFollow(conteneur, true, 0.15, 0.15);
     }
@@ -195,6 +235,7 @@ export class SceneMonde extends Phaser.Scene {
     const tw = this.carte.tw, th = this.carte.th;
     const r = this.add.rectangle(x * tw + tw / 2, y * th + th / 2, tw - 4, th - 4)
       .setStrokeStyle(2, 0xffffff, 0.9).setDepth(1e5);
+    this.miniCarte?.ignore(r);
     this.tweens.add({ targets: r, alpha: 0, duration: 500, onComplete: () => r.destroy() });
   }
 
@@ -208,16 +249,11 @@ export class SceneMonde extends Phaser.Scene {
       else c.setPosition(c.x + dx * k, c.y + dy * k);
       c.setDepth(c.y);
     }
+  }
 
-    // Clavier : on n'envoie qu'un changement de direction.
-    if (!this.connexion || !this.touches) return;
-    if (document.activeElement && document.activeElement.tagName === "INPUT") return;
-    const t = this.touches;
-    const dx = (t.droite.isDown || t.d.isDown ? 1 : 0) - (t.gauche.isDown || t.q.isDown || t.a.isDown ? 1 : 0);
-    const dy = (t.bas.isDown || t.s.isDown ? 1 : 0) - (t.haut.isDown || t.z.isDown || t.w.isDown ? 1 : 0);
-    if (dx !== this.direction.dx || dy !== this.direction.dy) {
-      this.direction = { dx, dy };
-      this.connexion.send({ type: "marcher", dx, dy });
-    }
+  // Le personnage qu'on suit (pour le panneau Personnage).
+  maPosition() {
+    const e = this.dernierEtat?.entites.find((x) => x.id === this.moi);
+    return e ? { carte: this.carte?.nom ?? "", x: Math.floor(e.x), y: Math.floor(e.y) } : null;
   }
 }

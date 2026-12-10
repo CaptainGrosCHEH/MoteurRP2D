@@ -214,8 +214,12 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - `internal/accounts` : comptes (nom unique sans tenir compte de la casse, mot de passe
   PBKDF2-SHA256 600 000 itérations + sel), inscription libre réglable. Table `comptes`
   (migration 2).
-- `internal/protocol` + [`docs/PROTOCOLE.md`](PROTOCOLE.md) : protocole v1 (`connexion`,
-  `deplacer`, `marcher`, `ping` / `bienvenue`, `carte`, `etat`, `erreur`, `pong`).
+- `internal/protocol` + [`docs/PROTOCOLE.md`](PROTOCOLE.md) : protocole v2 (`connexion`,
+  `choisir_personnage`, `creer_personnage`, `changer_personnage`, `deplacer`, `marcher`,
+  `ping` / `compte`, `bienvenue`, `carte`, `etat`, `erreur`, `pong`).
+- **Plusieurs personnages par compte** (maximum `comptes.personnages_max`, 3 par défaut,
+  qui passera dans l'administration à l'étape 8) ; un seul en jeu à la fois ; noms de
+  personnages uniques dans le monde.
 - `internal/netserver` : entrée publique HTTP (client, `/ws`, `/api/cartes/{nom}`,
   `/monde/…`). Le réseau ne touche jamais le monde : file de commandes vidée au début
   de chaque tick (`reseau.entrees`), état envoyé à la fin (`reseau.sorties`). Protections :
@@ -229,11 +233,20 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   URL, données décodées, propriétés des objets retirées).
 - `client/` : client Phaser **3.90** sans outil de construction (modules JS natifs),
   intégré à l'exécutable (`go:embed`) ou servi depuis un dossier
-  (`reseau.dossier_client`). Connexion, carte, entités lissées, clic pour aller,
-  flèches / ZQSD / WASD pour marcher, molette pour zoomer, voile de nuit, heure.
-  Personnages provisoires (ronds de couleur) en attendant les sprites LPC.
-- Tests : réseau de bout en bout (connexion, déplacement, deux joueurs, double
-  connexion, refus, routes HTTP) ; client vérifié dans Chrome sans écran.
+  (`reseau.dossier_client`). Écrans compte puis personnages ; en jeu : carte, entités
+  lissées, clic pour aller, voile de nuit, heure.
+- **Interface** : barre de menu (Personnage, Inventaire, Carte, Options, Aide) avec
+  touches rapides ; panneaux ; mini-carte ; Échap ferme le panneau ou ouvre les
+  options. **Touches réglables** (AZERTY par défaut, préréglage QWERTY), mémorisées dans
+  le navigateur. Le clavier est géré par le client (pas par Phaser) et ignoré pendant
+  la saisie dans un champ.
+- **Smartphone** : joystick tactile (8 directions), boutons de zoom, toucher pour aller,
+  menu en icônes et panneaux en bas sur petit écran, pas de zoom du navigateur, zones
+  sûres (encoches) respectées.
+- Personnages provisoires (ronds de couleur) en attendant les sprites LPC.
+- Tests : réseau de bout en bout (connexion, personnages multiples, déplacement, deux
+  joueurs, double connexion, refus, routes HTTP) ; client vérifié dans Chrome sans écran,
+  sur ordinateur et en émulation de téléphone.
 
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 3)
 
@@ -292,7 +305,14 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - 2026-12-10 — Le client web et le WebSocket de jeu partagent le même port (par défaut
   8080) ; l'administration aura son port privé à part (étape 8).
 - 2026-12-10 — Inscription libre par défaut : le premier `connexion` avec un nom libre
-  crée le compte (réglable : `reseau.inscription_libre`).
+  crée le compte (réglable : `comptes.inscription_libre`).
+- 2026-12-10 — Compte ≠ personnage : un compte a plusieurs personnages (maximum réglable),
+  un seul en jeu à la fois (protocole v2).
+- 2026-12-10 — Le clavier est géré par le client web lui-même (Phaser n'intercepte plus
+  les touches, ce qui bloquait la saisie de Z, Q, S, D) ; les touches sont réglables et
+  identifiées par la lettre imprimée (AZERTY comme QWERTY).
+- 2026-12-10 — Le jeu doit rester jouable sur smartphone : chaque écran est vérifié aussi
+  en émulation mobile.
 - 2026-12-10 — Les joueurs sont des entités persistantes du monde ; « connecté » n'est
   pas persistant.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et

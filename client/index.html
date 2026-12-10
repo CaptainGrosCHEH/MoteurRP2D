@@ -2,7 +2,10 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#111111">
   <title>MoteurRP2D</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
@@ -10,26 +13,64 @@
 <body>
   <div id="jeu"></div>
 
-  <div id="hud" hidden>
-    <div id="hud-heure">—</div>
-    <div id="hud-joueur"></div>
-    <div id="hud-aide">Clic : aller · Flèches / ZQSD : marcher · Molette : zoom</div>
+  <!-- Écran 1 : connexion au compte -->
+  <form id="ecran-connexion" class="ecran">
+    <h1>MoteurRP2D</h1>
+    <label>Compte
+      <input id="compte" autocomplete="username" autocapitalize="off" minlength="3" maxlength="20" required autofocus>
+    </label>
+    <label>Mot de passe
+      <input id="mdp" type="password" autocomplete="current-password" minlength="6" required>
+    </label>
+    <button type="submit">Se connecter</button>
+    <p class="note">Un nom de compte encore libre crée le compte.</p>
+    <p class="erreur" id="erreur-connexion" role="alert"></p>
+  </form>
+
+  <!-- Écran 2 : choix ou création du personnage -->
+  <div id="ecran-personnages" class="ecran" hidden>
+    <h1>Personnages</h1>
+    <p class="note" id="titre-compte"></p>
+    <ul id="liste-personnages"></ul>
+    <form id="creer-personnage">
+      <label>Nouveau personnage
+        <input id="nom-personnage" autocomplete="off" minlength="3" maxlength="20" required placeholder="Nom du personnage">
+      </label>
+      <button type="submit">Créer</button>
+    </form>
+    <p class="note" id="places"></p>
+    <p class="erreur" id="erreur-personnages" role="alert"></p>
+    <button type="button" class="secondaire" id="deconnexion-liste">Se déconnecter</button>
+  </div>
+
+  <!-- Interface en jeu -->
+  <div id="interface" hidden>
+    <div id="hud">
+      <div id="hud-nom"></div>
+      <div id="hud-heure">—</div>
+    </div>
+
+    <nav id="menu" aria-label="Menu du jeu">
+      <button data-action="personnage" title="Personnage">👤<span class="libelle">Personnage</span><kbd></kbd></button>
+      <button data-action="inventaire" title="Inventaire">🎒<span class="libelle">Inventaire</span><kbd></kbd></button>
+      <button data-action="carte" title="Mini-carte">🗺️<span class="libelle">Carte</span><kbd></kbd></button>
+      <button data-action="options" title="Options">⚙️<span class="libelle">Options</span><kbd></kbd></button>
+      <button data-action="aide" title="Aide">❔<span class="libelle">Aide</span><kbd></kbd></button>
+    </nav>
+
+    <section id="panneau" class="panneau" hidden role="dialog" aria-modal="false">
+      <header><h2 id="panneau-titre"></h2><button id="panneau-fermer" aria-label="Fermer">✕</button></header>
+      <div id="panneau-contenu"></div>
+    </section>
+
+    <div id="joystick" hidden><div id="joystick-bouton"></div></div>
+    <div id="zoom">
+      <button data-action="zoom_plus" aria-label="Zoom avant">＋</button>
+      <button data-action="zoom_moins" aria-label="Zoom arrière">－</button>
+    </div>
   </div>
 
   <div id="message" hidden></div>
-
-  <form id="connexion">
-    <h1>MoteurRP2D</h1>
-    <label>Nom du personnage
-      <input id="nom" name="nom" autocomplete="username" minlength="3" maxlength="20" required autofocus>
-    </label>
-    <label>Mot de passe
-      <input id="mdp" name="mdp" type="password" autocomplete="current-password" minlength="6" required>
-    </label>
-    <button type="submit">Entrer dans le monde</button>
-    <p class="note">Un nom encore libre crée le personnage.</p>
-    <p id="erreur" role="alert"></p>
-  </form>
 
   <script src="vendor/phaser.min.js"></script>
   <script type="module" src="js/main.js"></script>

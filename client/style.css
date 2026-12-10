@@ -1,21 +1,107 @@
 * { box-sizing: border-box; }
 
+:root {
+  --fond: #1d2330;
+  --bord: #3a4457;
+  --texte: #eeeeee;
+  --discret: #9aa4b2;
+  --accent: #3d7be0;
+  --danger: #ff8a80;
+}
+
 html, body {
   margin: 0;
   height: 100%;
   background: #111;
-  color: #eee;
+  color: var(--texte);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   overflow: hidden;
+  /* Pas de zoom ni de défilement du navigateur sur écran tactile. */
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
+input { -webkit-user-select: text; user-select: text; }
 
 #jeu { position: fixed; inset: 0; }
 #jeu canvas { display: block; }
 
-#hud {
+[hidden] { display: none !important; }
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* --- Écrans de connexion et de personnages --- */
+.ecran {
   position: fixed;
-  top: 10px;
-  left: 10px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, 92vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--fond);
+  border: 1px solid var(--bord);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ecran h1 { margin: 0; font-size: 22px; text-align: center; }
+.ecran label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.ecran input {
+  padding: 10px;
+  font-size: 16px; /* 16 px : évite le zoom automatique d'iOS */
+  border: 1px solid #4a556b;
+  border-radius: 6px;
+  background: #11151d;
+  color: var(--texte);
+}
+.ecran button[type=submit], .ecran .principal {
+  padding: 11px;
+  font-size: 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: white;
+}
+.ecran button:disabled { opacity: 0.6; cursor: wait; }
+.secondaire {
+  padding: 9px;
+  border: 1px solid var(--bord);
+  border-radius: 6px;
+  background: transparent;
+}
+.note { margin: 0; font-size: 12px; color: var(--discret); text-align: center; }
+.erreur { margin: 0; min-height: 1.2em; color: var(--danger); font-size: 14px; text-align: center; }
+
+#liste-personnages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+#liste-personnages button {
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid var(--bord);
+  border-radius: 6px;
+  background: #262e3e;
+}
+#liste-personnages button:hover { border-color: var(--accent); }
+#liste-personnages .lieu { float: right; color: var(--discret); font-size: 13px; }
+#creer-personnage { display: flex; flex-direction: column; gap: 8px; }
+
+/* --- Interface en jeu --- */
+#interface { position: fixed; inset: 0; pointer-events: none; }
+#interface > * { pointer-events: auto; }
+
+#hud {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
   padding: 8px 12px;
   background: rgba(0, 0, 0, 0.6);
   border-radius: 6px;
@@ -23,53 +109,153 @@ html, body {
   line-height: 1.5;
   pointer-events: none;
 }
-#hud-heure { font-weight: 600; }
-#hud-aide { color: #aaa; font-size: 12px; }
+#hud-nom { font-weight: 600; }
+
+#menu {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
+  display: flex;
+  gap: 6px;
+}
+#menu button, #zoom button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+}
+#menu button.actif { border-color: var(--accent); background: rgba(61, 123, 224, 0.35); }
+kbd {
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: inherit;
+  color: var(--discret);
+}
+kbd:empty { display: none; }
+
+.panneau {
+  position: absolute;
+  z-index: 10;
+  top: calc(60px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
+  width: min(380px, calc(100vw - 20px));
+  max-height: calc(100vh - 140px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(29, 35, 48, 0.96);
+  border: 1px solid var(--bord);
+  border-radius: 10px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.panneau header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--bord);
+}
+.panneau h2 { margin: 0; font-size: 17px; }
+.panneau header button { border: 0; background: none; font-size: 18px; padding: 4px 8px; }
+#panneau-contenu { padding: 12px 14px; overflow-y: auto; font-size: 14px; line-height: 1.5; }
+#panneau-contenu h3 { font-size: 14px; margin: 14px 0 6px; color: var(--discret); }
+#panneau-contenu h3:first-child { margin-top: 0; }
+#panneau-contenu table { width: 100%; border-collapse: collapse; }
+#panneau-contenu td { padding: 4px 0; vertical-align: middle; }
+#panneau-contenu td:last-child { text-align: right; }
+#panneau-contenu .touche {
+  min-width: 52px;
+  margin-left: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--bord);
+  border-radius: 4px;
+  background: #11151d;
+  font-size: 13px;
+}
+#panneau-contenu .touche.attente { border-color: var(--accent); color: var(--accent); }
+#panneau-contenu .boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#panneau-contenu .boutons button { flex: 1; }
+#panneau-contenu input[type=range] { width: 100%; }
+.grille-inventaire {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+.grille-inventaire div {
+  aspect-ratio: 1;
+  border: 1px solid var(--bord);
+  border-radius: 4px;
+  background: #11151d;
+}
+
+#zoom {
+  position: absolute;
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#zoom button { justify-content: center; width: 44px; height: 44px; font-size: 20px; }
+
+/* Joystick tactile */
+#joystick {
+  position: absolute;
+  left: calc(22px + env(safe-area-inset-left));
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.10);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  touch-action: none;
+}
+#joystick-bouton {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
 
 #message {
   position: fixed;
-  bottom: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
+  max-width: 90vw;
   padding: 8px 16px;
-  background: rgba(120, 30, 30, 0.9);
+  background: rgba(120, 30, 30, 0.92);
   border-radius: 6px;
+  text-align: center;
 }
 
-#connexion {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(340px, 90vw);
-  padding: 24px;
-  background: #1d2330;
-  border: 1px solid #3a4457;
-  border-radius: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+/* Petits écrans (téléphones) : menu en icônes, panneau en bas. */
+@media (max-width: 700px) {
+  #menu .libelle, #menu kbd { display: none; }
+  #menu button { padding: 8px; font-size: 18px; }
+  #hud { font-size: 12px; padding: 6px 10px; }
+  .panneau {
+    top: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    right: 10px;
+    left: 10px;
+    width: auto;
+    max-height: 60vh;
+  }
 }
-#connexion[hidden] { display: none; }
-#connexion h1 { margin: 0 0 4px; font-size: 22px; text-align: center; }
-#connexion label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
-#connexion input {
-  padding: 8px 10px;
-  font-size: 16px;
-  border: 1px solid #4a556b;
-  border-radius: 6px;
-  background: #11151d;
-  color: #eee;
+@media (pointer: coarse) {
+  #zoom button { width: 50px; height: 50px; }
 }
-#connexion button {
-  padding: 10px;
-  font-size: 16px;
-  border: 0;
-  border-radius: 6px;
-  background: #3d7be0;
-  color: white;
-  cursor: pointer;
-}
-#connexion button:disabled { opacity: 0.6; cursor: wait; }
-#connexion .note { margin: 0; font-size: 12px; color: #9aa; text-align: center; }
-#erreur { margin: 0; min-height: 1.2em; color: #ff8a80; font-size: 14px; text-align: center; }
+
+details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; font-size: 14px; }

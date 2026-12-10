@@ -54,7 +54,8 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `cartes.ressources` | `monde` | Dossier servi aux navigateurs (images des tilesets) |
 | `cartes.carte_depart` / `point_depart` | `village` / `depart` | Apparition des nouveaux personnages |
 | `reseau.adresse` | `:8080` | Port du client web et du WebSocket de jeu (vide : désactivé) |
-| `reseau.inscription_libre` | `true` | Un nom libre crée le compte à la première connexion |
+| `comptes.inscription_libre` | `true` | Un nom de compte libre crée le compte à la première connexion |
+| `comptes.personnages_max` | 3 | Nombre de personnages par compte |
 | `reseau.dossier_client` | vide | Servir le client depuis ce dossier au lieu de la copie intégrée |
 | `reseau.envoi_tous_les_ticks` | 1 | Fréquence d'envoi de l'état aux joueurs |
 | `reseau.vitesse_joueur` | 4 | Cases par seconde |
