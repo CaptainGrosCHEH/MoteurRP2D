@@ -5,7 +5,7 @@
 package protocol
 
 // Version est incrémentée à chaque changement incompatible.
-const Version = 2
+const Version = 3
 
 // Types de messages du client vers le serveur.
 const (
@@ -13,6 +13,8 @@ const (
 	TypeChoisirPersonnage = "choisir_personnage"
 	TypeCreerPersonnage   = "creer_personnage"
 	TypeChangerPersonnage = "changer_personnage"
+	TypeAction            = "action"
+	TypeDialogueSuite     = "dialogue_suite"
 	TypeDeplacer          = "deplacer"
 	TypeMarcher           = "marcher"
 	TypePing              = "ping"
@@ -20,12 +22,15 @@ const (
 
 // Types de messages du serveur vers le client.
 const (
-	TypeCompte    = "compte"
-	TypeBienvenue = "bienvenue"
-	TypeCarte     = "carte"
-	TypeEtat      = "etat"
-	TypeErreur    = "erreur"
-	TypePong      = "pong"
+	TypeCompte      = "compte"
+	TypeBienvenue   = "bienvenue"
+	TypeCarte       = "carte"
+	TypeEtat        = "etat"
+	TypeErreur      = "erreur"
+	TypeActions     = "actions"
+	TypeDialogue    = "dialogue"
+	TypeFinDialogue = "fin_dialogue"
+	TypePong        = "pong"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -47,6 +52,12 @@ type ClientMessage struct {
 	DY int `json:"dy,omitempty"`
 	// ping
 	N int `json:"n,omitempty"`
+	// action : identifiant de l'action et cible, tels que reçus dans « actions »
+	Action string `json:"action,omitempty"`
+	Cible  string `json:"cible,omitempty"`
+	// dialogue_suite : numéro de l'option choisie (à partir de 0) ; ignoré
+	// pour un simple message
+	Choix int `json:"choix,omitempty"`
 }
 
 // Personnage : un personnage du compte (écran de choix).
@@ -121,4 +132,31 @@ type Erreur struct {
 type Pong struct {
 	Type string `json:"type"`
 	N    int    `json:"n"`
+}
+
+// Action : une action possible pour le joueur, là où il se trouve.
+type Action struct {
+	ID      string `json:"id"`      // examiner, ouvrir, parler, franchir…
+	Libelle string `json:"libelle"` // texte du bouton
+	Cible   string `json:"cible"`   // à renvoyer tel quel dans « action »
+}
+
+// Actions : liste des actions possibles, envoyée quand elle change.
+type Actions struct {
+	Type  string   `json:"type"`
+	Liste []Action `json:"liste"`
+}
+
+// Dialogue : message ou choix à afficher ; le client répond par
+// « dialogue_suite ».
+type Dialogue struct {
+	Type  string   `json:"type"`
+	Nom   string   `json:"nom,omitempty"` // qui parle
+	Texte string   `json:"texte"`
+	Choix []string `json:"choix"` // vide pour un simple message
+}
+
+// FinDialogue : l'événement est terminé, fermer la boîte de dialogue.
+type FinDialogue struct {
+	Type string `json:"type"`
 }

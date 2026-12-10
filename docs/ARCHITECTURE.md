@@ -148,8 +148,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 |---|---|---|
 | 1 | Cœur Go : horloge, boucle, ECS, SQLite | terminé (PR #1) |
 | 2 | Cartes Tiled, types perso, collisions, chemins | terminé (PR #2) |
-| 3 | Protocole + client Phaser | terminé (branche `etape-3-protocole-client`) |
-| 4 | Actions + événements | à faire |
+| 3 | Protocole + client Phaser | terminé (PR #3 et #4) |
+| 4 | Actions + événements | terminé (branche `etape-4-actions-evenements`) |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | à faire |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | à faire |
 | 7 | Combat, magie, économie, immobilier, société | à faire |
@@ -248,7 +248,33 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   joueurs, double connexion, refus, routes HTTP) ; client vérifié dans Chrome sans écran,
   sur ordinateur et en émulation de téléphone.
 
-### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 3)
+### Étape 4 — ce qui existe
+
+- `internal/events` + [`docs/EVENEMENTS.md`](EVENEMENTS.md) : événements façon RPG Maker
+  en **JSON** (`monde/evenements/<nom>.json`) : `message`, `choix`, `si` / `alors` /
+  `sinon`, `interrupteur`, `variable`, `teleporter` ; conditions sur interrupteur,
+  variable ou période ; portée personnage ou monde ; textes avec `{joueur}`, `{pnj}`,
+  `{heure}`, `{var:…}`, `{monde:…}`. Validation complète au démarrage et dans
+  `-verifier-cartes` (y compris les objets Tiled dont le `script` n'existe pas).
+  Interpréteur pas à pas qui attend le joueur à chaque message ou choix.
+- `core.memoire` (interrupteurs et variables par personnage ; ceux du monde sur une
+  entité `core.monde`), `core.dialogue` (parler à une entité lance un événement) :
+  sauvegardés avec le monde.
+- `internal/gameplay` : **système d'actions**. Le serveur calcule les actions possibles
+  autour du personnage (examiner un objet `evenement`, ouvrir un `coffre`, franchir une
+  `porte`, parler à un PNJ) et les envoie au joueur ; une action n'est exécutée que si
+  elle figure dans cette liste. **Déclencheurs** : action, contact (entrée dans une case,
+  portes comprises), automatique (arrivée sur la carte ou connexion), `une_fois` par
+  personnage. Pas de déplacement pendant un dialogue.
+- Protocole **v3** : `actions`, `action`, `dialogue`, `dialogue_suite`, `fin_dialogue`.
+- Client : boutons d'action en bas de l'écran (au-dessus du joystick sur téléphone),
+  touche **E** / Espace pour la première action, boîte de dialogue (clic, E, Espace ou
+  Entrée pour continuer ; 1 à 9 ou clic pour choisir).
+- Démonstration : panneau de la place (compteur, choix, téléportation), villageois qui
+  parlent (mémoire du personnage, compteur commun au monde, autre réplique la nuit),
+  dalle gravée (contact), accueil dans la maison (automatique, une fois).
+
+### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 4)
 
 - Météo et saisons (avec les modules de nature / météo).
 - Effets temporaires (buffs, poisons, recharges) : étape 4 ou 5.
@@ -264,6 +290,11 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Sprites LPC (personnages en calques, animations de marche).
 - API HTTP + WebSocket public en lecture seule pour le site.
 - HTTPS : à faire par le reverse proxy (Caddy ou nginx) devant le serveur.
+- Conditions sur les actions (« permis requis », objet nécessaire) : avec les inventaires
+  et les documents (étape 5). Commandes et conditions d'événements en Lua : avec le
+  chargeur de modules (étape 5).
+- Commande `attendre` et événements « en parallèle » (PNJ qui se déplacent selon un
+  script).
 
 ## 9. Journal des décisions
 
@@ -315,5 +346,15 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   en émulation mobile.
 - 2026-12-10 — Les joueurs sont des entités persistantes du monde ; « connecté » n'est
   pas persistant.
+- 2026-12-10 — Étape 4 : événements en **listes de commandes JSON** façon RPG Maker
+  (éditables à la main, puis par un éditeur visuel ; Lua s'y branchera à l'étape 5),
+  plutôt que des scripts Lua dès maintenant.
+- 2026-12-10 — Interrupteurs et variables : du personnage par défaut, du monde avec
+  `"portee": "monde"` ; stockés dans l'ECS (donc sauvegardés avec le monde).
+- 2026-12-10 — Les actions sont calculées par le serveur et proposées au client ; le
+  client ne peut demander qu'une action de cette liste (pas de triche, et des boutons
+  tout prêts pour le téléphone).
+- 2026-12-10 — Les portes se franchissent au contact ; un état d'événement en cours n'est
+  pas sauvegardé (un redémarrage pendant un dialogue l'abandonne).
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

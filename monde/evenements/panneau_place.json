@@ -1,0 +1,14 @@
+{
+  "commandes": [
+    {"message": "« Bienvenue au village ! Ici, chacun trouve sa place. »", "nom": "Panneau"},
+    {"variable": "lectures_panneau", "ajouter": 1},
+    {"si": {"variable": "lectures_panneau", "min": 2},
+     "alors": [{"message": "Vous avez lu ce panneau {var:lectures_panneau} fois, {joueur}."}]},
+    {"choix": "Une flèche indique la maison du forgeron. Y aller ?", "options": [
+      {"texte": "Oui, entrer", "commandes": [
+        {"teleporter": {"carte": "maison", "point": "entree"}}
+      ]},
+      {"texte": "Non, rester sur la place"}
+    ]}
+  ]
+}

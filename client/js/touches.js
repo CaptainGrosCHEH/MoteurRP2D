@@ -6,6 +6,7 @@
 // soit en AZERTY ou en QWERTY.
 
 export const ACTIONS = [
+  { id: "interagir", libelle: "Interagir / suite du dialogue" },
   { id: "haut", libelle: "Aller en haut" },
   { id: "bas", libelle: "Aller en bas" },
   { id: "gauche", libelle: "Aller à gauche" },
@@ -21,6 +22,7 @@ export const ACTIONS = [
 
 // Deux touches par action ; "" = aucune.
 const COMMUNES = {
+  interagir: ["e", " "],
   personnage: ["c", ""],
   inventaire: ["i", ""],
   carte: ["m", ""],

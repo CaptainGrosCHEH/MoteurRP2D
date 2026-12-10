@@ -40,13 +40,13 @@ automatiquement ; celles qu'on ne modifie pas gardent leur valeur par défaut.
 
 | Classe | Nom de l'objet | Propriétés | Rôle |
 |---|---|---|---|
-| `porte` | libre | `carte_cible`*, `point_cible`* | Mène au point nommé de la carte cible |
+| `porte` | libre | `carte_cible`*, `point_cible`* | Mène au point nommé de la carte cible, dès qu'on marche dessus |
 | `point` | **obligatoire, unique** | — | Arrivée d'une porte, point de départ… |
 | `zone` | **obligatoire, unique** | — | Zone nommée (place, quartier…) |
 | `obstacle` | libre | — | Cases infranchissables |
-| `coffre` | **obligatoire, unique** (identifiant) | `verrouille` | Coffre (contenu à l'étape 5) |
+| `coffre` | **obligatoire, unique** (identifiant) | `verrouille` | Coffre que l'on peut ouvrir (contenu à l'étape 5) |
 | `apparition_pnj` | libre | `pnj`*, `nombre`, `rayon` | Fait apparaître des PNJ |
-| `evenement` | libre | `declencheur` (action, contact, automatique), `script`, `une_fois` | Événement (exécuté à l'étape 4) |
+| `evenement` | libre (sert de libellé : « Examiner « panneau » ») | `declencheur` (action, contact, automatique), `script`*, `une_fois` | Lance l'événement `script` (voir [EVENEMENTS.md](EVENEMENTS.md)) |
 
 \* obligatoire.
 

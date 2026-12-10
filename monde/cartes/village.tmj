@@ -2566,6 +2566,30 @@
      "width": 32,
      "x": 672,
      "y": 544
+    },
+    {
+     "height": 32,
+     "name": "dalle gravée",
+     "rotation": 0,
+     "type": "evenement",
+     "visible": true,
+     "width": 32,
+     "x": 832,
+     "y": 480,
+     "properties": [
+      {
+       "name": "declencheur",
+       "propertytype": "declencheur",
+       "type": "string",
+       "value": "contact"
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "dalle_gravee"
+      }
+     ],
+     "id": 9
     }
    ],
    "opacity": 1,
@@ -2576,7 +2600,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 9,
+ "nextobjectid": 10,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

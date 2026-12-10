@@ -28,6 +28,8 @@ let compte = null; // dernier message « compte »
 let moi = null; // { entite, nom }
 let heure = null;
 let derniereErreurFatale = "";
+let actionsPossibles = []; // dernier message « actions »
+let dialogueOuvert = null; // dernier message « dialogue », ou null
 
 // --- Écrans ---
 
@@ -38,6 +40,8 @@ function montrer(ecran) {
   if (ecran !== "jeu") {
     fermerPanneau();
     arreterMarche();
+    fermerDialogue();
+    afficherActions([]);
   }
 }
 
@@ -87,6 +91,9 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
     scene.appliquerEtat(msg);
     if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
+  c.on("actions", (msg) => afficherActions(msg.liste));
+  c.on("dialogue", afficherDialogue);
+  c.on("fin_dialogue", fermerDialogue);
   c.on("erreur", (msg) => {
     if (msg.fatale) derniereErreurFatale = msg.message;
     else if (!$("ecran-personnages").hidden) $("erreur-personnages").textContent = msg.message;
@@ -142,6 +149,67 @@ $("creer-personnage").addEventListener("submit", (ev) => {
   $("erreur-personnages").textContent = "";
   connexion?.send({ type: "creer_personnage", nom: $("nom-personnage").value.trim() });
   $("nom-personnage").value = "";
+});
+
+// --- Actions possibles et dialogues ---
+
+function afficherActions(liste) {
+  actionsPossibles = liste;
+  const zone = $("actions");
+  zone.replaceChildren();
+  liste.forEach((a, i) => {
+    const b = document.createElement("button");
+    b.textContent = a.libelle;
+    if (i === 0) {
+      const k = document.createElement("kbd");
+      k.textContent = touches.raccourci("interagir");
+      b.append(k);
+    }
+    b.addEventListener("click", () => agir(a));
+    zone.append(b);
+  });
+  zone.hidden = dialogueOuvert !== null || liste.length === 0;
+}
+
+function agir(a) {
+  connexion?.send({ type: "action", action: a.id, cible: a.cible });
+}
+
+function afficherDialogue(msg) {
+  dialogueOuvert = msg;
+  arreterMarche();
+  $("dialogue-nom").textContent = msg.nom ?? "";
+  $("dialogue-texte").textContent = msg.texte;
+  const zone = $("dialogue-choix");
+  zone.replaceChildren();
+  msg.choix.forEach((texte, i) => {
+    const b = document.createElement("button");
+    b.textContent = `${i + 1}. ${texte}`;
+    b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      repondre(i);
+    });
+    zone.append(b);
+  });
+  $("dialogue-suite").hidden = msg.choix.length > 0;
+  $("dialogue").hidden = false;
+  $("actions").hidden = true;
+}
+
+function fermerDialogue() {
+  dialogueOuvert = null;
+  $("dialogue").hidden = true;
+  $("actions").hidden = actionsPossibles.length === 0;
+}
+
+function repondre(choix) {
+  if (!dialogueOuvert) return;
+  connexion?.send({ type: "dialogue_suite", choix });
+}
+
+// Clic sur la boîte : suite (sauf s'il faut choisir).
+$("dialogue").addEventListener("click", () => {
+  if (dialogueOuvert && dialogueOuvert.choix.length === 0) repondre(0);
 });
 
 // --- Panneaux ---
@@ -214,6 +282,8 @@ function remplirAide(c) {
   c.innerHTML = `
     <h3>Se déplacer</h3>
     <p>Cliquer (ou toucher) une case pour y aller.${tactile ? " Utiliser le joystick en bas à gauche pour marcher." : ""}</p>
+    <h3>Agir</h3>
+    <p>Près d'un panneau, d'un coffre, d'une porte ou d'un villageois, des boutons apparaissent en bas de l'écran. ${touches.raccourci("interagir")} déclenche le premier. Dans un dialogue : ${touches.raccourci("interagir")}, Entrée ou un clic pour continuer, 1 à 9 pour choisir.</p>
     <h3>Touches</h3>
     <table>${lignes}<tr><td>Fermer le panneau / Options</td><td>Échap</td></tr></table>
     <p class="note">Les touches se règlent dans Options.</p>`;
@@ -272,6 +342,13 @@ scene.surZoom = (z) => {
 
 function executer(action) {
   switch (action) {
+    case "interagir":
+      if (dialogueOuvert) {
+        if (dialogueOuvert.choix.length === 0) repondre(0);
+      } else if (actionsPossibles.length > 0) {
+        agir(actionsPossibles[0]);
+      }
+      break;
     case "personnage":
     case "inventaire":
     case "options":
@@ -348,6 +425,21 @@ window.addEventListener("keydown", (ev) => {
     return;
   }
 
+  // Pendant un dialogue : chiffres pour choisir, Entrée pour continuer.
+  if (dialogueOuvert) {
+    const n = Number(t);
+    if (dialogueOuvert.choix.length > 0 && n >= 1 && n <= dialogueOuvert.choix.length) {
+      ev.preventDefault();
+      repondre(n - 1);
+      return;
+    }
+    if (t === "enter" && dialogueOuvert.choix.length === 0) {
+      ev.preventDefault();
+      repondre(0);
+      return;
+    }
+  }
+
   if (t === TOUCHE_ECHAP) {
     ev.preventDefault();
     if (panneauOuvert) fermerPanneau();
@@ -358,6 +450,7 @@ window.addEventListener("keydown", (ev) => {
   if (!action) return;
   ev.preventDefault();
   if (["haut", "bas", "gauche", "droite"].includes(action)) {
+    if (dialogueOuvert) return;
     enfoncees.add(t);
     majDirectionClavier();
   } else if (!ev.repeat) {
