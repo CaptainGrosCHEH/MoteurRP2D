@@ -1,0 +1,25 @@
+# Exemple d'unité systemd pour le LXC.
+# Installation :
+#   useradd --system --home /opt/moteurrp2d --shell /usr/sbin/nologin moteurrp2d
+#   cp moteurrp2d /opt/moteurrp2d/ && cp config.exemple.json /opt/moteurrp2d/config.json
+#   chown -R moteurrp2d: /opt/moteurrp2d
+#   cp deploy/moteurrp2d.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now moteurrp2d
+#   journalctl -u moteurrp2d -f
+[Unit]
+Description=MoteurRP2D - serveur du monde
+After=network.target
+
+[Service]
+Type=simple
+User=moteurrp2d
+WorkingDirectory=/opt/moteurrp2d
+ExecStart=/opt/moteurrp2d/moteurrp2d -config /opt/moteurrp2d/config.json
+# SIGTERM déclenche la sauvegarde finale ; on lui laisse le temps de finir.
+KillSignal=SIGTERM
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,214 @@
+# MoteurRP2D — Document de référence
+
+> À relire au début de chaque session de travail. Il décrit l'architecture, les règles
+> à respecter et l'avancement. Toute décision importante est consignée ici.
+
+## 1. Vision
+
+Jeu de rôle (RP) en 2D, vue de dessus, univers **médiéval-fantastique**, jouable dans le
+**navigateur**. Le monde est **persistant et vivant** : il continue de tourner sans joueur
+connecté (temps, météo, saisons, nature, PNJ, économie).
+
+Fonctionnalités de type **RPG Maker** (cartes, événements, dialogues, inventaires…), mais
+en multijoueur, avec un gameplay entièrement ajouté par **modules activables**.
+
+## 2. Architecture générale
+
+```
+  Client web (Phaser)   Site web   Administration (web + CLI)   Bot Ollama (option)
+          │                │                  │                        │
+          └──── Entrée publique ──────┐   Port privé (LAN)             │
+             WebSocket de jeu         │   API d'administration         │
+             API HTTP + WS public     │                                │
+                                      ▼                                │
+                       ┌──────── Serveur Go (24 h/24) ◄────────────────┘
+                       │   Cœur  +  Modules (JSON + Lua)
+                       └── Persistance SQLite (MariaDB possible plus tard)
+```
+
+### Principes non négociables
+
+1. **Le serveur est le monde.** Toute règle de jeu est appliquée par le serveur. Les clients
+   ne font qu'afficher et envoyer des actions.
+2. **Un seul protocole pour tous les joueurs.** Un humain et un bot Ollama utilisent
+   exactement le même protocole et le même type de compte : le serveur ne fait pas la
+   différence.
+3. **Le monde vit en mémoire**, la base de données ne sert qu'à le sauvegarder
+   (périodiquement + à chaque événement important).
+4. **Le cœur est minimal**, tout le gameplay est en modules.
+5. **Les modules sont indépendants les uns des autres** (voir §5).
+6. **Une seule source de vérité** pour le contenu : les fichiers des modules, validés par
+   des schémas JSON. Tous les éditeurs écrivent dans ces fichiers.
+
+## 3. Choix techniques
+
+| Élément | Choix |
+|---|---|
+| Serveur | Go, un seul exécutable, déployé en LXC Proxmox |
+| Organisation du cœur | ECS (entités, composants, systèmes) |
+| Scripts des modules | Lua (gopher-lua), rechargeables à chaud |
+| Données des modules | JSON + schémas JSON |
+| Base de données | SQLite (mode WAL), derrière une couche d'accès permettant MariaDB |
+| Réseau jeu | WebSocket, messages JSON décrits par un schéma commun |
+| Site | API HTTP + WebSocket public en lecture seule |
+| Administration | Port privé (LAN), API unique, interface web intégrée + CLI |
+| Client | Phaser (JavaScript), dans le navigateur |
+| Cartes | Tiled (export JSON), avec types personnalisés |
+| Graphismes | LPC (Liberated Pixel Cup), 32×32, personnages en calques. Alternative : Mana Seed |
+| Reverse proxy | Caddy ou nginx (HTTPS/WSS) |
+
+## 4. Le cœur
+
+| Bloc | Rôle |
+|---|---|
+| Boucle de simulation + horloge | Tick fixe, temps de jeu accéléré, jour/nuit, météo, saisons |
+| ECS | Entités, composants (santé, mana, faim, énergie…), systèmes, effets temporaires (buffs, poisons, recharges) |
+| Persistance | Sauvegarde continue SQLite, reprise exacte après redémarrage |
+| Cartes Tiled | Calques, collisions, zones nommées, portes / téléportation, recherche de chemin |
+| PNJ scriptables | Routines, besoins, réactions, dialogues en Lua ; remplacent les rôles vacants |
+| Événements (façon RPG Maker) | Déclencheurs, conditions, interrupteurs/variables, dialogues |
+| Système d'actions | Toutes les actions passent par lui ; validées par le serveur ; conditions (ex. permis requis) ; liste exposée aux clients |
+| Inventaires & conteneurs | Sac, coffres, emplacements d'équipement |
+| Monnaie & transactions | Transferts atomiques, journal de toutes les transactions, anti-duplication, puits de monnaie |
+| Propriété | Qui possède quel objet, lieu, terrain ; transferts par transaction |
+| Documents officiels | Actes, baux, permis, identité : registre infalsifiable (émetteur, dates) |
+| Bus d'événements + tags | Communication entre modules sans dépendance directe |
+| Chargeur de modules | Manifestes, dépendances, hooks, activation/désactivation par l'admin |
+
+## 5. Les modules
+
+### Règles d'indépendance
+
+- **Aucun appel direct entre modules.** Ils communiquent par le **bus d'événements** et
+  agissent via les **actions du cœur**.
+- **Tags plutôt que références** : une recette demande « un objet avec le tag
+  `outil:hache` », pas « la hache du module Forgeron ».
+- **Dépendances déclarées dans le manifeste** : `requires` (obligatoire, à éviter) et
+  `optional` (« si présent, je l'utilise »).
+- **Chaque module possède ses données** (préfixe de tables / son dossier) et ne touche
+  jamais celles des autres.
+- **Les concepts partagés descendent dans le cœur** (monnaie, propriété, documents…).
+- **Désactiver ≠ supprimer** : un module désactivé est mis en sommeil, ses données sont
+  conservées.
+- **Réglages par module** exposés dans l'administration.
+- **Test** : le serveur doit démarrer avec chaque module seul, et avec tous.
+
+### Structure d'un module
+
+```
+modules/<nom>/
+  module.json      → id, nom, version, requires, optional, réglages
+  objets.json      → objets déclarés par le module
+  recettes.json    → recettes de crafting
+  actions.lua      → nouvelles actions
+  hooks.lua        → réactions aux événements (tick, aube, action…)
+  dialogues.json
+  assets/          → graphismes propres au module
+```
+
+### Liste des modules prévus
+
+**Gameplay** : Combat (PvP/PvE) · Équipement · Crafting · Immobilier (achat, vente,
+location entre joueurs et PNJ, via actes et baux) · Ferme & cultures · Métiers · Récolte
+(bois, cueillette, minerai, pêche) · Élevage · Magie · Alchimie · Commerce PNJ · Hôtel des
+ventes · Échanges entre joueurs · Boutiques de joueurs (objets et services, vendeur PNJ en
+l'absence du propriétaire) · Papiers & permis.
+
+**Société & services publics** : Mairie · Banque · Police · Justice & prison · Hôpital ·
+Crime & illégalité (vol, cambriolage, agression, contrebande, marché noir ; témoins et
+preuves) · Réputation & factions · Politique · Courrier & contrats · Transport ·
+Événements mondiaux · Gazette du monde (Ollama ou joueurs journalistes).
+
+Tous les modules et métiers sont **activables/désactivables** par l'administration.
+
+## 6. Outils d'édition
+
+| Outil | Quand | Rôle |
+|---|---|---|
+| Tiled | Dès le départ | Peindre les cartes ; types perso : porte, coffre, spawn PNJ, zone, événement… |
+| VS Code + schémas JSON | Dès le départ | Objets, recettes, PNJ, dialogues avec autocomplétion |
+| Éditeur de données web | Ensuite (admin) | Formulaires, dialogues et événements visuels, aperçu des sprites |
+| Éditeur de PNJ scriptable | Ensuite (admin) | Personnalité, emploi du temps, besoins, réactions, scripts Lua testés en direct |
+| Mode créateur en jeu | Plus tard | Poser PNJ, coffres, arbres, événements dans le monde vivant |
+
+## 7. Bots Ollama (optionnel, en dernier)
+
+- Un bot est un **joueur à part entière** (compte, protocole), indiscernable pour le serveur.
+- Matériel cible : **CPU uniquement, 8 Go de RAM** → petit modèle (1 à 4 milliards de
+  paramètres, quantifié Q4), 1 bot à la fois (2 maximum).
+- Deux étages : **réflexes codés** (instantanés : fuir, manger, suivre un chemin, combat)
+  et **réflexion Ollama** rare (planification, rencontres, événements).
+- Requêtes courtes : perception résumée, 5 à 10 actions possibles, réponse imposée en JSON,
+  contexte de 2 000 à 4 000 tokens, mémoire en résumés texte.
+- De préférence sur une autre machine ou un LXC limité en CPU.
+
+## 8. Ordre de construction
+
+| # | Étape | État |
+|---|---|---|
+| 1 | Cœur Go : horloge, boucle, ECS, SQLite | terminé (branche `etape-1-coeur-go`) |
+| 2 | Cartes Tiled, types perso, collisions, chemins | à faire |
+| 3 | Protocole + client Phaser | à faire |
+| 4 | Actions + événements | à faire |
+| 5 | Inventaires, monnaie, propriété, chargeur de modules | à faire |
+| 6 | Équipement, crafting, récolte, élevage, alchimie | à faire |
+| 7 | Combat, magie, économie, immobilier, société | à faire |
+| 8 | Administration, éditeurs de données et de PNJ | à faire |
+| 9 | Mode créateur en jeu | à faire |
+| 10 | Bots Ollama (optionnel) | à faire |
+
+### Étape 1 — ce qui existe
+
+- `internal/clock` : tick fixe, temps de jeu en **millisecondes entières** (chaque tick
+  ajoute un nombre entier de ms), échelle réglable à chaud (`SetTimeScale`, 0 = temps
+  figé), jour/nuit en 4 périodes (nuit, aube, jour, crépuscule) avec luminosité 0→1.
+- `internal/ecs` : entités (identifiants jamais réutilisés), composants = structures Go
+  enregistrées sous un **nom stable** (celui écrit en base), parcours `Each` / `Each2`
+  par identifiant croissant, instantanés JSON, **composants dormants**.
+- `internal/sim` : boucle à tick fixe, systèmes exécutés dans l'ordre d'ajout, sauvegarde
+  périodique dans une goroutine à part, sauvegarde sur demande (`RequestSave`),
+  sauvegarde finale à l'arrêt (SIGINT / SIGTERM).
+- `internal/persistence` : interface `Store` (Load / Save / Close) indépendante de la
+  base ; `sqlitestore` : SQLite WAL via `modernc.org/sqlite`, migrations numérotées
+  (`PRAGMA user_version`), lecture seule possible pendant que le serveur tourne.
+- `internal/config` (JSON), `internal/logging` (`log/slog`, texte ou JSON, fichier
+  optionnel), `internal/testworld` (monde de démonstration provisoire).
+- `cmd/moteurrp2d` : `-config`, `-etat`, `-version`. `deploy/moteurrp2d.service` :
+  exemple systemd pour le LXC.
+- Tests : horloge, ECS, SQLite, configuration, boucle ; test clé : un monde sauvegardé
+  puis repris évolue **exactement** comme un monde jamais arrêté ; test de bout en bout
+  de l'exécutable (démarrage, arrêt par signal, reprise).
+
+### Reporté à plus tard (prévu au §4, non fait à l'étape 1)
+
+- Météo et saisons (avec les modules de nature / météo).
+- Effets temporaires (buffs, poisons, recharges) : étape 4 ou 5.
+- Bus d'événements + tags : avec le chargeur de modules (étape 5). Pour l'instant les
+  changements de période et de jour sont seulement journalisés.
+- Sauvegarde incrémentale (seulement les entités modifiées) : quand le monde grossira.
+
+## 9. Journal des décisions
+
+- 2026-12-10 — Architecture validée (Whiteboard « Moteur jeu RP 2D – architecture »).
+- 2026-12-10 — Serveur en Go plutôt que Node.js ; modules en JSON + Lua.
+- 2026-12-10 — SQLite au départ ; le site passe par l'API du serveur (un seul écrivain).
+- 2026-12-10 — Propriété et documents officiels intégrés au cœur pour limiter les dépendances.
+- 2026-12-10 — Bots Ollama : option de fin de projet, joueurs à part entière, CPU 8 Go.
+- 2026-12-10 — Graphismes : LPC au départ.
+- 2026-12-10 — Étape 1 : **Go 1.26** minimum (exigé par `modernc.org/sqlite` v1.64).
+- 2026-12-10 — Temps de jeu en ms entières et parcours des entités dans un ordre stable :
+  la simulation est déterministe, une reprise retombe exactement au même état.
+- 2026-12-10 — Pas de rattrapage du temps hors ligne : après un arrêt, le monde reprend à
+  l'instant sauvegardé (le serveur est censé tourner 24 h/24). Rattrapage possible plus
+  tard si besoin.
+- 2026-12-10 — Sauvegarde complète en une seule transaction (tout ou rien) ; base dans
+  `meta` (tick, temps de jeu, prochain identifiant), `entites`, `composants` (JSON).
+- 2026-12-10 — Composants dormants : les données d'un composant dont le type n'est pas
+  chargé (module désactivé) sont conservées et resauvegardées telles quelles, puis
+  réveillées à la réactivation (« désactiver ≠ supprimer »).
+- 2026-12-10 — Une donnée sauvegardée qui ne correspond plus à son composant (champ
+  inconnu) bloque le démarrage au lieu d'être perdue en silence.
+- 2026-12-10 — Un système qui plante est journalisé et le monde continue. Au-delà d'une
+  seconde de retard, les ticks manqués sont abandonnés plutôt que rattrapés d'un coup.
+- 2026-12-10 — Configuration en JSON (aucune dépendance), clés en français. Code : noms
+  en anglais (convention Go), commentaires, journaux et messages en français.
