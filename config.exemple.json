@@ -39,6 +39,7 @@
     "argent_depart": 200
   },
   "proprietes": {
+    "via_notaire": true,
     "tags_autorises": {
       "maison": ["meuble", "decoration"],
       "terrain_agricole": ["agricole", "cloture", "decoration"],

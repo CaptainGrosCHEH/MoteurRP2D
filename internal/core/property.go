@@ -29,6 +29,50 @@ type Titre struct {
 	Prix         int          `json:"prix"`                   // prix de vente (0 : pas à vendre)
 	Loyer        int          `json:"loyer"`                  // par jour de jeu (0 : pas à louer)
 	PayeJusquau  int64        `json:"paye_jusquau,omitempty"` // dernier jour de jeu payé par le locataire
+	// OffreLocation : le propriétaire (joueur) propose le bien à la location,
+	// au loyer Loyer, chez le notaire.
+	OffreLocation bool `json:"offre_location,omitempty"`
+}
+
+// Types d'actes.
+const (
+	DocDeed  = "acte_propriete"
+	DocLease = "bail"
+)
+
+// Statuts d'un acte au registre.
+const (
+	DocInForce   = "en vigueur"
+	DocReplaced  = "remplacé"
+	DocCancelled = "résilié"
+)
+
+// Document : un acte officiel au registre. Son numéro est l'identifiant de
+// l'entité (unique, jamais réutilisé). C'est le registre qui fait foi : la
+// copie papier (objet du sac) n'en est qu'une référence.
+type Document struct {
+	Type            string       `json:"type"` // acte_propriete ou bail
+	Propriete       ecs.EntityID `json:"propriete"`
+	ProprieteNom    string       `json:"propriete_nom"`
+	Proprietaire    ecs.EntityID `json:"proprietaire"` // 0 = la commune
+	ProprietaireNom string       `json:"proprietaire_nom"`
+	Locataire       ecs.EntityID `json:"locataire,omitempty"`
+	LocataireNom    string       `json:"locataire_nom,omitempty"`
+	Prix            int          `json:"prix,omitempty"`
+	Loyer           int          `json:"loyer,omitempty"`
+	Emetteur        string       `json:"emetteur"` // notaire qui l'a établi
+	Jour            int64        `json:"jour"`     // jour de jeu de l'établissement
+	Statut          string       `json:"statut"`
+	FinJour         int64        `json:"fin_jour,omitempty"`
+	Motif           string       `json:"motif,omitempty"` // raison de la fin
+}
+
+// PNJService : PNJ qui rend un service (notaire…), créé depuis un objet
+// « apparition_pnj » des cartes.
+type PNJService struct {
+	Role  string `json:"role"` // notaire
+	Carte string `json:"carte"`
+	Objet int    `json:"objet"` // numéro de l'objet Tiled d'apparition
 }
 
 // ObjetPose : un objet posé dans le monde, sur une propriété (meuble,

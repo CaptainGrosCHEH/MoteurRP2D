@@ -142,6 +142,7 @@ commande, condition), pas au chargement du script.
 | `propriete_louee` | `entite`, `propriete`, `loyer` |
 | `location_terminee` | `entite`, `propriete`, `raison` |
 | `objet_pose`, `objet_ramasse` | `entite`, `objet`, `propriete` |
+| `acte_etabli` | `numero`, `type` (acte_propriete, bail), `propriete` |
 
 Les modules peuvent publier leurs propres événements (par exemple `cloches`).
 

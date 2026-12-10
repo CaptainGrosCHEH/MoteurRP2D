@@ -46,7 +46,7 @@ export class Inventaire {
     b.dataset.case = i;
     if (pile?.objet) {
       const d = this.def(pile.objet);
-      b.title = `${d.nom}${d.description ? " — " + d.description : ""}`;
+      b.title = `${d.nom}${pile.ref ? ` n° ${pile.ref}` : ""}${d.description ? " — " + d.description : ""}`;
       b.innerHTML = `<span class="icone"></span>${pile.quantite > 1 ? `<span class="qte">${pile.quantite}</span>` : ""}`;
       b.querySelector(".icone").textContent = d.icone || "▪";
     } else {
@@ -112,7 +112,7 @@ export class Inventaire {
     const box = document.createElement("div");
     box.className = "detail-objet";
     const titre = document.createElement("strong");
-    titre.textContent = `${d.icone ?? ""} ${d.nom}${pile.quantite > 1 ? ` × ${pile.quantite}` : ""}`;
+    titre.textContent = `${d.icone ?? ""} ${d.nom}${pile.ref ? ` n° ${pile.ref}` : ""}${pile.quantite > 1 ? ` × ${pile.quantite}` : ""}`;
     const desc = document.createElement("p");
     desc.textContent = d.description ?? "";
     const tags = document.createElement("p");
@@ -127,7 +127,10 @@ export class Inventaire {
       b.addEventListener("click", fn);
       boutons.append(b);
     };
-    if (d.utilisable) bouton("Utiliser", () => this.envoyer({ type: "objet", operation: "utiliser", case: i }));
+    if (d.utilisable) {
+      const lire = d.tags?.includes("document");
+      bouton(lire ? "Lire" : "Utiliser", () => this.envoyer({ type: "objet", operation: "utiliser", case: i }));
+    }
     if (d.emplacement) bouton("Équiper", () => this.envoyer({ type: "objet", operation: "equiper", case: i }));
     if (d.posable) bouton("Poser", () => this.surPoser?.(i, d));
     bouton("Déplacer", () => {

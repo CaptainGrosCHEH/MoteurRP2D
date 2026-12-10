@@ -103,6 +103,7 @@ export class SceneMonde extends Phaser.Scene {
     rond("moi", 0x3d7be0);
     rond("joueur", 0x3fbf5f);
     rond("inconnu", 0x888888);
+    rond("notaire", 0x6a2c8c);
     TEINTES_VILLAGEOIS.forEach((c, i) => rond(`villageois${i}`, c));
     g.clear();
     g.fillStyle(0x000000, 0.3).fillEllipse(16, 40, 26, 8);
@@ -248,6 +249,7 @@ export class SceneMonde extends Phaser.Scene {
     let origineY = 0.85;
     if (e.id === this.moi) texture = "moi";
     else if (e.sprite === "joueur") texture = "joueur";
+    else if (e.sprite === "notaire") texture = "notaire";
     else if (e.sprite === "villageois") texture = `villageois${(e.variante ?? 0) % TEINTES_VILLAGEOIS.length}`;
     else if (e.sprite === "arbre") { texture = "arbre"; origineY = 0.9; }
 

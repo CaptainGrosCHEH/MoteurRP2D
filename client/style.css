@@ -385,3 +385,16 @@ details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; 
 #mode-pose button { margin-left: 10px; padding: 4px 10px; border: 1px solid var(--bord); border-radius: 6px; background: transparent; }
 @media (max-width: 700px) { #mode-pose { bottom: calc(230px + env(safe-area-inset-bottom)); } }
 .liste-biens { margin: 0; padding-left: 18px; }
+
+#dialogue-texte { white-space: pre-line; }
+#dialogue-saisie { display: flex; gap: 8px; margin-top: 10px; }
+#dialogue-saisie input {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 16px;
+  border: 1px solid #c9a96a;
+  border-radius: 6px;
+  background: #11151d;
+  color: var(--texte);
+}
+#dialogue-saisie button { padding: 8px 14px; border: 0; border-radius: 6px; background: #c9a96a; color: #111; font-weight: 600; }

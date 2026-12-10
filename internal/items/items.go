@@ -44,8 +44,14 @@ type Catalog struct {
 	defs map[string]*Def
 }
 
-// NewCatalog crée un catalogue vide.
-func NewCatalog() *Catalog { return &Catalog{defs: map[string]*Def{}} }
+// NewCatalog crée un catalogue qui ne contient que les objets du cœur.
+func NewCatalog() *Catalog {
+	c := &Catalog{defs: map[string]*Def{}}
+	for _, d := range CoreDefs() {
+		c.defs[d.ID] = d
+	}
+	return c
+}
 
 // Get renvoie une définition.
 func (c *Catalog) Get(id string) (*Def, bool) {
@@ -67,6 +73,34 @@ func (c *Catalog) All() []*Def {
 	}
 	slices.SortFunc(list, func(a, b *Def) int { return strings.Compare(a.ID, b.ID) })
 	return list
+}
+
+// Objets du cœur : copies papier des actes officiels.
+const (
+	ItemDeed  = "core.acte_propriete"
+	ItemLease = "core.bail"
+)
+
+// CoreDefs : objets fournis par le cœur (toujours présents).
+func CoreDefs() []*Def {
+	return []*Def{
+		{ID: ItemDeed, Nom: "Acte de propriété", Icone: "📜", Module: "core", PileMax: 1, Utilisable: true,
+			Description: "Copie d'un acte du registre de la commune.", Tags: []string{"document", "document:acte_propriete"}},
+		{ID: ItemLease, Nom: "Bail", Icone: "📄", Module: "core", PileMax: 1, Utilisable: true,
+			Description: "Copie d'un contrat de location du registre de la commune.", Tags: []string{"document", "document:bail"}},
+	}
+}
+
+// AddRef pose un document (référence au registre) dans une case vide ;
+// renvoie faux si le sac est plein.
+func AddRef(inv *core.Inventaire, id string, ref uint64) bool {
+	for i := range inv.Cases {
+		if inv.Cases[i].Vide() {
+			inv.Cases[i] = core.Pile{Objet: id, Quantite: 1, Ref: ref}
+			return true
+		}
+	}
+	return false
 }
 
 // Define ajoute une définition déjà complète (tests, objets internes).
@@ -182,7 +216,7 @@ func (c *Catalog) Room(inv *core.Inventaire, id string) int {
 		switch {
 		case p.Vide():
 			n += max
-		case p.Objet == id:
+		case p.Objet == id && p.Ref == 0:
 			n += max - p.Quantite
 		}
 	}
@@ -198,7 +232,7 @@ func (c *Catalog) Add(inv *core.Inventaire, id string, qty int) (left int) {
 			return 0
 		}
 		p := &inv.Cases[i]
-		if p.Objet == id && p.Quantite < max {
+		if p.Objet == id && p.Ref == 0 && p.Quantite < max {
 			k := min(qty, max-p.Quantite)
 			p.Quantite += k
 			qty -= k

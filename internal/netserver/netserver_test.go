@@ -36,6 +36,7 @@ import (
 // harness : serveur HTTP de test + boucle de simulation pilotée à la main
 // (une goroutine fait tourner les ticks).
 type harness struct {
+	game  *gameplay.Engine
 	t     *testing.T
 	srv   *httptest.Server
 	net   *netserver.Server
@@ -89,7 +90,9 @@ func newHarness(t *testing.T) *harness {
 	}
 	c, _ := clock.New(clock.Config{TicksPerSecond: 50, TimeScale: 60, DawnHour: 6, DuskHour: 20, TransitionMinutes: 60},
 		clock.State{GameTimeMs: 8 * clock.MsPerHour})
-	game.InitProperties(w)
+	game.SetNotary(false)
+	game.InitProperties(w, 1)
+	game.InitServices(w)
 	l := sim.New(c, w, nil, sim.Options{Log: log})
 	l.AddSystem(ns.InputSystem())
 	l.AddSystem(core.MovementSystem(atlas))
@@ -97,7 +100,7 @@ func newHarness(t *testing.T) *harness {
 	l.AddSystem(ns.OutputSystem())
 
 	mods.SetNotifier(ns)
-	h := &harness{t: t, net: ns, loop: l, world: w, stop: make(chan struct{}), done: make(chan struct{})}
+	h := &harness{game: game, t: t, net: ns, loop: l, world: w, stop: make(chan struct{}), done: make(chan struct{})}
 	h.srv = httptest.NewServer(ns.Handler())
 	go func() {
 		defer close(h.done)
@@ -600,7 +603,7 @@ func (c *client) item(op string, slot int, extra ...func(*protocol.ClientMessage
 func TestInventoryAndChests(t *testing.T) {
 	h := newHarness(t)
 	c, me := h.play("Bohort", "graal123", "Bohort")
-	if cat := c.next(protocol.TypeObjets); len(cat["liste"].([]any)) != 14 {
+	if cat := c.next(protocol.TypeObjets); len(cat["liste"].([]any)) != 16 {
 		t.Fatalf("catalogue : %v", cat)
 	}
 	c.inv(func(sac []any, _ map[string]any) bool { return len(sac) == gameplay.DefaultBagSize })
@@ -808,7 +811,7 @@ func TestPropertiesAndPlacement(t *testing.T) {
 	c.waitEtat(func(ents []any) bool { e := find(ents, me); return e["x"] == 19.5 && e["y"] == 6.5 })
 	rent := c.actionsWith(gameplay.ActionRent, "Parcelle du nord")
 	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionRent, Cible: rent})
-	if msg := c.confirmYes("10 pièces par jour"); !strings.Contains(msg, "Vous louez") {
+	if msg := c.confirmYes("10 pièces par jour"); !strings.Contains(msg, "vous louez") {
 		t.Fatalf("location : %s", msg)
 	}
 	c.inv(func(s []any, _ map[string]any) bool { sac = s; return slotOf(s, "base.cabane") >= 0 })
@@ -839,4 +842,146 @@ func TestPropertiesAndPlacement(t *testing.T) {
 			}
 		}
 	})
+}
+
+// pick lit les dialogues (en passant les simples messages) jusqu'à un choix
+// dont une option contient text, et la choisit. Renvoie le dialogue.
+func (c *client) pick(text string) map[string]any {
+	c.t.Helper()
+	for range 20 {
+		d := c.next(protocol.TypeDialogue)
+		choices := d["choix"].([]any)
+		if len(choices) == 0 {
+			c.answer(0)
+			continue
+		}
+		for i, ch := range choices {
+			if strings.Contains(ch.(string), text) {
+				c.answer(i)
+				return d
+			}
+		}
+		c.t.Fatalf("option %q absente de %v", text, choices)
+	}
+	c.t.Fatalf("option %q jamais proposée", text)
+	return nil
+}
+
+// talkTo parle à l'entité dont le nom contient name (à portée).
+func (c *client) talkTo(name string) {
+	c.t.Helper()
+	target := c.actionsWith(gameplay.ActionTalk, name)
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionTalk, Cible: target})
+}
+
+// finish lit les messages jusqu'à la fin du dialogue ; renvoie leurs textes.
+func (c *client) finish() string {
+	c.t.Helper()
+	var texts []string
+	for {
+		_, b, err := c.conn.Read(context.Background())
+		if err != nil {
+			c.t.Fatal(err)
+		}
+		var m map[string]any
+		json.Unmarshal(b, &m)
+		c.latest[m["type"].(string)] = m
+		switch m["type"] {
+		case protocol.TypeDialogue:
+			texts = append(texts, m["texte"].(string))
+			c.answer(0)
+		case protocol.TypeFinDialogue:
+			return strings.Join(texts, " | ")
+		}
+	}
+}
+
+func TestNotaryDeedsAndPlayerLease(t *testing.T) {
+	h := newHarness(t)
+	h.mu.Lock()
+	h.game.SetNotary(true)
+	h.mu.Unlock()
+	a, arthur := h.play("Arthur", "excalibur", "Arthur")
+	g, gauvain := h.play("Gauvain", "graal456", "Gauvain")
+
+	// Arthur achète le champ chez le notaire (16 ; 13).
+	a.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 17, Y: 13})
+	a.waitEtat(func(ents []any) bool { e := find(ents, arthur); return e["x"] == 17.5 && e["y"] == 13.5 })
+	// Sur place, plus de bouton « Acheter » direct : il faut passer par le notaire.
+	a.talkTo("Gaspard")
+	a.pick("Acheter un bien")
+	a.pick("Champ de l'est")
+	a.pick("Oui, signer")
+	if msg := a.finish(); !strings.Contains(msg, "propriétaire de « Champ de l'est » (acte n°") {
+		t.Fatalf("achat : %s", msg)
+	}
+	a.inv(func(sac []any, _ map[string]any) bool { return slotOf(sac, "core.acte_propriete") >= 0 })
+
+	// Il le met en location à 7 pièces par jour.
+	a.talkTo("Gaspard")
+	a.pick("Mettre un de mes biens en location")
+	a.pick("Champ de l'est")
+	if d := a.next(protocol.TypeDialogue); d["saisie"] == nil {
+		t.Fatalf("saisie attendue : %v", d)
+	}
+	a.answer(7)
+	if msg := a.finish(); !strings.Contains(msg, "7 pièces par jour") {
+		t.Fatalf("offre : %s", msg)
+	}
+
+	// Gauvain le loue chez le notaire.
+	g.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 15, Y: 13})
+	g.waitEtat(func(ents []any) bool { e := find(ents, gauvain); return e["x"] == 15.5 && e["y"] == 13.5 })
+	g.talkTo("Gaspard")
+	g.pick("Louer un bien")
+	g.pick("chez Arthur")
+	g.pick("Oui, signer le bail")
+	if msg := g.finish(); !strings.Contains(msg, "vous louez « Champ de l'est » à Arthur") {
+		t.Fatalf("location : %s", msg)
+	}
+	var sac []any
+	g.inv(func(s []any, _ map[string]any) bool { sac = s; return slotOf(s, "core.bail") >= 0 })
+	a.inv(func(s []any, _ map[string]any) bool { return slotOf(s, "core.bail") >= 0 }) // exemplaire du bailleur
+
+	// Gauvain lit son bail : le registre fait foi.
+	g.item("utiliser", slotOf(sac, "core.bail"))
+	if txt := g.finish(); !strings.Contains(txt, "BAIL n°") || !strings.Contains(txt, "Bailleur : Arthur") ||
+		!strings.Contains(txt, "Locataire : Gauvain") || !strings.Contains(txt, "en vigueur") {
+		t.Fatalf("bail : %s", txt)
+	}
+	h.mu.Lock()
+	if economy.Balance(h.world, ecs.EntityID(arthur)) != 200-150+7 || economy.Balance(h.world, ecs.EntityID(gauvain)) != 193 {
+		t.Errorf("soldes : Arthur %d, Gauvain %d", economy.Balance(h.world, ecs.EntityID(arthur)), economy.Balance(h.world, ecs.EntityID(gauvain)))
+	}
+	h.mu.Unlock()
+
+	// Arthur résilie le bail chez le notaire.
+	a.talkTo("Gaspard")
+	a.pick("Mes actes et contrats")
+	a.pick("Bail n°")
+	a.pick("Résilier")
+	a.pick("Oui, résilier")
+	if msg := a.finish(); !strings.Contains(msg, "est résilié") {
+		t.Fatalf("résiliation : %s", msg)
+	}
+	g.item("utiliser", slotOf(sac, "core.bail"))
+	if txt := g.finish(); !strings.Contains(txt, "résilié") || !strings.Contains(txt, "résilié par Arthur") {
+		t.Fatalf("bail après résiliation : %s", txt)
+	}
+
+	// Registre : un acte de propriété en vigueur, un bail résilié.
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	deeds, leases := 0, 0
+	ecs.Each(h.world, func(_ ecs.EntityID, d *core.Document) {
+		if d.Type == core.DocDeed && d.Statut == core.DocInForce && d.ProprietaireNom == "Arthur" {
+			deeds++
+		}
+		if d.Type == core.DocLease && d.Statut == core.DocCancelled {
+			leases++
+		}
+	})
+	if deeds != 1 || leases != 1 {
+		t.Fatalf("registre : %d actes, %d baux résiliés", deeds, leases)
+	}
 }

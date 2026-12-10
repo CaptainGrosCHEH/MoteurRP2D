@@ -30,6 +30,7 @@ Chaque commande est un objet avec **un seul** des champs suivants :
 | `si` | `{"si": {condition}, "alors": [...], "sinon": [...]}` | Exécute `alors` si la condition est vraie, sinon `sinon` (chacun facultatif). |
 | `interrupteur` | `{"interrupteur": "porte_ouverte", "valeur": true}` | Fixe un interrupteur (oui / non ; `valeur` vaut vrai par défaut). |
 | `variable` | `{"variable": "or", "ajouter": 10}` ou `{"variable": "or", "fixer": 0}` | Change une variable (nombre entier). |
+| `saisie` | `{"saisie": {"texte": "Combien ?", "variable": "nombre", "min": 1, "max": 100}}` | Le joueur tape un nombre (entre `min` et `max`), rangé dans une variable du personnage (`{var:nombre}`). |
 | `teleporter` | `{"teleporter": {"carte": "maison", "point": "entree"}}` | Envoie le joueur sur un point d'une carte. |
 | `donner` | `{"donner": {"objet": "base.pomme", "quantite": 3}}` | Met des objets dans le sac (message si le sac est plein). |
 | `retirer` | `{"retirer": {"objet": "base.cle_maison"}}` | Retire des objets du sac (seulement s'il y en a assez). |

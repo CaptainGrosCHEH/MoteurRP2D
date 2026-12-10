@@ -45,7 +45,7 @@ automatiquement ; celles qu'on ne modifie pas gardent leur valeur par défaut.
 | `zone` | **obligatoire, unique** | — | Zone nommée (place, quartier…) |
 | `obstacle` | libre | — | Cases infranchissables |
 | `coffre` | **obligatoire, unique** (identifiant) | `verrouille`, `cle`, `contenu` | Coffre que l'on ouvre pour prendre ou déposer des objets. `contenu` : contenu de départ, par exemple `base.pomme:3, base.pain`. Verrouillé : s'ouvre si le joueur a un objet portant le tag `cle` (par exemple `cle:maison`). |
-| `apparition_pnj` | libre | `pnj`*, `nombre`, `rayon` | Fait apparaître des PNJ |
+| `apparition_pnj` | libre (nom du PNJ pour un notaire) | `pnj`*, `nombre`, `rayon` | Fait apparaître des PNJ. `pnj` = `notaire` : le notaire de la commune (un seul, au point exact), qui gère les actes de propriété et les baux. |
 | `evenement` | libre (sert de libellé : « Examiner « panneau » ») | `declencheur` (action, contact, automatique), `script`*, `une_fois` | Lance l'événement `script` (voir [EVENEMENTS.md](EVENEMENTS.md)) |
 
 | `propriete` | **obligatoire, unique** (nom du bien) | `type`, `prix`, `loyer`, `carte_interieure` | Bien immobilier (rectangle, ellipse ou polygone). `type` : `maison`, `terrain_agricole` ou `terrain_constructible`. `prix` : prix d'achat à la commune (0 : pas à vendre) ; `loyer` : par jour de jeu (0 : pas à louer). Maison : `carte_interieure` obligatoire, toute cette carte fait partie du bien. |
@@ -58,8 +58,17 @@ Une classe inconnue est ignorée avec un avertissement : on peut donc annoter li
 
 Dans le jeu, le contour et le nom des biens s'affichent sur la carte (doré : maison,
 vert : terrain agricole, bleu : terrain constructible). Près d'un bien ou dedans, le
-joueur peut le **consulter**, l'**acheter** ou le **louer** à la commune ; le
-propriétaire ou le locataire peut y **poser** et **ramasser** des objets. Ce qu'on peut
+joueur peut le **consulter** ; le propriétaire ou le locataire peut y **poser** et
+**ramasser** des objets.
+
+L'**achat** et la **location** se font chez le **notaire** (PNJ placé par un objet
+`apparition_pnj` dont `pnj` vaut `notaire`). Il établit les **actes de propriété** et
+les **baux**, tenus dans le registre de la commune ; le joueur en reçoit une copie
+papier qu'il peut lire. Chez lui, un propriétaire peut aussi **mettre son bien en
+location** au loyer de son choix : un autre joueur le loue alors chez le notaire, et le
+loyer est versé au propriétaire chaque nuit. Chacune des deux parties peut résilier le
+bail chez le notaire. (Réglage `proprietes.via_notaire` à `false` : boutons « Acheter »
+et « Louer » directement sur le bien, sans actes.) Ce qu'on peut
 poser dépend du type (réglage `proprietes.tags_autorises`) :
 
 | Type | Objets posables (tags, par défaut) |

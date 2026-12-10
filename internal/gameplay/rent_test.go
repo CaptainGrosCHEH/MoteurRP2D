@@ -29,7 +29,7 @@ func TestRentIsCollectedDaily(t *testing.T) {
 	e.SetEconomy(ledger, 0)
 	w := ecs.NewWorld()
 	core.Register(w)
-	e.InitProperties(w)
+	e.InitProperties(w, 1)
 
 	// Une minute avant minuit, 1 tick = 1 minute de jeu.
 	c, _ := clock.New(clock.Config{TicksPerSecond: 10, TimeScale: 600, DawnHour: 6, DuskHour: 20, TransitionMinutes: 60},
