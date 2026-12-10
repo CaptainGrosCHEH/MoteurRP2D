@@ -14,6 +14,9 @@ export class Inventaire {
     this.equipement = {};
     this.emplacements = [];
     this.coffre = null; // { cible, nom, cases }
+    this.solde = 0;
+    this.proprietes = [];
+    this.surPoser = null; // fonction(case, def) : passe en mode « poser »
     this.selection = null; // numéro de case du sac
     this.deplacement = false; // en attente de la case de destination
   }
@@ -26,6 +29,8 @@ export class Inventaire {
     this.sac = msg.sac;
     this.equipement = msg.equipement;
     this.emplacements = msg.emplacements;
+    this.solde = msg.solde ?? 0;
+    this.proprietes = msg.proprietes ?? [];
     if (this.selection !== null && !this.sac[this.selection]?.objet) this.selection = null;
   }
 
@@ -124,6 +129,7 @@ export class Inventaire {
     };
     if (d.utilisable) bouton("Utiliser", () => this.envoyer({ type: "objet", operation: "utiliser", case: i }));
     if (d.emplacement) bouton("Équiper", () => this.envoyer({ type: "objet", operation: "equiper", case: i }));
+    if (d.posable) bouton("Poser", () => this.surPoser?.(i, d));
     bouton("Déplacer", () => {
       this.deplacement = true;
       this.remplirInventaire(c);

@@ -3,6 +3,7 @@ package netserver_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/economy"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/gameplay"
@@ -70,6 +72,8 @@ func newHarness(t *testing.T) *harness {
 	game := gameplay.New(atlas, lib, log)
 	game.SetBus(eventBus)
 	game.SetModules(mods)
+	ledger := economy.NewLedger(1)
+	game.SetEconomy(ledger, 200)
 	ns, err := netserver.New(netserver.Config{
 		Game:     game,
 		StartMap: "village", StartPoint: "depart", ResourcesDir: "../../monde",
@@ -85,6 +89,7 @@ func newHarness(t *testing.T) *harness {
 	}
 	c, _ := clock.New(clock.Config{TicksPerSecond: 50, TimeScale: 60, DawnHour: 6, DuskHour: 20, TransitionMinutes: 60},
 		clock.State{GameTimeMs: 8 * clock.MsPerHour})
+	game.InitProperties(w)
 	l := sim.New(c, w, nil, sim.Options{Log: log})
 	l.AddSystem(ns.InputSystem())
 	l.AddSystem(core.MovementSystem(atlas))
@@ -118,8 +123,9 @@ func newHarness(t *testing.T) *harness {
 }
 
 type client struct {
-	t    *testing.T
-	conn *websocket.Conn
+	t      *testing.T
+	conn   *websocket.Conn
+	latest map[string]map[string]any // dernier message reçu de chaque type
 }
 
 func (h *harness) dial(name, password string) *client {
@@ -132,7 +138,7 @@ func (h *harness) dial(name, password string) *client {
 		h.t.Fatal(err)
 	}
 	h.t.Cleanup(func() { conn.CloseNow() })
-	c := &client{t: h.t, conn: conn}
+	c := &client{t: h.t, conn: conn, latest: map[string]map[string]any{}}
 	c.send(protocol.ClientMessage{Type: protocol.TypeConnexion, Compte: name, MotDePasse: password})
 	return c
 }
@@ -175,6 +181,7 @@ func (c *client) next(typ string) map[string]any {
 		}
 		var m map[string]any
 		json.Unmarshal(b, &m)
+		c.latest[m["type"].(string)] = m
 		if m["type"] == typ {
 			return m
 		}
@@ -426,8 +433,12 @@ func TestHTTPRoutes(t *testing.T) {
 func (c *client) actionsWith(id, label string) string {
 	c.t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
+	m, seen := c.latest[protocol.TypeActions]
 	for time.Now().Before(deadline) {
-		m := c.next(protocol.TypeActions)
+		if !seen {
+			m = c.next(protocol.TypeActions)
+		}
+		seen = false
 		for _, a := range m["liste"].([]any) {
 			am := a.(map[string]any)
 			if am["id"] == id && strings.Contains(am["libelle"].(string), label) {
@@ -558,8 +569,12 @@ var testLogOut io.Writer = io.Discard
 func (c *client) inv(cond func(sac []any, eq map[string]any) bool) {
 	c.t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
+	m, seen := c.latest[protocol.TypeInventaire]
 	for time.Now().Before(deadline) {
-		m := c.next(protocol.TypeInventaire)
+		if !seen {
+			m = c.next(protocol.TypeInventaire)
+		}
+		seen = false
 		if cond(m["sac"].([]any), m["equipement"].(map[string]any)) {
 			return
 		}
@@ -585,7 +600,7 @@ func (c *client) item(op string, slot int, extra ...func(*protocol.ClientMessage
 func TestInventoryAndChests(t *testing.T) {
 	h := newHarness(t)
 	c, me := h.play("Bohort", "graal123", "Bohort")
-	if cat := c.next(protocol.TypeObjets); len(cat["liste"].([]any)) != 7 {
+	if cat := c.next(protocol.TypeObjets); len(cat["liste"].([]any)) != 14 {
 		t.Fatalf("catalogue : %v", cat)
 	}
 	c.inv(func(sac []any, _ map[string]any) bool { return len(sac) == gameplay.DefaultBagSize })
@@ -685,4 +700,143 @@ func TestLockedChestWithoutKey(t *testing.T) {
 	cm := c.actionsWith(gameplay.ActionOpen, "coffre_maison")
 	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionOpen, Cible: cm})
 	c.dialogue("verrouillé")
+}
+
+// give met des objets dans le sac d'un personnage (préparation des tests).
+func (h *harness) give(id float64, item string, n int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	bag := ecs.Get[core.Inventaire](h.world, ecs.EntityID(id))
+	for i := range bag.Cases {
+		if bag.Cases[i].Vide() {
+			bag.Cases[i] = core.Pile{Objet: item, Quantite: n}
+			return
+		}
+	}
+}
+
+// slotOf renvoie la case du sac qui contient l'objet.
+func slotOf(sac []any, item string) int {
+	for i := range sac {
+		if o, _ := pile(sac, i); o == item {
+			return i
+		}
+	}
+	return -1
+}
+
+// confirmYes : répond « Oui » à une confirmation et renvoie le message qui suit.
+func (c *client) confirmYes(question string) string {
+	c.t.Helper()
+	c.dialogue(question)
+	c.answer(0)
+	d := c.next(protocol.TypeDialogue)
+	c.answer(0)
+	c.next(protocol.TypeFinDialogue)
+	return d["texte"].(string)
+}
+
+func TestPropertiesAndPlacement(t *testing.T) {
+	h := newHarness(t)
+	c, me := h.play("Arthur", "excalibur", "Arthur")
+	c.inv(func(sac []any, _ map[string]any) bool { return true })
+
+	// Champ de l'est (terrain agricole, 150 pièces) : on l'achète.
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 27, Y: 18})
+	c.waitEtat(func(ents []any) bool { e := find(ents, me); return e["x"] == 27.5 && e["y"] == 18.5 })
+	buy := c.actionsWith(gameplay.ActionBuy, "Champ de l'est")
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionBuy, Cible: buy})
+	if msg := c.confirmYes("150 pièces"); !strings.Contains(msg, "propriétaire") {
+		t.Fatalf("achat : %s", msg)
+	}
+	h.mu.Lock()
+	if b := economy.Balance(h.world, ecs.EntityID(me)); b != 50 {
+		h.mu.Unlock()
+		t.Fatalf("solde après l'achat : %d", b)
+	}
+	h.mu.Unlock()
+
+	// Poser des graines (agricole) : oui ; une chaise (meuble) : non ; hors du terrain : non.
+	h.give(me, "base.graines", 3)
+	h.give(me, "base.chaise", 1)
+	var sac []any
+	c.inv(func(s []any, _ map[string]any) bool { sac = s; return slotOf(s, "base.chaise") >= 0 })
+	c.send(protocol.ClientMessage{Type: protocol.TypeObjet, Operation: "poser", Case: slotOf(sac, "base.chaise"), X: 28, Y: 18})
+	if e := c.next(protocol.TypeErreur); !strings.Contains(e["message"].(string), "terrain agricole") {
+		t.Fatalf("%v", e)
+	}
+	c.send(protocol.ClientMessage{Type: protocol.TypeObjet, Operation: "poser", Case: slotOf(sac, "base.graines"), X: 26, Y: 18})
+	if e := c.next(protocol.TypeErreur); !strings.Contains(e["message"].(string), "que sur une propriété") {
+		t.Fatalf("%v", e)
+	}
+	c.send(protocol.ClientMessage{Type: protocol.TypeObjet, Operation: "poser", Case: slotOf(sac, "base.graines"), X: 28, Y: 18})
+	var placed float64
+	c.waitEtat(func(ents []any) bool {
+		for _, e := range ents {
+			if em := e.(map[string]any); em["sprite"] == "objet:base.graines" && em["x"] == 28.5 {
+				placed = em["id"].(float64)
+				return true
+			}
+		}
+		return false
+	})
+	// Un autre joueur ne peut ni poser ni ramasser sur le champ d'Arthur.
+	g, gid := h.play("Gauvain", "graal456", "Gauvain")
+	h.give(gid, "base.graines", 1)
+	g.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 29, Y: 19})
+	g.waitEtat(func(ents []any) bool { e := find(ents, gid); return e != nil && e["x"] == 29.5 && e["y"] == 19.5 })
+	g.send(protocol.ClientMessage{Type: protocol.TypeObjet, Operation: "poser", Case: 0, X: 30, Y: 19})
+	if e := g.next(protocol.TypeErreur); !strings.Contains(e["message"].(string), "ni votre propriété") {
+		t.Fatalf("%v", e)
+	}
+	g.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionPickUp, Cible: fmt.Sprintf("entite:%d", int(placed))})
+	if e := g.next(protocol.TypeErreur); !strings.Contains(e["message"].(string), "impossible") {
+		t.Fatalf("%v", e)
+	}
+	// Arthur ramasse ses graines.
+	pick := c.actionsWith(gameplay.ActionPickUp, "Graines")
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionPickUp, Cible: pick})
+	c.inv(func(s []any, _ map[string]any) bool {
+		i := slotOf(s, "base.graines")
+		_, q := pile(s, max(i, 0))
+		return q == 3
+	})
+
+	// Louer la parcelle du nord (constructible, 10 pièces par jour), y monter une cabane, la rendre.
+	h.give(me, "base.cabane", 1)
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 19, Y: 6})
+	c.waitEtat(func(ents []any) bool { e := find(ents, me); return e["x"] == 19.5 && e["y"] == 6.5 })
+	rent := c.actionsWith(gameplay.ActionRent, "Parcelle du nord")
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionRent, Cible: rent})
+	if msg := c.confirmYes("10 pièces par jour"); !strings.Contains(msg, "Vous louez") {
+		t.Fatalf("location : %s", msg)
+	}
+	c.inv(func(s []any, _ map[string]any) bool { sac = s; return slotOf(s, "base.cabane") >= 0 })
+	c.send(protocol.ClientMessage{Type: protocol.TypeObjet, Operation: "poser", Case: slotOf(sac, "base.cabane"), X: 18, Y: 5})
+	c.inv(func(s []any, _ map[string]any) bool { return slotOf(s, "base.cabane") < 0 })
+	leave := c.actionsWith(gameplay.ActionLeave, "Parcelle du nord")
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionLeave, Cible: leave})
+	if msg := c.confirmYes("Rendre"); !strings.Contains(msg, "1 objet(s) sont revenus") {
+		t.Fatalf("rendre : %s", msg)
+	}
+	c.inv(func(s []any, _ map[string]any) bool { return slotOf(s, "base.cabane") >= 0 })
+
+	// Bilan : 200 − 150 (achat) − 10 (loyer) = 40 ; tout est au journal.
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if b := economy.Balance(h.world, ecs.EntityID(me)); b != 40 {
+		t.Fatalf("solde final %d", b)
+	}
+	ecs.Each2(h.world, func(_ ecs.EntityID, p *core.Propriete, ti *core.Titre) {
+		switch p.Nom {
+		case "Champ de l'est":
+			if ti.Proprietaire != ecs.EntityID(me) || ti.Prix != 0 {
+				t.Errorf("champ : %+v", ti)
+			}
+		case "Parcelle du nord":
+			if ti.Locataire != 0 {
+				t.Errorf("parcelle encore louée : %+v", ti)
+			}
+		}
+	})
 }

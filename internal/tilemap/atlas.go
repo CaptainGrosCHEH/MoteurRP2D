@@ -79,6 +79,23 @@ func LoadDir(dir string) (*Atlas, []string, error) {
 		return nil, warnings, err
 	}
 
+	// Les maisons doivent désigner une carte intérieure existante.
+	for _, name := range a.Names() {
+		for _, o := range a.maps[name].ObjectsOf(ClassProperty) {
+			in := o.Str("carte_interieure")
+			if o.Str("type") == "maison" && in == "" {
+				errs = append(errs, fmt.Errorf("carte %s, %s (propriete maison) : propriété carte_interieure obligatoire", name, o.label()))
+			} else if in != "" {
+				if _, ok := a.maps[in]; !ok {
+					errs = append(errs, fmt.Errorf("carte %s, %s (propriete) : carte intérieure %q introuvable", name, o.label(), in))
+				}
+			}
+			if o.Int("prix") < 0 || o.Int("loyer") < 0 {
+				errs = append(errs, fmt.Errorf("carte %s, %s (propriete) : prix et loyer ne peuvent pas être négatifs", name, o.label()))
+			}
+		}
+	}
+
 	// Les portes doivent mener à un point existant.
 	for _, name := range a.Names() {
 		m := a.maps[name]

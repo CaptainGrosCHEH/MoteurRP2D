@@ -79,6 +79,10 @@ func Register(w *ecs.World) error {
 		ecs.Register[Inventaire](w, "core.inventaire"),
 		ecs.Register[Equipement](w, "core.equipement"),
 		ecs.Register[Conteneur](w, "core.conteneur"),
+		ecs.Register[Bourse](w, "core.bourse"),
+		ecs.Register[Propriete](w, "core.propriete"),
+		ecs.Register[Titre](w, "core.titre"),
+		ecs.Register[ObjetPose](w, "core.objet_pose"),
 	} {
 		if err != nil {
 			return err

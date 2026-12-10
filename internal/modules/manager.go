@@ -14,6 +14,7 @@ import (
 	lua "github.com/yuin/gopher-lua"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/economy"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/items"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
@@ -57,6 +58,7 @@ type Manager struct {
 	commands   map[string]luaFn // « module.nom »
 	conditions map[string]luaFn
 	catalog    *items.Catalog // objets déclarés par les modules actifs
+	ledger     *economy.Ledger
 }
 
 // NewManager crée le gestionnaire (aucun module chargé).
@@ -70,6 +72,9 @@ func (m *Manager) Catalog() *items.Catalog { return m.catalog }
 
 // HasItem indique si un objet est déclaré par un module actif.
 func (m *Manager) HasItem(id string) bool { return m.catalog.Has(id) }
+
+// SetLedger donne aux modules l'accès à la monnaie (jeu.solde…).
+func (m *Manager) SetLedger(l *economy.Ledger) { m.ledger = l }
 
 // SetNotifier relie les modules aux joueurs (jeu.notifier, jeu.annoncer).
 func (m *Manager) SetNotifier(n Notifier) { m.notifier = n }
@@ -90,7 +95,7 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 	if err != nil {
 		return err
 	}
-	next := &Manager{dir: m.dir, bus: m.bus, log: m.log, notifier: m.notifier,
+	next := &Manager{dir: m.dir, bus: m.bus, log: m.log, notifier: m.notifier, ledger: m.ledger,
 		commands: map[string]luaFn{}, conditions: map[string]luaFn{}, catalog: items.NewCatalog()}
 	// Abonnements faits pendant le chargement : mis de côté, puis installés
 	// seulement si tout a réussi.

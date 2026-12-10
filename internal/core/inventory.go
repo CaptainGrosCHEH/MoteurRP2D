@@ -31,3 +31,9 @@ type Conteneur struct {
 
 // Emplacements d'équipement reconnus.
 var EquipmentSlots = []string{"tete", "cou", "torse", "mains", "jambes", "pieds", "main_droite", "main_gauche", "anneau"}
+
+// Bourse : argent d'une entité (en pièces). Ne se modifie que par le grand
+// livre (package economy).
+type Bourse struct {
+	Solde int `json:"solde"`
+}

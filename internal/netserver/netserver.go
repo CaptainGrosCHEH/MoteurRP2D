@@ -358,7 +358,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			s.enqueue(command{kind: cmdAct, s: sess, action: msg.Action, target: msg.Cible})
 		case protocol.TypeObjet:
 			s.enqueue(command{kind: cmdItem, s: sess, action: msg.Operation, x: msg.Case, y: msg.Vers,
-				target: msg.Emplacement, id: ecs.EntityID(max(msg.Quantite, 0))})
+				px: msg.X, py: msg.Y, target: msg.Emplacement, id: ecs.EntityID(max(msg.Quantite, 0))})
 		case protocol.TypeDialogueSuite:
 			s.enqueue(command{kind: cmdAnswer, s: sess, x: msg.Choix})
 		case protocol.TypeDeplacer:
@@ -427,6 +427,7 @@ type command struct {
 	kind   cmdKind
 	s      *session
 	x, y   int
+	px, py int
 	id     ecs.EntityID
 	name   string
 	action string

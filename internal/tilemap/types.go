@@ -19,6 +19,7 @@ const (
 	ClassChest    = "coffre"
 	ClassNPCSpawn = "apparition_pnj"
 	ClassEvent    = "evenement"
+	ClassProperty = "propriete"
 )
 
 // Classe de calque de tuiles : toute tuile posée sur un tel calque bloque.
@@ -57,6 +58,7 @@ type EnumDef struct {
 // Enums : types énumérés.
 var Enums = []EnumDef{
 	{Name: "declencheur", Values: []string{"action", "contact", "automatique"}},
+	{Name: "type_propriete", Values: []string{"maison", "terrain_agricole", "terrain_constructible"}},
 }
 
 // Classes : classes d'objets, dans l'ordre du fichier projet.
@@ -106,6 +108,16 @@ var Classes = []ClassDef{
 			{Name: "declencheur", Type: "string", Enum: "declencheur", Default: "action"},
 			{Name: "script", Type: "string", Default: "", Required: true, Help: "nom d'un fichier de monde/evenements, sans .json"},
 			{Name: "une_fois", Type: "bool", Default: false},
+		},
+	},
+	{
+		Name: ClassProperty, NameRequired: true, Color: "#40ffd700",
+		Help: "Bien immobilier : maison, terrain agricole ou terrain constructible.",
+		Members: []Member{
+			{Name: "type", Type: "string", Enum: "type_propriete", Default: "terrain_constructible"},
+			{Name: "prix", Type: "int", Default: 0, Help: "prix d'achat à la commune (0 : pas à vendre)"},
+			{Name: "loyer", Type: "int", Default: 0, Help: "loyer par jour de jeu (0 : pas à louer)"},
+			{Name: "carte_interieure", Type: "string", Default: "", Help: "maison : carte de l'intérieur (toute la carte fait partie du bien)"},
 		},
 	},
 }

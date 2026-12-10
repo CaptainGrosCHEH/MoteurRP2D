@@ -105,7 +105,7 @@ func (s *Server) apply(ctx *sim.Context, c command) {
 		return
 	case cmdItem:
 		if game != nil {
-			game.ItemOp(ctx, sess.entity, c.action, c.x, c.y, c.target, int(c.id))
+			game.ItemOp(ctx, sess.entity, c.action, c.x, c.y, c.px, c.py, c.target, int(c.id))
 		}
 		return
 	}

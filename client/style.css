@@ -368,3 +368,20 @@ details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; 
 @media (pointer: coarse) {
   #actions kbd { display: none; }
 }
+
+#mode-pose {
+  position: absolute;
+  z-index: 15;
+  left: 50%;
+  bottom: calc(70px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 8px 14px;
+  border: 1px solid #e8c987;
+  border-radius: 8px;
+  background: rgba(40, 32, 10, 0.92);
+  text-align: center;
+}
+#mode-pose button { margin-left: 10px; padding: 4px 10px; border: 1px solid var(--bord); border-radius: 6px; background: transparent; }
+@media (max-width: 700px) { #mode-pose { bottom: calc(230px + env(safe-area-inset-bottom)); } }
+.liste-biens { margin: 0; padding-left: 18px; }

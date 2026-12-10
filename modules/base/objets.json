@@ -1,18 +1,152 @@
 {
   "objets": [
-    {"id": "pomme", "nom": "Pomme", "icone": "🍎", "description": "Croquante et sucrée.",
-     "tags": ["nourriture", "fruit"], "pile_max": 20, "consommable": true},
-    {"id": "pain", "nom": "Pain", "icone": "🍞", "description": "Encore tiède.",
-     "tags": ["nourriture"], "pile_max": 10, "consommable": true},
-    {"id": "hache", "nom": "Hache", "icone": "🪓", "description": "Pour couper du bois.",
-     "tags": ["outil:hache", "arme"], "emplacement": "main_droite"},
-    {"id": "pioche", "nom": "Pioche", "icone": "⛏️", "description": "Pour casser la pierre.",
-     "tags": ["outil:pioche"], "emplacement": "main_droite"},
-    {"id": "chapeau", "nom": "Chapeau de paille", "icone": "👒", "description": "Protège du soleil.",
-     "tags": ["vetement"], "emplacement": "tete"},
-    {"id": "cle_maison", "nom": "Clé de la maison", "icone": "🗝️", "description": "Ouvre le coffre de la maison.",
-     "tags": ["cle:maison"]},
-    {"id": "lettre", "nom": "Lettre cachetée", "icone": "✉️", "description": "Une lettre trouvée sous la dalle gravée.",
-     "tags": ["document"], "utilisable": true}
+    {
+      "id": "pomme",
+      "nom": "Pomme",
+      "icone": "🍎",
+      "description": "Croquante et sucrée.",
+      "tags": [
+        "nourriture",
+        "fruit"
+      ],
+      "pile_max": 20,
+      "consommable": true
+    },
+    {
+      "id": "pain",
+      "nom": "Pain",
+      "icone": "🍞",
+      "description": "Encore tiède.",
+      "tags": [
+        "nourriture"
+      ],
+      "pile_max": 10,
+      "consommable": true
+    },
+    {
+      "id": "hache",
+      "nom": "Hache",
+      "icone": "🪓",
+      "description": "Pour couper du bois.",
+      "tags": [
+        "outil:hache",
+        "arme"
+      ],
+      "emplacement": "main_droite"
+    },
+    {
+      "id": "pioche",
+      "nom": "Pioche",
+      "icone": "⛏️",
+      "description": "Pour casser la pierre.",
+      "tags": [
+        "outil:pioche"
+      ],
+      "emplacement": "main_droite"
+    },
+    {
+      "id": "chapeau",
+      "nom": "Chapeau de paille",
+      "icone": "👒",
+      "description": "Protège du soleil.",
+      "tags": [
+        "vetement"
+      ],
+      "emplacement": "tete"
+    },
+    {
+      "id": "cle_maison",
+      "nom": "Clé de la maison",
+      "icone": "🗝️",
+      "description": "Ouvre le coffre de la maison.",
+      "tags": [
+        "cle:maison"
+      ]
+    },
+    {
+      "id": "lettre",
+      "nom": "Lettre cachetée",
+      "icone": "✉️",
+      "description": "Une lettre trouvée sous la dalle gravée.",
+      "tags": [
+        "document"
+      ],
+      "utilisable": true
+    },
+    {
+      "id": "chaise",
+      "nom": "Chaise",
+      "icone": "🪑",
+      "description": "Une chaise en bois.",
+      "tags": [
+        "meuble"
+      ],
+      "pile_max": 5,
+      "posable": true
+    },
+    {
+      "id": "lit",
+      "nom": "Lit",
+      "icone": "🛏️",
+      "description": "Pour se reposer.",
+      "tags": [
+        "meuble"
+      ],
+      "posable": true
+    },
+    {
+      "id": "fleurs",
+      "nom": "Pot de fleurs",
+      "icone": "🌷",
+      "description": "Égaye n'importe quel endroit.",
+      "tags": [
+        "decoration"
+      ],
+      "pile_max": 10,
+      "posable": true
+    },
+    {
+      "id": "lanterne",
+      "nom": "Lanterne",
+      "icone": "🏮",
+      "description": "Éclaire les soirées.",
+      "tags": [
+        "decoration"
+      ],
+      "pile_max": 5,
+      "posable": true
+    },
+    {
+      "id": "graines",
+      "nom": "Graines",
+      "icone": "🌱",
+      "description": "À semer sur un terrain agricole (les cultures viendront à l'étape 6).",
+      "tags": [
+        "agricole"
+      ],
+      "pile_max": 50,
+      "posable": true
+    },
+    {
+      "id": "cloture",
+      "nom": "Clôture",
+      "icone": "🚧",
+      "description": "Délimite un terrain.",
+      "tags": [
+        "cloture"
+      ],
+      "pile_max": 20,
+      "posable": true
+    },
+    {
+      "id": "cabane",
+      "nom": "Cabane",
+      "icone": "🛖",
+      "description": "Une petite construction en bois.",
+      "tags": [
+        "construction"
+      ],
+      "posable": true
+    }
   ]
 }

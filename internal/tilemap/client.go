@@ -17,7 +17,8 @@ import (
 //   - les données de tuiles encodées (base64, zlib, gzip) deviennent des
 //     tableaux simples ;
 //   - les propriétés des objets sont retirées (le client n'en a pas
-//     besoin : le serveur seul applique les règles).
+//     besoin : le serveur seul applique les règles), sauf le type des
+//     propriétés immobilières (couleur de leur contour).
 func ClientJSON(m *Map, resourcesDir, urlPrefix string) ([]byte, error) {
 	b, err := os.ReadFile(m.Path)
 	if err != nil {
@@ -104,7 +105,24 @@ func ClientJSON(m *Map, resourcesDir, urlPrefix string) ([]byte, error) {
 			case "objectgroup":
 				objs, _ := layer["objects"].([]any)
 				for _, o := range objs {
-					if obj, ok := o.(map[string]any); ok {
+					obj, ok := o.(map[string]any)
+					if !ok {
+						continue
+					}
+					// Seul le type d'une propriété est utile à l'affichage (couleur
+					// du contour) ; le reste n'est connu que du serveur.
+					var keep []any
+					if obj["type"] == ClassProperty {
+						props, _ := obj["properties"].([]any)
+						for _, p := range props {
+							if pm, ok := p.(map[string]any); ok && pm["name"] == "type" {
+								keep = append(keep, pm)
+							}
+						}
+					}
+					if keep != nil {
+						obj["properties"] = keep
+					} else {
 						delete(obj, "properties")
 					}
 				}

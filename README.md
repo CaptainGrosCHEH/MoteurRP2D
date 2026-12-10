@@ -24,6 +24,7 @@ cp config.exemple.json config.json   # facultatif : sans fichier, valeurs par d�
 ./moteurrp2d -etat                    # affiche le monde sauvegardé, même serveur lancé
 ./moteurrp2d -verifier-cartes         # vérifie cartes, événements et modules
 ./moteurrp2d -modules                 # liste les modules et leurs réglages
+./moteurrp2d -transactions 30         # les 30 dernières transactions monétaires
 kill -HUP <pid>                       # recharge modules et événements à chaud
 ./moteurrp2d -config autre.json       # autre fichier de configuration
 ```
@@ -63,6 +64,8 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `modules.actifs` | `["base", "accueil", "cloches"]` | Modules chargés |
 | `modules.reglages` | vide | Réglages par module |
 | `inventaires.taille_sac` / `taille_coffre` | 24 / 12 | Nombre de cases |
+| `economie.argent_depart` | 200 | Pièces données à chaque nouveau personnage |
+| `proprietes.tags_autorises` | voir `config.exemple.json` | Objets posables par type de bien (`["*"]` : tous) |
 | `reseau.dossier_client` | vide | Servir le client depuis ce dossier au lieu de la copie intégrée |
 | `reseau.envoi_tous_les_ticks` | 1 | Fréquence d'envoi de l'état aux joueurs |
 | `reseau.vitesse_joueur` | 4 | Cases par seconde |
@@ -104,6 +107,7 @@ internal/gameplay/       actions, déclencheurs, dialogues
 internal/bus/            bus d'événements (cœur et modules)
 internal/modules/        chargeur de modules JSON + Lua
 internal/items/          objets (catalogue des modules) et inventaires
+internal/economy/        monnaie : grand livre et journal des transactions
 modules/                 modules de gameplay
 internal/netserver/      entrée publique : HTTP, WebSocket, échanges avec la boucle
 client/                  client web Phaser (intégré à l'exécutable)

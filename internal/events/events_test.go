@@ -1,6 +1,7 @@
 package events
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -67,6 +68,7 @@ type fakeEnv struct {
 	period       string
 	teleports    []Destination
 	bag          map[string]int
+	money        int
 }
 
 func (f *fakeEnv) Memory(scope string) *core.Memoire {
@@ -100,6 +102,15 @@ func (f *fakeEnv) Take(item string, qty int) bool {
 }
 func (f *fakeEnv) Count(item string) int  { return f.bag[item] }
 func (f *fakeEnv) HasTag(tag string) bool { return tag == "cle:maison" && f.bag["base.cle"] > 0 }
+func (f *fakeEnv) Money() int             { return f.money }
+func (f *fakeEnv) Pay(n int, motif string) error {
+	if f.money < n {
+		return errors.New("pas assez")
+	}
+	f.money -= n
+	return nil
+}
+func (f *fakeEnv) Receive(n int, motif string) error { f.money += n; return nil }
 
 func ptr[T any](v T) *T { return &v }
 
@@ -220,7 +231,7 @@ func TestLuaCommandsInEvents(t *testing.T) {
 	// Une commande Lua inconnue n'empêche pas le chargement : simple avertissement.
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "panneau_place.json"), []byte(`{"commandes": [{"lua": "absent.truc"}, {"si": {"lua": "absent.cond"}, "alors": [{"message": "x"}]}]}`), 0o644)
-	for _, n := range []string{"dalle_gravee", "maison_accueil", "registre"} {
+	for _, n := range []string{"dalle_gravee", "maison_accueil", "registre", "etal_marche"} {
 		os.WriteFile(filepath.Join(dir, n+".json"), []byte(`{"commandes": [{"message": "x"}]}`), 0o644)
 	}
 	lib, err := LoadDir(dir, atlas(t), nil)

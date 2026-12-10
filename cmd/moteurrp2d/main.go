@@ -30,6 +30,7 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/config"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/economy"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/gameplay"
@@ -60,6 +61,7 @@ func run(args []string, out io.Writer) error {
 	showState := fs.Bool("etat", false, "afficher le monde sauvegardé et quitter")
 	checkMaps := fs.Bool("verifier-cartes", false, "vérifier les cartes Tiled, les événements et les modules, puis quitter")
 	listModules := fs.Bool("modules", false, "lister les modules disponibles et quitter")
+	listTx := fs.Int("transactions", 0, "afficher les N dernières transactions monétaires et quitter")
 	projectPath := fs.String("projet-tiled", "", "écrire le fichier projet Tiled à ce chemin et quitter")
 	showVersion := fs.Bool("version", false, "afficher la version et quitter")
 	if err := fs.Parse(args); err != nil {
@@ -98,6 +100,9 @@ func run(args []string, out io.Writer) error {
 	}
 	if *listModules {
 		return printModules(cfg, out)
+	}
+	if *listTx > 0 {
+		return printTransactions(cfg, *listTx, out)
 	}
 	if *showState {
 		return printState(cfg, out)
@@ -208,6 +213,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	game.SetBus(eventBus)
 	game.SetModules(mods)
 	game.SetInventorySizes(cfg.Inventaires.TailleSac, cfg.Inventaires.TailleCoffre)
+	game.SetPlacementRules(cfg.Proprietes.TagsAutorises)
 
 	// SIGHUP (« systemctl reload ») : rechargement à chaud des modules et
 	// des événements, au début du tick suivant.
@@ -238,6 +244,12 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	}
 	var clockState clock.State
 	fresh := saved == nil
+	ledger := economy.NewLedger(1)
+	if !fresh {
+		ledger = economy.NewLedger(saved.NextTransaction)
+	}
+	game.SetEconomy(ledger, cfg.Economie.ArgentDepart)
+	mods.SetLedger(ledger)
 	if fresh {
 		clockState.GameTimeMs = int64(cfg.Monde.HeureDepart * float64(clock.MsPerHour))
 		if cfg.MondeDeTest {
@@ -268,6 +280,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	for _, w := range core.CheckPositions(world, atlas) {
 		log.Warn("position douteuse : " + w)
 	}
+	game.InitProperties(world)
 
 	var net *netserver.Server
 	if cfg.Reseau.Adresse != "" {
@@ -297,7 +310,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 		mods.SetNotifier(net)
 	}
 
-	loop := sim.New(clk, world, store, sim.Options{SaveEvery: cfg.SaveEvery(), Log: log})
+	loop := sim.New(clk, world, store, sim.Options{SaveEvery: cfg.SaveEvery(), Log: log, Journal: ledger})
 	loop.AddSystem(sim.SystemFunc{SystemName: "modules.rechargement", Fn: func(sctx *sim.Context) {
 		if !reload.CompareAndSwap(true, false) {
 			return
@@ -308,6 +321,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 		loop.AddSystem(net.InputSystem())
 	}
 	loop.AddSystem(bus.ClockSystem(eventBus))
+	loop.AddSystem(game.RentSystem())
 	if cfg.MondeDeTest {
 		for _, s := range testworld.Systems(atlas) {
 			loop.AddSystem(s)
@@ -488,6 +502,17 @@ func printState(cfg config.Config, out io.Writer) error {
 			fmt.Fprintln(out, "  ", l)
 		}
 	}
+	fmt.Fprintf(out, "Masse monétaire : %d pièces ; prochaine transaction n° %d\n", economy.MoneySupply(world), saved.NextTransaction)
+	ecs.Each2(world, func(_ ecs.EntityID, p *core.Propriete, t *core.Titre) {
+		owner, tenant := "la commune", "—"
+		if t.Proprietaire != 0 {
+			owner = core.NameOf(world, t.Proprietaire)
+		}
+		if t.Locataire != 0 {
+			tenant = core.NameOf(world, t.Locataire)
+		}
+		fmt.Fprintf(out, "   Bien « %s » (%s) : propriétaire %s, locataire %s\n", p.Nom, p.Type, owner, tenant)
+	})
 	if d := world.DormantNames(); len(d) > 0 {
 		fmt.Fprintf(out, "En sommeil    : %v\n", d)
 	}
@@ -539,6 +564,28 @@ func printModules(cfg config.Config, out io.Writer) error {
 	if _, err := modules.Resolve(all, cfg.Modules.Actifs); err != nil {
 		fmt.Fprintln(out, "\nERREUR :", err)
 		return errors.New("modules actifs incohérents")
+	}
+	return nil
+}
+
+// printTransactions affiche les dernières transactions du journal.
+func printTransactions(cfg config.Config, n int, out io.Writer) error {
+	store, err := sqlitestore.OpenReadOnly(cfg.Persistance.Chemin)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	list, err := store.RecentTransactions(context.Background(), n)
+	if err != nil {
+		return err
+	}
+	if len(list) == 0 {
+		fmt.Fprintln(out, "Aucune transaction.")
+		return nil
+	}
+	for _, t := range list {
+		fmt.Fprintf(out, "n° %-6d %s  %-22s → %-22s %6d pièces  %s\n", t.ID, t.Le.Local().Format(time.DateTime),
+			t.DeNom, t.VersNom, t.Montant, t.Motif)
 	}
 	return nil
 }

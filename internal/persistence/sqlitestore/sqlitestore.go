@@ -46,6 +46,21 @@ var migrations = []string{
 		iterations INTEGER NOT NULL,
 		cree_le    TEXT    NOT NULL
 	);`,
+	// 2 → 3 : journal de la monnaie (étape 5c). Jamais modifié ni vidé.
+	`CREATE TABLE transactions (
+		id        INTEGER PRIMARY KEY,
+		tick      INTEGER NOT NULL,
+		temps_jeu INTEGER NOT NULL,
+		le        TEXT    NOT NULL,
+		de        TEXT    NOT NULL,
+		vers      TEXT    NOT NULL,
+		de_nom    TEXT    NOT NULL,
+		vers_nom  TEXT    NOT NULL,
+		montant   INTEGER NOT NULL CHECK (montant > 0),
+		motif     TEXT    NOT NULL
+	);
+	CREATE INDEX transactions_de ON transactions (de);
+	CREATE INDEX transactions_vers ON transactions (vers);`,
 }
 
 // Clés de la table meta.
@@ -54,6 +69,7 @@ const (
 	keyGameTime = "temps_jeu_ms"
 	keyNextID   = "prochain_id"
 	keySavedAt  = "sauvegarde_le"
+	keyNextTx   = "prochaine_transaction"
 )
 
 // Store est une base SQLite.
@@ -63,8 +79,9 @@ type Store struct {
 }
 
 var (
-	_ persistence.Store = (*Store)(nil)
-	_ accounts.Store    = (*Store)(nil)
+	_ persistence.Store          = (*Store)(nil)
+	_ accounts.Store             = (*Store)(nil)
+	_ persistence.TransactionLog = (*Store)(nil)
 )
 
 // Open ouvre (ou crée) la base, active le mode WAL et applique les
@@ -200,6 +217,12 @@ func (s *Store) Load(ctx context.Context) (*persistence.State, error) {
 	if t, err := time.Parse(time.RFC3339Nano, meta[keySavedAt]); err == nil {
 		st.SavedAt = t
 	}
+	st.NextTransaction = 1
+	if v, ok := meta[keyNextTx]; ok {
+		if st.NextTransaction, err = strconv.ParseUint(v, 10, 64); err != nil {
+			return nil, fmt.Errorf("meta %s : %w", keyNextTx, err)
+		}
+	}
 
 	// Entités, puis composants, dans l'ordre des identifiants.
 	idx := map[ecs.EntityID]int{}
@@ -292,6 +315,23 @@ func (s *Store) Save(ctx context.Context, st *persistence.State) (err error) {
 		}
 	}
 
+	// Journal de la monnaie : ajout seulement ; une ligne déjà écrite (même
+	// numéro) est ignorée, ce qui rend la sauvegarde rejouable sans doublon.
+	if len(st.Journal) > 0 {
+		insT, err := tx.PrepareContext(ctx, `INSERT OR IGNORE INTO transactions
+			(id, tick, temps_jeu, le, de, vers, de_nom, vers_nom, montant, motif) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+		if err != nil {
+			return err
+		}
+		defer insT.Close()
+		for _, t := range st.Journal {
+			if _, err = insT.ExecContext(ctx, int64(t.ID), int64(t.Tick), t.TempsJeu, t.Le.UTC().Format(time.RFC3339Nano),
+				t.De, t.Vers, t.DeNom, t.VersNom, t.Montant, t.Motif); err != nil {
+				return fmt.Errorf("transaction %d : %w", t.ID, err)
+			}
+		}
+	}
+
 	savedAt := st.SavedAt
 	if savedAt.IsZero() {
 		savedAt = time.Now()
@@ -301,6 +341,7 @@ func (s *Store) Save(ctx context.Context, st *persistence.State) (err error) {
 		keyGameTime: strconv.FormatInt(st.Clock.GameTimeMs, 10),
 		keyNextID:   strconv.FormatUint(uint64(st.World.NextID), 10),
 		keySavedAt:  savedAt.UTC().Format(time.RFC3339Nano),
+		keyNextTx:   strconv.FormatUint(max(st.NextTransaction, 1), 10),
 	}
 	for k, v := range meta {
 		if _, err = tx.ExecContext(ctx,
@@ -352,4 +393,28 @@ func (s *Store) CreateAccount(ctx context.Context, key string, c accounts.Creden
 		return accounts.ErrNameTaken
 	}
 	return nil
+}
+
+// RecentTransactions renvoie les dernières transactions, de la plus récente
+// à la plus ancienne.
+func (s *Store) RecentTransactions(ctx context.Context, limit int) ([]persistence.Transaction, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, tick, temps_jeu, le, de, vers, de_nom, vers_nom, montant, motif
+		FROM transactions ORDER BY id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []persistence.Transaction
+	for rows.Next() {
+		var t persistence.Transaction
+		var id, tick int64
+		var le string
+		if err := rows.Scan(&id, &tick, &t.TempsJeu, &le, &t.De, &t.Vers, &t.DeNom, &t.VersNom, &t.Montant, &t.Motif); err != nil {
+			return nil, err
+		}
+		t.ID, t.Tick = uint64(id), uint64(tick)
+		t.Le, _ = time.Parse(time.RFC3339Nano, le)
+		out = append(out, t)
+	}
+	return out, rows.Err()
 }

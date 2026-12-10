@@ -53,6 +53,15 @@ type Options struct {
 	// manqués (le temps de jeu ralentit au lieu d'accélérer brutalement).
 	MaxLag time.Duration
 	Log    *slog.Logger
+	// Journal : transactions à sauvegarder avec le monde (facultatif).
+	Journal Journal
+}
+
+// Journal fournit les transactions en attente de sauvegarde (voir
+// economy.Ledger).
+type Journal interface {
+	Pending() ([]persistence.Transaction, uint64)
+	Ack(upTo uint64)
 }
 
 // Loop fait vivre le monde.
@@ -121,7 +130,18 @@ func (l *Loop) State() (*persistence.State, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &persistence.State{Clock: l.clock.State(), World: snap, SavedAt: time.Now()}, nil
+	st := &persistence.State{Clock: l.clock.State(), World: snap, SavedAt: time.Now()}
+	if l.opts.Journal != nil {
+		st.Journal, st.NextTransaction = l.opts.Journal.Pending()
+	}
+	return st, nil
+}
+
+// saved : la sauvegarde de st a réussi, ses transactions sont écrites.
+func (l *Loop) saved(st *persistence.State) {
+	if l.opts.Journal != nil && len(st.Journal) > 0 {
+		l.opts.Journal.Ack(st.Journal[len(st.Journal)-1].ID)
+	}
 }
 
 // SaveNow sauvegarde immédiatement (appel bloquant, hors boucle).
@@ -137,6 +157,7 @@ func (l *Loop) SaveNow(ctx context.Context) error {
 	if err := l.store.Save(ctx, st); err != nil {
 		return err
 	}
+	l.saved(st)
 	l.lastSave = time.Now()
 	l.log.Info("monde sauvegardé", "tick", st.Clock.Tick, "heure", l.clock.String(),
 		"entités", len(st.World.Entities), "durée", time.Since(start).Round(time.Microsecond))
@@ -165,6 +186,7 @@ func (l *Loop) Run(ctx context.Context) error {
 					l.log.Error("échec de la sauvegarde", "tick", st.Clock.Tick, "erreur", err)
 					continue
 				}
+				l.saved(st)
 				l.log.Info("monde sauvegardé", "tick", st.Clock.Tick,
 					"entités", len(st.World.Entities), "durée", time.Since(start).Round(time.Microsecond))
 			}

@@ -48,9 +48,29 @@ automatiquement ; celles qu'on ne modifie pas gardent leur valeur par défaut.
 | `apparition_pnj` | libre | `pnj`*, `nombre`, `rayon` | Fait apparaître des PNJ |
 | `evenement` | libre (sert de libellé : « Examiner « panneau » ») | `declencheur` (action, contact, automatique), `script`*, `une_fois` | Lance l'événement `script` (voir [EVENEMENTS.md](EVENEMENTS.md)) |
 
+| `propriete` | **obligatoire, unique** (nom du bien) | `type`, `prix`, `loyer`, `carte_interieure` | Bien immobilier (rectangle, ellipse ou polygone). `type` : `maison`, `terrain_agricole` ou `terrain_constructible`. `prix` : prix d'achat à la commune (0 : pas à vendre) ; `loyer` : par jour de jeu (0 : pas à louer). Maison : `carte_interieure` obligatoire, toute cette carte fait partie du bien. |
+
 \* obligatoire.
 
 Une classe inconnue est ignorée avec un avertissement : on peut donc annoter librement.
+
+## Propriétés
+
+Dans le jeu, le contour et le nom des biens s'affichent sur la carte (doré : maison,
+vert : terrain agricole, bleu : terrain constructible). Près d'un bien ou dedans, le
+joueur peut le **consulter**, l'**acheter** ou le **louer** à la commune ; le
+propriétaire ou le locataire peut y **poser** et **ramasser** des objets. Ce qu'on peut
+poser dépend du type (réglage `proprietes.tags_autorises`) :
+
+| Type | Objets posables (tags, par défaut) |
+|---|---|
+| maison (sa carte intérieure) | `meuble`, `decoration` |
+| terrain agricole | `agricole`, `cloture`, `decoration` |
+| terrain constructible | `construction`, `cloture`, `decoration`, `meuble` |
+
+`["*"]` autorise tous les objets posables. Les loyers sont prélevés chaque jour de jeu à
+minuit ; un locataire qui ne peut plus payer perd la location, et ses objets posés
+reviennent dans son sac.
 
 ## Vérifier ses cartes
 
