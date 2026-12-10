@@ -61,6 +61,7 @@ type Manager struct {
 	recipes    []*items.Recipe
 	effects    []*items.EffectDef
 	monsters   []*items.MonsterDef
+	spells     []*items.SpellDef
 	crops      []*items.CropDef
 	animals    []*items.AnimalDef
 	warnings   []string // avertissements du dernier chargement
@@ -87,6 +88,19 @@ func (m *Manager) Effect(id string) *items.EffectDef {
 	for _, e := range m.effects {
 		if e.ID == id {
 			return e
+		}
+	}
+	return nil
+}
+
+// Spells renvoie les sorts des modules actifs.
+func (m *Manager) Spells() []*items.SpellDef { return m.spells }
+
+// Spell renvoie un sort par identifiant (nil s'il est inconnu).
+func (m *Manager) Spell(id string) *items.SpellDef {
+	for _, s := range m.spells {
+		if s.ID == id {
+			return s
 		}
 	}
 	return nil
@@ -173,6 +187,11 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
 		}
 		next.effects = append(next.effects, fx...)
+		sp, err := items.LoadSpells(man.ID, man.Dir)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
+		}
+		next.spells = append(next.spells, sp...)
 		mo, w, err := items.LoadMonsters(man.ID, man.Dir, next.catalog)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
@@ -186,6 +205,17 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 		next.crops = append(next.crops, c...)
 		next.animals = append(next.animals, a...)
 		next.warnings = append(next.warnings, w...)
+	}
+	// Objets qui apprennent un sort inconnu, sorts dont l'effet est inconnu.
+	for _, d := range next.catalog.All() {
+		if d.Apprend != "" && !slices.ContainsFunc(next.spells, func(s *items.SpellDef) bool { return s.ID == d.Apprend }) {
+			next.warnings = append(next.warnings, fmt.Sprintf("objet %s : sort %q inconnu (module absent ou désactivé)", d.ID, d.Apprend))
+		}
+	}
+	for _, s := range next.spells {
+		if s.Effet != "" && !slices.ContainsFunc(next.effects, func(e *items.EffectDef) bool { return e.ID == s.Effet }) {
+			next.warnings = append(next.warnings, fmt.Sprintf("sort %s : effet %q inconnu (module absent ou désactivé), il sera ignoré", s.ID, s.Effet))
+		}
 	}
 	// Objets dont l'effet vient d'un module absent : l'effet est ignoré.
 	for _, d := range next.catalog.All() {
@@ -211,7 +241,7 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 	m.closeStates()
 	m.modules, m.commands, m.conditions, m.catalog = next.modules, next.commands, next.conditions, next.catalog
 	m.recipes, m.warnings = next.recipes, next.warnings
-	m.crops, m.animals, m.effects, m.monsters = next.crops, next.animals, next.effects, next.monsters
+	m.crops, m.animals, m.effects, m.monsters, m.spells = next.crops, next.animals, next.effects, next.monsters, next.spells
 	for _, mod := range m.modules {
 		mod.mgr = m
 	}

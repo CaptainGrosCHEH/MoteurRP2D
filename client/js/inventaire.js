@@ -62,9 +62,28 @@ export class Inventaire {
     this.deplacement = false; // en attente de la case de destination
   }
 
-  definirCatalogue(liste, effets = []) {
+  definirCatalogue(liste, effets = [], sorts = []) {
     this.catalogue = new Map(liste.map((d) => [d.id, d]));
     this.effets = new Map(effets.map((e) => [e.id, e]));
+    this.sorts = new Map(sorts.map((s) => [s.id, s]));
+  }
+
+  sort(id) {
+    return this.sorts?.get(id) ?? { id, nom: id, icone: "✨", mana: 0, recharge_s: 1 };
+  }
+
+  // Ce que fait un sort, en une ligne.
+  texteSort(s) {
+    const parts = [`${s.mana} mana`];
+    if (s.degats) parts.push(`${s.degats} dégâts (+ magie), portée ${s.portee}`);
+    if (s.soin) parts.push(`soigne ${s.soin}`);
+    if (s.effet) {
+      const e = this.effet(s.effet);
+      parts.push(`${e.icone ?? ""} ${e.nom} (${duree(e.duree_minutes)})`);
+    }
+    if (s.guerit?.length) parts.push(`guérit : ${s.guerit.join(", ")}`);
+    parts.push(`recharge ${s.recharge_s} s`);
+    return parts.join(" · ");
   }
 
   effet(id) {
@@ -75,6 +94,11 @@ export class Inventaire {
   proprietesObjet(d) {
     const lignes = [];
     if (d.bonus && Object.keys(d.bonus).length) lignes.push(`Porté : ${texteBonus(d.bonus)}`);
+    if (d.apprend) {
+      const s = this.sort(d.apprend);
+      lignes.push(`Apprend le sort ${s.icone} ${s.nom} — ${this.texteSort(s)}`);
+    }
+    if (d.mana > 0) lignes.push(`Rend ${d.mana} mana`);
     if (d.soin > 0) lignes.push(`Soigne ${d.soin} points de vie`);
     if (d.soin < 0) lignes.push(`Fait perdre ${-d.soin} points de vie`);
     if (d.effet) {
@@ -203,7 +227,7 @@ export class Inventaire {
       boutons.append(b);
     };
     if (d.utilisable) {
-      const lire = d.tags?.includes("document");
+      const lire = d.tags?.includes("document") || d.tags?.includes("parchemin");
       bouton(lire ? "Lire" : "Utiliser", () => this.envoyer({ type: "objet", operation: "utiliser", case: i }));
     }
     if (d.emplacement) bouton("Équiper", () => this.envoyer({ type: "objet", operation: "equiper", case: i }));

@@ -1,0 +1,9 @@
+{
+  "id": "magie",
+  "nom": "Magie",
+  "version": "1.0.0",
+  "description": "Sorts (boule de feu, éclair, soin, protection, purification), parchemins pour les apprendre, potion de mana, bâton de mage et échoppe du mage.",
+  "requires": [],
+  "optional": ["alchimie"],
+  "reglages": {}
+}

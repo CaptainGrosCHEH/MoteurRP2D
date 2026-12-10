@@ -152,7 +152,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 4 | Actions + événements | terminé (PR #5) |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (PR #13) |
-| 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (branche `etape-7a-combat`) ; à venir : 7b magie, 7c économie entre joueurs, 7d immobilier entre joueurs, 7e société |
+| 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (branche `etape-7b-magie`) ; à venir : 7c économie entre joueurs, 7d immobilier entre joueurs, 7e société |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
 | 9 | Mode créateur en jeu | à faire |
 | 10 | Bots Ollama (optionnel) | à faire |
@@ -489,6 +489,24 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   personnages blessés. Smartphone : boutons d'action sur deux colonnes, personnage
   montré un peu plus haut que le centre.
 
+### Étape 7b — ce qui existe (magie)
+
+- **Mana** (`core.mana`) : caractéristiques `mana_max`, `mana_regen` (par heure de jeu),
+  `magie` (dégâts en plus) ; potion de mana (`mana` dans objets.json).
+- **Sorts** déclarés par les modules (`sorts.json`) : coût, recharge en secondes
+  réelles, cible `soi` (soin, effet, guérison) ou `monstre` (le plus proche à portée,
+  dégâts + magie − défense ; le monstre riposte). **Grimoire** (`core.grimoire`) : sorts
+  appris en utilisant un objet `apprend` (parchemin).
+- Protocole : `lancer` (C→S), `sort_lance` (recharge), `combat` avec `icone` et `soin`,
+  `mana`/`mana_max`/`sorts` dans `personnage`, catalogue des sorts dans `objets`.
+  Bus : `sort_appris`, `sort_lance`.
+- Module **magie** : boule de feu, éclair, soin, protection (effet +3 défense),
+  purification ; parchemins, potion de mana (alambic), bâton de mage ; échoppe du mage
+  au village (événement).
+- Client : jauge de mana, barre de sorts (touches 1 à 5, réglables ; recharge
+  animée ; coût), projectile du sort et halo, soins en vert, sorts connus dans le
+  panneau Personnage.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -510,7 +528,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Permis et pièces d'identité dans le registre ; menus du notaire de plus de 8 biens
   (pagination).
 - Combat entre joueurs (zones, consentement, prison), objets au sol, expérience et
-  niveaux, monstres sur d'autres cartes (donjons).
+  niveaux, monstres sur d'autres cartes (donjons), ciblage manuel, sorts de zone,
+  écoles de magie et apprentissage auprès d'un maître.
 - Saisons pour les cultures, maladies, mort des bêtes non nourries, reproduction ;
   animaux qui suivent le joueur ; vol de récoltes (module crime).
 - Objets posés **bloquants** (une cabane qui empêche de passer) : nécessite des
@@ -633,5 +652,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   pour l'instant) ; tomber ne fait perdre qu'un peu d'argent (réglable), jamais les
   objets ; le butin va dans le sac (pas d'objets au sol). Les monstres réapparus après
   un redémarrage du serveur reviennent aussitôt.
+- 2026-12-10 — Magie 7b : la recharge des sorts est en secondes réelles (combat), les
+  autres durées en temps de jeu ; un sort offensif vise le monstre le plus proche
+  (pas de ciblage manuel pour l'instant) ; recharges non sauvegardées.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

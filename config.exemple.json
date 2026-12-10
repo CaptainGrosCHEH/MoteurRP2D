@@ -26,7 +26,7 @@
   },
   "modules": {
     "dossier": "modules",
-    "actifs": ["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire"],
+    "actifs": ["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie"],
     "reglages": {
       "cloches": {"heure_debut": 7, "heure_fin": 21}
     }
@@ -39,7 +39,7 @@
     "argent_depart": 200
   },
   "personnages": {
-    "caracteristiques": {"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0}
+    "caracteristiques": {"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0, "mana_max": 50, "mana_regen": 60, "magie": 0}
   },
   "combat": {
     "recharge_attaque_s": 1,

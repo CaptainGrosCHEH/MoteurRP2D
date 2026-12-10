@@ -321,18 +321,42 @@ export class SceneMonde extends Phaser.Scene {
     ent.jauge.fillStyle(vie < 30 ? 0xff3b30 : 0xd9534f, 1).fillRect(-l / 2, y, (l * vie) / 100, 3);
   }
 
-  // Un coup porté (message « combat ») : dégâts qui s'envolent.
+  // Un coup porté ou un sort (message « combat ») : projectile éventuel,
+  // puis dégâts (ou soin) qui s'envolent.
   afficherCoup(msg) {
     const ent = this.entites.get(msg.cible);
     if (!ent) return;
-    const moi = msg.cible === this.moi;
-    const t = this.add.text(ent.conteneur.x, ent.conteneur.y - 30, `−${msg.degats}`, {
-      fontFamily: "system-ui, sans-serif", fontSize: "16px", fontStyle: "bold",
-      color: moi ? "#ff5a4f" : "#ffe28a", stroke: "#000000", strokeThickness: 4,
-    }).setOrigin(0.5).setResolution(2).setDepth(1e5);
-    this.miniCarte?.ignore(t);
-    this.tweens.add({ targets: t, y: t.y - 28, alpha: 0, duration: 900, onComplete: () => t.destroy() });
-    this.tweens.add({ targets: ent.image, alpha: 0.3, duration: 80, yoyo: true });
+    const source = this.entites.get(msg.source);
+    const montrer = () => {
+      const moi = msg.cible === this.moi;
+      const texte = msg.soin ? `+${msg.soin}` : msg.degats ? `−${msg.degats}` : msg.icone ?? "";
+      const couleur = msg.soin ? "#7dff8a" : moi ? "#ff5a4f" : "#ffe28a";
+      const t = this.add.text(ent.conteneur.x, ent.conteneur.y - 30, texte, {
+        fontFamily: "system-ui, sans-serif", fontSize: "16px", fontStyle: "bold",
+        color: couleur, stroke: "#000000", strokeThickness: 4,
+      }).setOrigin(0.5).setResolution(2).setDepth(1e5);
+      this.miniCarte?.ignore(t);
+      this.tweens.add({ targets: t, y: t.y - 28, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+      if (msg.degats) this.tweens.add({ targets: ent.image, alpha: 0.3, duration: 80, yoyo: true });
+    };
+    // Sort lancé sur un autre : l'icône vole du lanceur à la cible.
+    if (msg.icone && source && source !== ent) {
+      const p = this.add.text(source.conteneur.x, source.conteneur.y - 10, msg.icone, { fontSize: "22px" })
+        .setOrigin(0.5).setResolution(2).setDepth(1e5);
+      this.miniCarte?.ignore(p);
+      this.tweens.add({
+        targets: p, x: ent.conteneur.x, y: ent.conteneur.y - 10, duration: 250,
+        onComplete: () => { p.destroy(); montrer(); },
+      });
+      return;
+    }
+    if (msg.icone && source === ent) {
+      const halo = this.add.text(ent.conteneur.x, ent.conteneur.y - 10, msg.icone, { fontSize: "28px" })
+        .setOrigin(0.5).setResolution(2).setDepth(1e5);
+      this.miniCarte?.ignore(halo);
+      this.tweens.add({ targets: halo, scale: 1.8, alpha: 0, duration: 600, onComplete: () => halo.destroy() });
+    }
+    montrer();
   }
 
   creerEntite(e, x, y) {

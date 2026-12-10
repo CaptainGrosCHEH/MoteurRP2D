@@ -1,0 +1,11 @@
+{
+  "objets": [
+    {"id": "parchemin_boule_feu", "nom": "Parchemin : Boule de feu", "icone": "📜", "description": "Lisez-le pour apprendre le sort.", "tags": ["parchemin"], "pile_max": 5, "consommable": true, "apprend": "magie.boule_feu"},
+    {"id": "parchemin_eclair", "nom": "Parchemin : Éclair", "icone": "📜", "description": "Lisez-le pour apprendre le sort.", "tags": ["parchemin"], "pile_max": 5, "consommable": true, "apprend": "magie.eclair"},
+    {"id": "parchemin_soin", "nom": "Parchemin : Soin", "icone": "📜", "description": "Lisez-le pour apprendre le sort.", "tags": ["parchemin"], "pile_max": 5, "consommable": true, "apprend": "magie.soin"},
+    {"id": "parchemin_protection", "nom": "Parchemin : Protection", "icone": "📜", "description": "Lisez-le pour apprendre le sort.", "tags": ["parchemin"], "pile_max": 5, "consommable": true, "apprend": "magie.protection"},
+    {"id": "parchemin_purification", "nom": "Parchemin : Purification", "icone": "📜", "description": "Lisez-le pour apprendre le sort.", "tags": ["parchemin"], "pile_max": 5, "consommable": true, "apprend": "magie.purification"},
+    {"id": "potion_mana", "nom": "Potion de mana", "icone": "🔵", "description": "Rend de l'énergie magique.", "tags": ["potion"], "pile_max": 10, "consommable": true, "mana": 40, "recharge_minutes": 20},
+    {"id": "baton", "nom": "Bâton de mage", "icone": "🪄", "description": "Canalise la magie.", "tags": ["arme", "magique"], "emplacement": "main_droite", "bonus": {"magie": 4, "mana_max": 25}}
+  ]
+}

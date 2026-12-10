@@ -116,6 +116,36 @@ button {
 #hud-vie-barre { display: block; height: 100%; width: 100%; background: #d9534f; transition: width 0.4s; }
 #hud-vie-barre.faible { background: #ff2d2d; }
 #hud-vie-texte { font-size: 12px; color: var(--discret); }
+#hud-mana { display: flex; align-items: center; gap: 6px; }
+#hud-mana .coeur { font-size: 11px; }
+#hud-mana .jauge { width: 90px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+#hud-mana-barre { display: block; height: 100%; width: 100%; background: #3d7be0; transition: width 0.4s; }
+#hud-mana-texte { font-size: 12px; color: var(--discret); }
+#hud-mana[hidden] { display: none; }
+#sorts {
+  position: absolute;
+  right: calc(70px + env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 6px;
+}
+#sorts button {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  background: rgba(20, 26, 38, 0.85);
+  font-size: 24px;
+  overflow: hidden;
+}
+#sorts button.trop-cher { opacity: 0.45; }
+#sorts button .cout { position: absolute; left: 3px; bottom: 1px; font-size: 10px; color: #8fb6ff; }
+#sorts button kbd { position: absolute; right: 3px; top: 1px; font-size: 10px; }
+#sorts button .recharge {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.65); pointer-events: none;
+}
 #hud-effets { display: flex; gap: 4px; font-size: 16px; pointer-events: auto; }
 #hud-effets:empty { display: none; }
 .effets-objet { margin: 4px 0; padding-left: 18px; font-size: 13px; color: #9be36b; }
@@ -294,7 +324,9 @@ kbd:empty { display: none; }
   #menu button { padding: 8px; font-size: 18px; }
   /* Le bandeau passe sous la barre de menu, les messages en dessous. */
   #hud { font-size: 12px; padding: 6px 10px; top: calc(62px + env(safe-area-inset-top)); }
-  #hud-vie .jauge { width: 60px; }
+  #hud-vie .jauge, #hud-mana .jauge { width: 60px; }
+  #sorts { right: 76px; bottom: calc(20px + env(safe-area-inset-bottom)); flex-direction: column-reverse; }
+  #sorts button { width: 46px; height: 46px; font-size: 20px; }
   #messages { top: calc(180px + env(safe-area-inset-top)); }
   .panneau {
     top: auto;
@@ -379,7 +411,7 @@ details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; 
   #actions button { font-size: 13px; padding: 8px 10px; flex: 1 1 calc(50% - 6px); justify-content: center; }
 }
 @media (pointer: coarse) {
-  #actions kbd { display: none; }
+  #actions kbd, #sorts kbd { display: none; }
 }
 
 #mode-pose {

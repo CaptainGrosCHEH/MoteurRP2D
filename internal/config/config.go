@@ -172,12 +172,13 @@ func Default() Config {
 		Cartes:      Cartes{Dossier: "monde/cartes", Evenements: "monde/evenements", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
 		Reseau:      Reseau{Adresse: ":8080", EnvoiTousLesTicks: 1, VitesseJoueur: 4},
 		Comptes:     Comptes{InscriptionLibre: true, PersonnagesMax: 3},
-		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire"}},
+		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie"}},
 		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12},
 		Economie:    Economie{ArgentDepart: 200},
 		Combat:      Combat{RechargeAttaqueS: 1, DegatsBase: 3, PerteArgentPct: 10},
 		Personnages: Personnages{Caracteristiques: map[string]float64{
 			"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0,
+			"mana_max": 50, "mana_regen": 60, "magie": 0,
 		}},
 		Proprietes: Proprietes{TagsAutorises: map[string][]string{
 			"maison":                {"meuble", "decoration"},

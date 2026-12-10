@@ -20,6 +20,7 @@ const (
 	TypeMarcher           = "marcher"
 	TypePing              = "ping"
 	TypeFabriquer         = "fabriquer"
+	TypeLancer            = "lancer"
 )
 
 // Types de messages du serveur vers le client.
@@ -42,6 +43,7 @@ const (
 	TypePersonnage     = "personnage"
 	TypeRessources     = "ressources"
 	TypeCombat         = "combat"
+	TypeSortLance      = "sort_lance"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -80,6 +82,8 @@ type ClientMessage struct {
 	Quantite    int    `json:"quantite,omitempty"`
 	// fabriquer : identifiant de la recette (« module.recette »)
 	Recette string `json:"recette,omitempty"`
+	// lancer : identifiant du sort (« module.sort »)
+	Sort string `json:"sort,omitempty"`
 }
 
 // Personnage : un personnage du compte (écran de choix).
@@ -222,6 +226,24 @@ type DefObjet struct {
 	Effet    string             `json:"effet,omitempty"`
 	Guerit   []string           `json:"guerit,omitempty"`
 	Recharge int                `json:"recharge_minutes,omitempty"`
+	Mana     int                `json:"mana,omitempty"`
+	Apprend  string             `json:"apprend,omitempty"`
+}
+
+// DefSort : un sort (catalogue envoyé avec les objets).
+type DefSort struct {
+	ID          string   `json:"id"`
+	Nom         string   `json:"nom"`
+	Icone       string   `json:"icone"`
+	Description string   `json:"description,omitempty"`
+	Mana        int      `json:"mana"`
+	Recharge    float64  `json:"recharge_s"`
+	Cible       string   `json:"cible"`
+	Portee      float64  `json:"portee"`
+	Degats      int      `json:"degats,omitempty"`
+	Soin        int      `json:"soin,omitempty"`
+	Effet       string   `json:"effet,omitempty"`
+	Guerit      []string `json:"guerit,omitempty"`
 }
 
 // DefEffet : un effet temporaire (catalogue envoyé avec les objets).
@@ -240,6 +262,7 @@ type Objets struct {
 	Type   string     `json:"type"`
 	Liste  []DefObjet `json:"liste"`
 	Effets []DefEffet `json:"effets"`
+	Sorts  []DefSort  `json:"sorts"`
 }
 
 // Pile : contenu d'une case (vide : objet absent).
@@ -323,6 +346,9 @@ type EtatPersonnage struct {
 	VieMax           int                `json:"vie_max"`
 	Caracteristiques map[string]float64 `json:"caracteristiques"`
 	Effets           []EffetActif       `json:"effets"`
+	Mana             int                `json:"mana"`
+	ManaMax          int                `json:"mana_max"`
+	Sorts            []string           `json:"sorts"` // sorts connus
 }
 
 // EffetActif : un effet en cours et le temps qu'il lui reste.
@@ -346,5 +372,14 @@ type Combat struct {
 	Source uint64 `json:"source"`
 	Cible  uint64 `json:"cible"`
 	Degats int    `json:"degats"`
-	Mort   bool   `json:"mort,omitempty"` // la cible est tombée
+	Mort   bool   `json:"mort,omitempty"`  // la cible est tombée
+	Soin   int    `json:"soin,omitempty"`  // vie rendue (sort de soin)
+	Icone  string `json:"icone,omitempty"` // sort lancé (projectile)
+}
+
+// SortLance : le sort a été lancé ; le client affiche la recharge.
+type SortLance struct {
+	Type     string  `json:"type"`
+	Sort     string  `json:"sort"`
+	Recharge float64 `json:"recharge_s"`
 }

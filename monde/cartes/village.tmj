@@ -3292,6 +3292,30 @@
        "value": 120
       }
      ]
+    },
+    {
+     "id": 30,
+     "height": 32,
+     "name": "échoppe du mage",
+     "rotation": 0,
+     "type": "evenement",
+     "visible": true,
+     "width": 32,
+     "x": 768,
+     "y": 384,
+     "properties": [
+      {
+       "name": "declencheur",
+       "type": "string",
+       "propertytype": "declencheur",
+       "value": "action"
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "echoppe_mage"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -3302,7 +3326,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 30,
+ "nextobjectid": 31,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

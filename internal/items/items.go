@@ -42,7 +42,10 @@ type Def struct {
 	Effet    string   `json:"effet,omitempty"`
 	Guerit   []string `json:"guerit,omitempty"`
 	Recharge int      `json:"recharge_minutes,omitempty"`
-	Module   string   `json:"module,omitempty"`
+	// Mana : mana rendu ; Apprend : sort appris (« module.sort »).
+	Mana    int    `json:"mana,omitempty"`
+	Apprend string `json:"apprend,omitempty"`
+	Module  string `json:"module,omitempty"`
 }
 
 // HasTag indique si l'objet porte le tag.
@@ -187,7 +190,10 @@ func (c *Catalog) LoadModule(module, dir string) error {
 		if d.Recharge < 0 {
 			errs = append(errs, fmt.Errorf("%s : recharge_minutes négative", where))
 		}
-		if d.Consommable || d.Soin != 0 || d.Effet != "" || len(d.Guerit) > 0 {
+		if d.Mana < 0 {
+			errs = append(errs, fmt.Errorf("%s : mana négatif", where))
+		}
+		if d.Consommable || d.Soin != 0 || d.Effet != "" || len(d.Guerit) > 0 || d.Mana != 0 || d.Apprend != "" {
 			d.Utilisable = true
 		}
 		d.Module = module

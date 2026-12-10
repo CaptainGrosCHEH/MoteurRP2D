@@ -231,7 +231,7 @@ func TestLuaCommandsInEvents(t *testing.T) {
 	// Une commande Lua inconnue n'empêche pas le chargement : simple avertissement.
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "panneau_place.json"), []byte(`{"commandes": [{"lua": "absent.truc"}, {"si": {"lua": "absent.cond"}, "alors": [{"message": "x"}]}]}`), 0o644)
-	for _, n := range []string{"dalle_gravee", "maison_accueil", "registre", "etal_marche", "etal_fermiere"} {
+	for _, n := range []string{"dalle_gravee", "maison_accueil", "registre", "etal_marche", "etal_fermiere", "echoppe_mage"} {
 		os.WriteFile(filepath.Join(dir, n+".json"), []byte(`{"commandes": [{"message": "x"}]}`), 0o644)
 	}
 	lib, err := LoadDir(dir, atlas(t), nil)
