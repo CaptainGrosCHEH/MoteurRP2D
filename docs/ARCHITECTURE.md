@@ -150,7 +150,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 2 | Cartes Tiled, types perso, collisions, chemins | terminé (PR #2) |
 | 3 | Protocole + client Phaser | terminé (PR #3 et #4) |
 | 4 | Actions + événements | terminé (PR #5) |
-| 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (branche `etape-5c-monnaie-proprietes`) |
+| 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (branche `etape-5d-notaire-actes`) |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | à faire |
 | 7 | Combat, magie, économie, immobilier, société | à faire |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
@@ -353,6 +353,31 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   parcelle du nord (250 / 10) ; étal du marché (chaise, lit, fleurs, lanterne,
   graines, clôtures, cabane) ; 50 pièces sous la dalle gravée.
 
+### Étape 5d — ce qui existe (notaire et actes, demandé après la 5c)
+
+- **Registre des actes** (documents officiels du §4) : `core.document` (acte de
+  propriété, bail) avec numéro (identifiant d'entité, jamais réutilisé), bien,
+  propriétaire, locataire, prix ou loyer, notaire émetteur, jour, statut (en vigueur,
+  remplacé, résilié) et motif de fin. **Le registre fait foi** ; la copie papier est un
+  objet du cœur (`core.acte_propriete`, `core.bail`) qui porte le numéro (`ref` de la
+  case) : la lire affiche l'acte tel qu'il est au registre, un numéro inconnu est un
+  faux. Copies non empilables, déplacées telles quelles (coffres compris).
+- **PNJ notaire** créé depuis un objet Tiled `apparition_pnj` (`pnj` = `notaire`), avec
+  un menu construit selon la situation du joueur : acheter à la commune, louer (à la
+  commune ou à un joueur), mettre un bien en location (loyer saisi par le joueur),
+  retirer une offre, mes actes (lire, copie à 5 pièces, résilier un bail).
+- **Location entre joueurs** : offre du propriétaire (`core.titre.offre_location`), bail
+  établi en deux exemplaires, premier jour payé à la signature puis chaque nuit **au
+  propriétaire** ; résiliation par l'une ou l'autre partie, ou fin pour impayé, inscrite
+  au registre.
+- Les achats et locations établissent toujours un acte ; les biens possédés ou loués
+  avant la 5d reçoivent un acte de régularisation au démarrage.
+- Événements : commande `saisie` (le joueur tape un nombre). Bus : `acte_etabli`.
+- Réglage `proprietes.via_notaire` (vrai par défaut) : sur le bien, seul « Consulter »
+  reste ; sinon, boutons directs comme en 5c.
+- Protocole **v6** (`saisie` dans `dialogue`, `ref` dans les cases). Client : champ de
+  saisie dans les dialogues, bouton « Lire » des documents, apparence du notaire.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -370,9 +395,10 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - API HTTP + WebSocket public en lecture seule pour le site.
 - HTTPS : à faire par le reverse proxy (Caddy ou nginx) devant le serveur.
 - Conditions « permis requis » sur les actions : avec les documents officiels.
-- Vente et location **entre joueurs** (actes, baux, mise en vente par le propriétaire,
-  prix libres) : module Immobilier, étape 7. Transferts d'argent entre joueurs (don,
-  paiement) : étape 7 (économie).
+- **Vente** d'un bien entre joueurs, baux à durée fixe, préavis, caution : module
+  Immobilier, étape 7. Transferts d'argent entre joueurs (don, paiement) : étape 7.
+- Permis et pièces d'identité dans le registre ; menus du notaire de plus de 8 biens
+  (pagination).
 - Objets posés **bloquants** (une cabane qui empêche de passer) : nécessite des
   collisions dynamiques dans la recherche de chemin.
 - Objets posés au sol (aujourd'hui « jeter » détruit l'objet) ; poids et encombrement ;
@@ -461,5 +487,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   terrain agricole, terrain constructible ; propriétaire et locataire y posent et
   ramassent librement les objets autorisés pour le type (réglable).
 - 2026-12-10 — Achat et location à la commune dès maintenant ; entre joueurs à l'étape 7.
+- 2026-12-10 — Étape 5d : achat et location chez un PNJ notaire qui établit des actes
+  officiels ; location de son bien à un autre joueur ; le registre fait foi, la copie
+  papier n'est qu'une référence (pas de falsification possible).
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

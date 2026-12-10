@@ -242,3 +242,22 @@ func TestLuaCommandsInEvents(t *testing.T) {
 		t.Fatalf("avertissements : %v", lib.Warnings)
 	}
 }
+
+func TestInput(t *testing.T) {
+	ev := &Event{Name: "s", Commandes: []Command{
+		{Saisie: &Input{Texte: "Combien ?", Variable: "n", Min: 1, Max: 10}},
+		{Si: &Condition{Variable: "n", Min: ptr(5)}, Alors: []Command{{Message: "beaucoup"}}, Sinon: []Command{{Message: "peu"}}},
+	}}
+	env := &fakeEnv{}
+	r, out, _ := Start(ev, env)
+	if out.Input == nil || out.Input.Max != 10 || out.Text != "Combien ?" {
+		t.Fatalf("%+v", out)
+	}
+	if _, err := r.Continue(env, 11); err != ErrBadChoice {
+		t.Fatal("valeur hors limites acceptée")
+	}
+	out, _ = r.Continue(env, 7)
+	if out.Text != "beaucoup" || env.perso.Var("n") != 7 {
+		t.Fatalf("%+v", out)
+	}
+}

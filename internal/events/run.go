@@ -40,6 +40,7 @@ type Output struct {
 	Speaker string
 	Text    string
 	Choices []string // vide pour un simple message
+	Input   *Input   // saisie d'un nombre (Min, Max)
 }
 
 type frame struct {
@@ -77,6 +78,14 @@ func (r *Run) Continue(env Env, choice int) (*Output, error) {
 		return nil, nil
 	}
 	c := r.pending
+	if c.Saisie != nil {
+		if choice < c.Saisie.Min || choice > c.Saisie.Max {
+			return r.output(env), ErrBadChoice
+		}
+		r.pending = nil
+		env.Memory(ScopeCharacter).SetVar(c.Saisie.Variable, choice)
+		return r.advance(env)
+	}
 	if c.Choix != "" {
 		if choice < 0 || choice >= len(c.Options) {
 			return r.output(env), ErrBadChoice
@@ -98,6 +107,9 @@ func (r *Run) output(env Env) *Output {
 	c := r.pending
 	if c == nil {
 		return nil
+	}
+	if c.Saisie != nil {
+		return &Output{Speaker: env.Text(c.Nom), Text: env.Text(c.Saisie.Texte), Input: c.Saisie}
 	}
 	if c.Choix != "" {
 		o := &Output{Speaker: env.Text(c.Nom), Text: env.Text(c.Choix)}
@@ -123,7 +135,7 @@ func (r *Run) advance(env Env) (*Output, error) {
 		c := &f.cmds[f.pc]
 		f.pc++
 		switch c.Kind() {
-		case "message", "choix":
+		case "message", "choix", "saisie":
 			r.pending = c
 			return r.output(env), nil
 		case "si":

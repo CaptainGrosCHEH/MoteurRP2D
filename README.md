@@ -66,6 +66,7 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `inventaires.taille_sac` / `taille_coffre` | 24 / 12 | Nombre de cases |
 | `economie.argent_depart` | 200 | Pièces données à chaque nouveau personnage |
 | `proprietes.tags_autorises` | voir `config.exemple.json` | Objets posables par type de bien (`["*"]` : tous) |
+| `proprietes.via_notaire` | `true` | Achat et location chez le PNJ notaire, avec actes (sinon : boutons sur le bien) |
 | `reseau.dossier_client` | vide | Servir le client depuis ce dossier au lieu de la copie intégrée |
 | `reseau.envoi_tous_les_ticks` | 1 | Fréquence d'envoi de l'état aux joueurs |
 | `reseau.vitesse_joueur` | 4 | Cases par seconde |

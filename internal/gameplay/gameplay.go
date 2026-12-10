@@ -66,6 +66,7 @@ type Engine struct {
 	ledger     *economy.Ledger
 	startMoney int
 	placement  map[string][]string
+	viaNotary  bool
 }
 
 type player struct {
@@ -87,7 +88,7 @@ type player struct {
 // New crée le moteur.
 func New(atlas *tilemap.Atlas, lib *events.Library, log *slog.Logger) *Engine {
 	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{},
-		bagSize: DefaultBagSize, chestSize: DefaultChestSize, placement: DefaultPlacementRules}
+		bagSize: DefaultBagSize, chestSize: DefaultChestSize, placement: DefaultPlacementRules, viaNotary: true}
 }
 
 // SetBus relie le moteur au bus d'événements (joueur_entre, joueur_sort,
@@ -236,7 +237,9 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 		n, _ := strconv.ParseUint(strings.TrimPrefix(target, "entite:"), 10, 64)
 		other := ecs.EntityID(n)
 		d := ecs.Get[core.Dialogue](ctx.World, other)
-		if ev, ok := e.lib.Get(d.Evenement); ok {
+		if d.Evenement == notaryDialogue {
+			e.start(ctx, id, e.notaryMenu(ctx, id, other), other)
+		} else if ev, ok := e.lib.Get(d.Evenement); ok {
 			e.start(ctx, id, ev, other)
 		} else {
 			e.log.Warn("dialogue introuvable", "événement", d.Evenement, "pnj", other)
@@ -471,7 +474,11 @@ func (e *Engine) show(p *player, out *events.Output, err error, name string) {
 	if choices == nil {
 		choices = []string{}
 	}
-	p.out.Send(protocol.Dialogue{Type: protocol.TypeDialogue, Nom: out.Speaker, Texte: out.Text, Choix: choices})
+	msg := protocol.Dialogue{Type: protocol.TypeDialogue, Nom: out.Speaker, Texte: out.Text, Choix: choices}
+	if out.Input != nil {
+		msg.Saisie = &protocol.Saisie{Min: out.Input.Min, Max: out.Input.Max}
+	}
+	p.out.Send(msg)
 }
 
 // --- Système : contacts, arrivées, actions disponibles ---

@@ -80,7 +80,8 @@ func (e *Engine) ensureMoney(ctx *sim.Context, id ecs.EntityID) {
 // InitProperties crée une entité par objet « propriete » des cartes (au
 // démarrage). Un bien déjà connu garde son propriétaire et son locataire ;
 // son nom, son type et sa carte intérieure suivent la carte.
-func (e *Engine) InitProperties(w *ecs.World) {
+func (e *Engine) InitProperties(w *ecs.World, day int64) {
+	defer e.regularize(w, day)
 	known := map[string]ecs.EntityID{}
 	ecs.Each(w, func(id ecs.EntityID, p *core.Propriete) { known[fmt.Sprintf("%s#%d", p.Carte, p.Objet)] = id })
 	for _, name := range e.atlas.Names() {
@@ -162,6 +163,9 @@ func (e *Engine) propertyActions(w *ecs.World, id ecs.EntityID, pos *core.Positi
 		}
 		target := "propriete:" + strconv.FormatUint(uint64(pid), 10)
 		list = append(list, protocol.Action{ID: ActionConsult, Libelle: "Consulter « " + p.Nom + " »", Cible: target})
+		if e.viaNotary {
+			return // achat, location et résiliation chez le notaire
+		}
 		if t.Proprietaire == 0 && t.Locataire == 0 {
 			if t.Prix > 0 {
 				list = append(list, protocol.Action{ID: ActionBuy, Libelle: fmt.Sprintf("Acheter « %s » (%d pièces)", p.Nom, t.Prix), Cible: target})
@@ -259,6 +263,12 @@ func (e *Engine) describeProperty(w *ecs.World, pid ecs.EntityID) string {
 			s += fmt.Sprintf(" À louer : %d pièces par jour.", t.Loyer)
 		}
 	}
+	if t.Proprietaire != 0 && t.Locataire == 0 && t.OffreLocation {
+		s += fmt.Sprintf(" Proposé à la location : %d pièces par jour.", t.Loyer)
+	}
+	if e.viaNotary {
+		s += " Pour acheter, louer ou mettre en location, adressez-vous au notaire."
+	}
 	tags := e.placement[p.Type]
 	if slices.Contains(tags, "*") {
 		s += " On peut y poser tout objet posable."
@@ -270,6 +280,9 @@ func (e *Engine) describeProperty(w *ecs.World, pid ecs.EntityID) string {
 
 // coreCommand : commandes internes lancées par les confirmations.
 func (e *Engine) coreCommand(ctx *sim.Context, id ecs.EntityID, name string, args map[string]any) (string, error) {
+	if text, ok := e.notaryCommand(ctx, id, name, args); ok {
+		return text, nil
+	}
 	w := ctx.World
 	n, _ := args["propriete"].(float64)
 	pid := ecs.EntityID(n)
@@ -289,21 +302,33 @@ func (e *Engine) coreCommand(ctx *sim.Context, id ecs.EntityID, name string, arg
 			return fmt.Sprintf("Vous n'avez pas assez d'argent : il faut %d pièces, vous en avez %d.", t.Prix, economy.Balance(w, id)), nil
 		}
 		price := t.Prix
-		t.Proprietaire, t.Prix = id, 0
-		ctx.RequestSave()
+		t.Proprietaire, t.Prix, t.Loyer, t.OffreLocation = id, 0, 0, false
+		num := e.issue(ctx, core.Document{Type: core.DocDeed, Propriete: pid, ProprieteNom: p.Nom,
+			Proprietaire: id, ProprietaireNom: core.NameOf(w, id), Prix: price, Emetteur: notaryName(w)}, id)
 		e.publish(ctx, EventPropertyBought, bus.Data{"entite": uint64(id), "propriete": p.Nom, "prix": price})
-		return fmt.Sprintf("Vous êtes maintenant propriétaire de « %s » ! Vous pouvez y poser vos objets.", p.Nom), nil
+		return fmt.Sprintf("Vous êtes maintenant propriétaire de « %s » (acte n° %d). Vous pouvez y poser vos objets.", p.Nom, num), nil
 	case "core.louer":
-		if t.Proprietaire != 0 || t.Locataire != 0 || t.Loyer <= 0 {
+		// À louer : bien de la commune avec un loyer, ou bien d'un joueur
+		// qui l'a proposé (pas à lui-même).
+		available := t.Locataire == 0 && t.Loyer > 0 &&
+			(t.Proprietaire == 0 || (t.OffreLocation && t.Proprietaire != id))
+		if !available {
 			return "Ce bien n'est plus à louer.", nil
 		}
-		if err := e.ledger.Burn(ctx, id, t.Loyer, fmt.Sprintf("loyer de « %s », jour %d", p.Nom, ctx.Clock.Day())); err != nil {
+		owner := t.Proprietaire
+		if err := e.ledger.Transfer(ctx, id, owner, t.Loyer, fmt.Sprintf("loyer de « %s », jour %d", p.Nom, ctx.Clock.Day())); err != nil {
 			return fmt.Sprintf("Vous n'avez pas assez d'argent : il faut %d pièces, vous en avez %d.", t.Loyer, economy.Balance(w, id)), nil
 		}
-		t.Locataire, t.PayeJusquau = id, ctx.Clock.Day()
-		ctx.RequestSave()
+		t.Locataire, t.PayeJusquau, t.OffreLocation = id, ctx.Clock.Day(), false
+		num := e.issue(ctx, core.Document{Type: core.DocLease, Propriete: pid, ProprieteNom: p.Nom,
+			Proprietaire: owner, ProprietaireNom: ownerName(w, owner), Locataire: id, LocataireNom: core.NameOf(w, id),
+			Loyer: t.Loyer, Emetteur: notaryName(w)}, id, owner)
+		if owner != 0 {
+			e.notify(owner, fmt.Sprintf("%s loue « %s » : %d pièces reçues.", core.NameOf(w, id), p.Nom, t.Loyer))
+		}
 		e.publish(ctx, EventPropertyRented, bus.Data{"entite": uint64(id), "propriete": p.Nom, "loyer": t.Loyer})
-		return fmt.Sprintf("Vous louez « %s ». Le loyer de %d pièces sera prélevé chaque jour à minuit.", p.Nom, t.Loyer), nil
+		return fmt.Sprintf("Bail n° %d signé : vous louez « %s » à %s. Le loyer de %d pièces sera prélevé chaque jour à minuit.",
+			num, p.Nom, ownerName(w, owner), t.Loyer), nil
 	case "core.rendre":
 		if t.Locataire != id {
 			return "Vous ne louez pas ce bien.", nil
@@ -329,6 +354,15 @@ func (e *Engine) endLease(ctx *sim.Context, pid ecs.EntityID, reason string) (ba
 	t, p := ecs.Get[core.Titre](w, pid), ecs.Get[core.Propriete](w, pid)
 	tenant := t.Locataire
 	t.Locataire, t.PayeJusquau = 0, 0
+	if t.Proprietaire != 0 {
+		// Bien d'un joueur : il devra refaire une offre (un bien de la
+		// commune reste à louer au même prix).
+		t.OffreLocation = false
+	}
+	if doc := leaseInForce(w, pid); doc != 0 {
+		d := ecs.Get[core.Document](w, doc)
+		d.Statut, d.FinJour, d.Motif = core.DocCancelled, ctx.Clock.Day(), reason
+	}
 	var placed []ecs.EntityID
 	ecs.Each(w, func(oid ecs.EntityID, op *core.ObjetPose) {
 		if op.Propriete == pid && op.PosePar == tenant {
@@ -380,6 +414,9 @@ func (e *Engine) RentSystem() sim.System {
 			}
 			t.PayeJusquau = day
 			e.notify(tenant, fmt.Sprintf("Loyer de « %s » payé : %d pièces.", p.Nom, t.Loyer))
+			if t.Proprietaire != 0 {
+				e.notify(t.Proprietaire, fmt.Sprintf("Loyer de « %s » reçu : %d pièces.", p.Nom, t.Loyer))
+			}
 		}
 	}}
 }

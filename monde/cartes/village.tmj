@@ -2707,6 +2707,25 @@
       }
      ],
      "id": 13
+    },
+    {
+     "id": 14,
+     "height": 0,
+     "name": "Maître Gaspard, notaire",
+     "point": true,
+     "rotation": 0,
+     "type": "apparition_pnj",
+     "visible": true,
+     "width": 0,
+     "x": 528,
+     "y": 432,
+     "properties": [
+      {
+       "name": "pnj",
+       "type": "string",
+       "value": "notaire"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -2717,7 +2736,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 14,
+ "nextobjectid": 15,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

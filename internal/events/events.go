@@ -76,6 +76,10 @@ type Command struct {
 	// teleporter : vers un point d'une carte.
 	Teleporter *Destination `json:"teleporter,omitempty"`
 
+	// saisie : le joueur tape un nombre, rangé dans une variable du
+	// personnage.
+	Saisie *Input `json:"saisie,omitempty"`
+
 	// payer / recevoir : argent du personnage (payer va au puits ; recevoir
 	// crée la monnaie). Si le personnage n'a pas assez, l'événement s'arrête
 	// sur un message.
@@ -121,6 +125,14 @@ type Condition struct {
 	// Lua : condition fournie par un module (« module.nom »), avec ses arguments.
 	Lua  string         `json:"lua,omitempty"`
 	Args map[string]any `json:"args,omitempty"`
+}
+
+// Input : saisie d'un nombre.
+type Input struct {
+	Texte    string `json:"texte"`
+	Variable string `json:"variable"`
+	Min      int    `json:"min"`
+	Max      int    `json:"max"`
 }
 
 // Amount : une somme et son motif (écrit dans le journal).
@@ -187,6 +199,9 @@ func (c *Command) Kind() string {
 	}
 	if c.Recevoir != nil {
 		kinds = append(kinds, "recevoir")
+	}
+	if c.Saisie != nil {
+		kinds = append(kinds, "saisie")
 	}
 	if len(kinds) != 1 {
 		return ""
@@ -320,7 +335,7 @@ func validate(cmds []Command, atlas *tilemap.Atlas, reg LuaRegistry, where strin
 		}
 		kind := c.Kind()
 		if kind == "" {
-			fail("une commande doit avoir exactement un de : message, choix, si, interrupteur, variable, teleporter, donner, retirer, payer, recevoir, lua")
+			fail("une commande doit avoir exactement un de : message, choix, si, interrupteur, variable, teleporter, donner, retirer, payer, recevoir, saisie, lua")
 			continue
 		}
 		if c.Portee != "" && c.Portee != ScopeCharacter && c.Portee != ScopeWorld {
@@ -347,6 +362,13 @@ func validate(cmds []Command, atlas *tilemap.Atlas, reg LuaRegistry, where strin
 			}
 			errs = append(errs, validate(c.Alors, atlas, reg, loc+" > alors > ")...)
 			errs = append(errs, validate(c.Sinon, atlas, reg, loc+" > sinon > ")...)
+		case "saisie":
+			if c.Saisie.Variable == "" || c.Saisie.Texte == "" {
+				fail("une saisie demande « texte » et « variable »")
+			}
+			if c.Saisie.Min > c.Saisie.Max {
+				fail("saisie : min plus grand que max")
+			}
 		case "payer", "recevoir":
 			a := c.Payer
 			if a == nil {

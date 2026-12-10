@@ -5,6 +5,9 @@ package core
 type Pile struct {
 	Objet    string `json:"objet,omitempty"` // identifiant « module.objet »
 	Quantite int    `json:"quantite,omitempty"`
+	// Ref : pour un document (acte, bail), numéro de l'acte au registre.
+	// Deux piles de références différentes ne se mélangent jamais.
+	Ref uint64 `json:"ref,omitempty"`
 }
 
 // Vide indique si la case est vide.

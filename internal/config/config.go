@@ -82,6 +82,9 @@ type Proprietes struct {
 	// de propriété (maison, terrain_agricole, terrain_constructible) ;
 	// ["*"] : tout objet posable.
 	TagsAutorises map[string][]string `json:"tags_autorises"`
+	// ViaNotaire : l'achat et la location passent par le PNJ notaire, qui
+	// établit les actes (sinon : boutons directement sur le bien).
+	ViaNotaire bool `json:"via_notaire"`
 }
 
 // Inventaires : tailles des sacs et des coffres (en cases).
@@ -151,7 +154,7 @@ func Default() Config {
 			"maison":                {"meuble", "decoration"},
 			"terrain_agricole":      {"agricole", "cloture", "decoration"},
 			"terrain_constructible": {"construction", "cloture", "decoration", "meuble"},
-		}},
+		}, ViaNotaire: true},
 		Persistance: Persistance{
 			Chemin:                "data/monde.db",
 			IntervalleSauvegardeS: 30,

@@ -214,6 +214,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	game.SetModules(mods)
 	game.SetInventorySizes(cfg.Inventaires.TailleSac, cfg.Inventaires.TailleCoffre)
 	game.SetPlacementRules(cfg.Proprietes.TagsAutorises)
+	game.SetNotary(cfg.Proprietes.ViaNotaire)
 
 	// SIGHUP (« systemctl reload ») : rechargement à chaud des modules et
 	// des événements, au début du tick suivant.
@@ -280,7 +281,8 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	for _, w := range core.CheckPositions(world, atlas) {
 		log.Warn("position douteuse : " + w)
 	}
-	game.InitProperties(world)
+	game.InitProperties(world, clk.Day())
+	game.InitServices(world)
 
 	var net *netserver.Server
 	if cfg.Reseau.Adresse != "" {

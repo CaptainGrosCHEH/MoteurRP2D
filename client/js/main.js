@@ -241,7 +241,16 @@ function afficherDialogue(msg) {
     });
     zone.append(b);
   });
-  $("dialogue-suite").hidden = msg.choix.length > 0;
+  const saisie = $("dialogue-saisie");
+  saisie.hidden = !msg.saisie;
+  if (msg.saisie) {
+    const champ = $("dialogue-nombre");
+    champ.min = msg.saisie.min;
+    champ.max = msg.saisie.max;
+    champ.value = "";
+    setTimeout(() => champ.focus(), 0);
+  }
+  $("dialogue-suite").hidden = msg.choix.length > 0 || !!msg.saisie;
   $("dialogue").hidden = false;
   $("actions").hidden = true;
 }
@@ -257,9 +266,17 @@ function repondre(choix) {
   connexion?.send({ type: "dialogue_suite", choix });
 }
 
-// Clic sur la boîte : suite (sauf s'il faut choisir).
-$("dialogue").addEventListener("click", () => {
-  if (dialogueOuvert && dialogueOuvert.choix.length === 0) repondre(0);
+// Clic sur la boîte : suite (sauf s'il faut choisir ou saisir).
+$("dialogue").addEventListener("click", (ev) => {
+  if (ev.target.closest("#dialogue-saisie")) return;
+  if (dialogueOuvert && dialogueOuvert.choix.length === 0 && !dialogueOuvert.saisie) repondre(0);
+});
+$("dialogue-saisie").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const n = Number($("dialogue-nombre").value);
+  if (!Number.isInteger(n)) return;
+  $("dialogue-nombre").blur();
+  repondre(n);
 });
 
 // --- Panneaux ---
@@ -419,7 +436,7 @@ function executer(action) {
   switch (action) {
     case "interagir":
       if (dialogueOuvert) {
-        if (dialogueOuvert.choix.length === 0) repondre(0);
+        if (dialogueOuvert.choix.length === 0 && !dialogueOuvert.saisie) repondre(0);
       } else if (actionsPossibles.length > 0) {
         agir(actionsPossibles[0]);
       }
@@ -508,7 +525,7 @@ window.addEventListener("keydown", (ev) => {
       repondre(n - 1);
       return;
     }
-    if (t === "enter" && dialogueOuvert.choix.length === 0) {
+    if (t === "enter" && dialogueOuvert.choix.length === 0 && !dialogueOuvert.saisie) {
       ev.preventDefault();
       repondre(0);
       return;

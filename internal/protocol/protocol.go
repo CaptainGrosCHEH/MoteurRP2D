@@ -5,7 +5,7 @@
 package protocol
 
 // Version est incrémentée à chaque changement incompatible.
-const Version = 5
+const Version = 6
 
 // Types de messages du client vers le serveur.
 const (
@@ -169,6 +169,15 @@ type Dialogue struct {
 	Nom   string   `json:"nom,omitempty"` // qui parle
 	Texte string   `json:"texte"`
 	Choix []string `json:"choix"` // vide pour un simple message
+	// Saisie : le joueur doit taper un nombre entre Min et Max, renvoyé
+	// dans « choix » de dialogue_suite.
+	Saisie *Saisie `json:"saisie,omitempty"`
+}
+
+// Saisie d'un nombre dans un dialogue.
+type Saisie struct {
+	Min int `json:"min"`
+	Max int `json:"max"`
 }
 
 // FinDialogue : l'événement est terminé, fermer la boîte de dialogue.
@@ -206,6 +215,7 @@ type Objets struct {
 type Pile struct {
 	Objet    string `json:"objet,omitempty"`
 	Quantite int    `json:"quantite,omitempty"`
+	Ref      uint64 `json:"ref,omitempty"` // document : numéro au registre
 }
 
 // Inventaire : sac et équipement du personnage, envoyés quand ils changent.

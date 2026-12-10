@@ -80,7 +80,7 @@ func piles(cases []core.Pile) []protocol.Pile {
 	out := make([]protocol.Pile, len(cases))
 	for i, p := range cases {
 		if !p.Vide() {
-			out[i] = protocol.Pile{Objet: p.Objet, Quantite: p.Quantite}
+			out[i] = protocol.Pile{Objet: p.Objet, Quantite: p.Quantite, Ref: p.Ref}
 		}
 	}
 	return out
@@ -233,6 +233,10 @@ func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to, 
 			refuse("cet objet ne s'utilise pas")
 			return
 		}
+		if pl.Ref != 0 { // document : on le lit
+			e.say(ctx, id, e.documentText(w, ecs.EntityID(pl.Ref)))
+			return
+		}
 		if d.Consommable {
 			bag.Cases[slot].Quantite--
 			if bag.Cases[slot].Quantite == 0 {
@@ -322,6 +326,14 @@ func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to, 
 			return
 		}
 		pl := from.Cases[slot]
+		if pl.Ref != 0 { // document : déplacé tel quel
+			if !items.AddRef(dest, pl.Objet, pl.Ref) {
+				refuse("plus de place")
+				return
+			}
+			from.Cases[slot] = core.Pile{}
+			return
+		}
 		left := cat.Add(dest, pl.Objet, pl.Quantite)
 		if left == pl.Quantite {
 			refuse("plus de place")
@@ -349,7 +361,7 @@ func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to, 
 // le même objet (dans la limite de la pile), sinon échange.
 func moveOrSwap(cat *items.Catalog, a *core.Inventaire, i int, b *core.Inventaire, j int) {
 	src, dst := &a.Cases[i], &b.Cases[j]
-	if !dst.Vide() && dst.Objet == src.Objet {
+	if !dst.Vide() && dst.Objet == src.Objet && dst.Ref == src.Ref {
 		max := 1
 		if d, ok := cat.Get(src.Objet); ok {
 			max = d.PileMax
