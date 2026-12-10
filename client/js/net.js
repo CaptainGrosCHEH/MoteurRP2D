@@ -8,11 +8,11 @@ export class Connexion {
   }
 
   // Ouvre la connexion et envoie le message « connexion ».
-  open(nom, motDePasse) {
+  open(compte, motDePasse) {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     this.ws = new WebSocket(`${proto}://${location.host}/ws`);
     this.ws.addEventListener("open", () => {
-      this.send({ type: "connexion", nom, mot_de_passe: motDePasse });
+      this.send({ type: "connexion", compte, mot_de_passe: motDePasse });
     });
     this.ws.addEventListener("message", (ev) => {
       let msg;

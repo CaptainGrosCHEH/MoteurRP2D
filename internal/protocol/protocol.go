@@ -5,18 +5,22 @@
 package protocol
 
 // Version est incrémentée à chaque changement incompatible.
-const Version = 1
+const Version = 2
 
 // Types de messages du client vers le serveur.
 const (
-	TypeConnexion = "connexion"
-	TypeDeplacer  = "deplacer"
-	TypeMarcher   = "marcher"
-	TypePing      = "ping"
+	TypeConnexion         = "connexion"
+	TypeChoisirPersonnage = "choisir_personnage"
+	TypeCreerPersonnage   = "creer_personnage"
+	TypeChangerPersonnage = "changer_personnage"
+	TypeDeplacer          = "deplacer"
+	TypeMarcher           = "marcher"
+	TypePing              = "ping"
 )
 
 // Types de messages du serveur vers le client.
 const (
+	TypeCompte    = "compte"
 	TypeBienvenue = "bienvenue"
 	TypeCarte     = "carte"
 	TypeEtat      = "etat"
@@ -29,8 +33,12 @@ const (
 type ClientMessage struct {
 	Type string `json:"type"`
 	// connexion
-	Nom        string `json:"nom,omitempty"`
+	Compte     string `json:"compte,omitempty"`
 	MotDePasse string `json:"mot_de_passe,omitempty"`
+	// choisir_personnage
+	ID uint64 `json:"id,omitempty"`
+	// creer_personnage
+	Nom string `json:"nom,omitempty"`
 	// deplacer : case de destination
 	X int `json:"x,omitempty"`
 	Y int `json:"y,omitempty"`
@@ -41,13 +49,29 @@ type ClientMessage struct {
 	N int `json:"n,omitempty"`
 }
 
-// Bienvenue : connexion acceptée.
+// Personnage : un personnage du compte (écran de choix).
+type Personnage struct {
+	ID    uint64 `json:"id"`
+	Nom   string `json:"nom"`
+	Carte string `json:"carte"`
+}
+
+// Compte : connexion acceptée ; liste des personnages du compte. Envoyé
+// aussi après « changer_personnage » et après une création refusée.
+type Compte struct {
+	Type             string       `json:"type"`
+	VersionProtocole int          `json:"version_protocole"`
+	Compte           string       `json:"compte"`
+	Nouveau          bool         `json:"nouveau"` // compte créé à l'instant
+	Personnages      []Personnage `json:"personnages"`
+	Max              int          `json:"max"` // nombre maximal de personnages
+}
+
+// Bienvenue : le personnage choisi entre dans le monde.
 type Bienvenue struct {
-	Type             string `json:"type"`
-	VersionProtocole int    `json:"version_protocole"`
-	Entite           uint64 `json:"entite"` // identifiant du personnage du joueur
-	Nom              string `json:"nom"`
-	Nouveau          bool   `json:"nouveau"` // compte créé à l'instant
+	Type   string `json:"type"`
+	Entite uint64 `json:"entite"` // identifiant du personnage
+	Nom    string `json:"nom"`
 }
 
 // Carte : le joueur est (ou vient d'arriver) sur cette carte.

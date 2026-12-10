@@ -19,6 +19,7 @@ type Config struct {
 	Monde       Monde       `json:"monde"`
 	Cartes      Cartes      `json:"cartes"`
 	Reseau      Reseau      `json:"reseau"`
+	Comptes     Comptes     `json:"comptes"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
 	// MondeDeTest : peuple un monde neuf avec quelques entités de
@@ -49,12 +50,20 @@ type Cartes struct {
 	PointDepart string `json:"point_depart"`
 }
 
+// Comptes règle les comptes des joueurs (sera modifiable depuis
+// l'administration à l'étape 8).
+type Comptes struct {
+	// InscriptionLibre : un nom de compte inconnu crée le compte à la
+	// première connexion.
+	InscriptionLibre bool `json:"inscription_libre"`
+	// PersonnagesMax : nombre de personnages par compte.
+	PersonnagesMax int `json:"personnages_max"`
+}
+
 // Reseau règle l'entrée publique (client web et WebSocket de jeu).
 type Reseau struct {
 	// Adresse d'écoute ; vide = pas d'entrée publique.
 	Adresse string `json:"adresse"`
-	// InscriptionLibre : un nom inconnu crée le compte à la première connexion.
-	InscriptionLibre bool `json:"inscription_libre"`
 	// DossierClient : servir le client depuis ce dossier plutôt que la copie
 	// intégrée à l'exécutable (pratique pour modifier le client sans recompiler).
 	DossierClient string `json:"dossier_client"`
@@ -92,8 +101,9 @@ func Default() Config {
 			DureeTransitionMinutes: 60,
 			HeureDepart:            8,
 		},
-		Cartes: Cartes{Dossier: "monde/cartes", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
-		Reseau: Reseau{Adresse: ":8080", InscriptionLibre: true, EnvoiTousLesTicks: 1, VitesseJoueur: 4},
+		Cartes:  Cartes{Dossier: "monde/cartes", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
+		Reseau:  Reseau{Adresse: ":8080", EnvoiTousLesTicks: 1, VitesseJoueur: 4},
+		Comptes: Comptes{InscriptionLibre: true, PersonnagesMax: 3},
 		Persistance: Persistance{
 			Chemin:                "data/monde.db",
 			IntervalleSauvegardeS: 30,
@@ -162,6 +172,9 @@ func (c Config) Validate() error {
 		if c.Reseau.VitesseJoueur <= 0 || c.Reseau.VitesseJoueur > 50 {
 			return errors.New("reseau.vitesse_joueur doit être entre 0 et 50")
 		}
+	}
+	if c.Comptes.PersonnagesMax < 1 || c.Comptes.PersonnagesMax > 20 {
+		return errors.New("comptes.personnages_max doit être entre 1 et 20")
 	}
 	if strings.TrimSpace(c.Persistance.Chemin) == "" {
 		return errors.New("persistance.chemin est vide")

@@ -2,10 +2,14 @@ package netserver
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
+	"strings"
+	"time"
 
 	"github.com/coder/websocket"
 
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/protocol"
@@ -43,21 +47,56 @@ func (s *Server) InputSystem() sim.System {
 }
 
 func (s *Server) apply(ctx *sim.Context, c command) {
+	sess := c.s
 	switch c.kind {
 	case cmdLogin:
-		s.enter(ctx, c.s)
+		s.authenticated(ctx, sess)
 		return
 	case cmdLogout:
-		s.leave(ctx, c.s)
+		s.leave(ctx, sess)
+		if s.byAccount[sess.key] == sess {
+			delete(s.byAccount, sess.key)
+		}
 		return
 	}
-	// Commandes de jeu : uniquement pour une session en jeu.
-	if c.s.entity == 0 || s.online[c.s.entity] != c.s {
+	if s.byAccount[sess.key] != sess {
+		return // session remplacée ou déjà partie
+	}
+	switch c.kind {
+	case cmdChoose:
+		if sess.entity != 0 {
+			return
+		}
+		j := ecs.Get[core.Joueur](ctx.World, c.id)
+		if j == nil || accounts.Key(j.Compte) != sess.key {
+			sess.send(protocol.Erreur{Type: protocol.TypeErreur, Message: "personnage inconnu"})
+			return
+		}
+		s.enter(ctx, sess, c.id)
+		return
+	case cmdCreate:
+		if sess.entity != 0 {
+			return
+		}
+		if e, err := s.createCharacter(ctx, sess, c.name); err != nil {
+			sess.send(protocol.Erreur{Type: protocol.TypeErreur, Message: err.Error()})
+		} else {
+			s.enter(ctx, sess, e)
+		}
+		return
+	case cmdSwitch:
+		s.leave(ctx, sess)
+		s.sendAccount(ctx.World, sess)
+		return
+	}
+
+	// Commandes de jeu : uniquement pour un personnage en jeu.
+	if sess.entity == 0 || s.online[sess.entity] != sess {
 		return
 	}
 	w := ctx.World
-	p := ecs.Get[core.Position](w, c.s.entity)
-	t := ecs.Get[core.Trajet](w, c.s.entity)
+	p := ecs.Get[core.Position](w, sess.entity)
+	t := ecs.Get[core.Trajet](w, sess.entity)
 	if p == nil || t == nil {
 		return
 	}
@@ -88,33 +127,86 @@ func (s *Server) apply(ctx *sim.Context, c command) {
 	}
 }
 
-// enter fait entrer un joueur dans le monde : son personnage est retrouvé
-// (ou créé au point de départ) et marqué connecté.
-func (s *Server) enter(ctx *sim.Context, sess *session) {
+// authenticated : la session vient de s'authentifier. Une seule session
+// par compte : la plus récente remplace l'ancienne.
+func (s *Server) authenticated(ctx *sim.Context, sess *session) {
 	select {
 	case <-sess.done:
-		return // déjà parti
+		return // déjà partie
 	default:
 	}
-	w := ctx.World
-	var e ecs.EntityID
+	if old := s.byAccount[sess.key]; old != nil && old != sess {
+		old.log.Info("connexion remplacée par une nouvelle")
+		s.leave(ctx, old)
+		old.send(protocol.Erreur{Type: protocol.TypeErreur, Message: "compte connecté depuis un autre endroit", Fatale: true})
+		go func() { // laisser partir le message avant de fermer
+			<-afterWrite(old)
+			old.close(websocket.StatusPolicyViolation, "connexion remplacée")
+		}()
+	}
+	s.byAccount[sess.key] = sess
+	s.sendAccount(ctx.World, sess)
+}
+
+// characters renvoie les personnages d'un compte, par identifiant croissant.
+func characters(w *ecs.World, key string) []protocol.Personnage {
+	list := []protocol.Personnage{}
 	ecs.Each(w, func(id ecs.EntityID, j *core.Joueur) {
-		if e == 0 && j.Compte == sess.account {
-			e = id
+		if accounts.Key(j.Compte) != key {
+			return
+		}
+		p := protocol.Personnage{ID: uint64(id), Nom: core.NameOf(w, id)}
+		if pos := ecs.Get[core.Position](w, id); pos != nil {
+			p.Carte = pos.Carte
+		}
+		list = append(list, p)
+	})
+	return list
+}
+
+func (s *Server) sendAccount(w *ecs.World, sess *session) {
+	sess.send(protocol.Compte{Type: protocol.TypeCompte, VersionProtocole: protocol.Version,
+		Compte: sess.account, Nouveau: sess.created,
+		Personnages: characters(w, sess.key), Max: s.cfg.MaxCharacters})
+}
+
+// createCharacter crée un personnage au point de départ.
+func (s *Server) createCharacter(ctx *sim.Context, sess *session, name string) (ecs.EntityID, error) {
+	w := ctx.World
+	name = strings.TrimSpace(name)
+	if err := accounts.ValidateName(name); err != nil {
+		return 0, fmt.Errorf("nom de personnage invalide : 3 à 20 caractères, lettres, chiffres, espaces, tirets ou apostrophes")
+	}
+	if n := len(characters(w, sess.key)); n >= s.cfg.MaxCharacters {
+		return 0, fmt.Errorf("nombre maximal de personnages atteint (%d)", s.cfg.MaxCharacters)
+	}
+	taken := false
+	ecs.Each(w, func(id ecs.EntityID, _ *core.Joueur) {
+		if accounts.Key(core.NameOf(w, id)) == accounts.Key(name) {
+			taken = true
 		}
 	})
+	if taken {
+		return 0, fmt.Errorf("le nom « %s » est déjà pris", name)
+	}
 	start, _ := s.atlas.Get(s.cfg.StartMap)
 	pt, _ := start.Point(s.cfg.StartPoint)
-	if e == 0 {
-		e = w.NewEntity()
-		ecs.Add(w, e, core.Joueur{Compte: sess.account})
-		ecs.Add(w, e, core.Nom{Valeur: sess.account})
-		ecs.Add(w, e, core.Apparence{Sprite: "joueur"})
-		ecs.Add(w, e, core.At(start.Name, pt.Cell()))
-		ecs.Add(w, e, core.Trajet{Vitesse: s.cfg.PlayerSpeed})
-		ctx.RequestSave()
-		sess.log.Info("nouveau personnage", "entité", e)
-	}
+	e := w.NewEntity()
+	ecs.Add(w, e, core.Joueur{Compte: sess.account})
+	ecs.Add(w, e, core.Nom{Valeur: name})
+	ecs.Add(w, e, core.Apparence{Sprite: "joueur"})
+	ecs.Add(w, e, core.At(start.Name, pt.Cell()))
+	ecs.Add(w, e, core.Trajet{Vitesse: s.cfg.PlayerSpeed})
+	ctx.RequestSave()
+	sess.log.Info("nouveau personnage", "entité", e, "nom", name)
+	return e, nil
+}
+
+// enter fait entrer un personnage dans le monde.
+func (s *Server) enter(ctx *sim.Context, sess *session, e ecs.EntityID) {
+	w := ctx.World
+	start, _ := s.atlas.Get(s.cfg.StartMap)
+	pt, _ := start.Point(s.cfg.StartPoint)
 	// Personnage sur une carte disparue : retour au départ.
 	if p := ecs.Get[core.Position](w, e); p == nil {
 		ecs.Add(w, e, core.At(start.Name, pt.Cell()))
@@ -124,26 +216,15 @@ func (s *Server) enter(ctx *sim.Context, sess *session) {
 	if !ecs.Has[core.Trajet](w, e) {
 		ecs.Add(w, e, core.Trajet{Vitesse: s.cfg.PlayerSpeed})
 	}
-	// Une seule connexion par compte : la plus récente l'emporte.
-	if old := s.online[e]; old != nil {
-		old.log.Info("connexion remplacée par une nouvelle")
-		old.send(protocol.Erreur{Type: protocol.TypeErreur, Message: "connecté depuis un autre endroit", Fatale: true})
-		old.entity = 0
-		go func() { // laisser partir le message avant de fermer
-			<-afterWrite(old)
-			old.close(websocket.StatusPolicyViolation, "connexion remplacée")
-		}()
-	}
 	ecs.Add(w, e, core.Connecte{})
 	s.online[e] = sess
 	sess.entity, sess.mapName = e, ""
-	sess.send(protocol.Bienvenue{Type: protocol.TypeBienvenue, VersionProtocole: protocol.Version,
-		Entite: uint64(e), Nom: sess.account, Nouveau: sess.created})
-	sess.log.Info("joueur entré dans le monde", "entité", e, "position", ecs.Get[core.Position](w, e))
+	sess.send(protocol.Bienvenue{Type: protocol.TypeBienvenue, Entite: uint64(e), Nom: core.NameOf(w, e)})
+	sess.log.Info("personnage entré dans le monde", "entité", e, "nom", core.NameOf(w, e))
 }
 
 // afterWrite renvoie un canal fermé quand la file d'envoi est vide (ou la
-// session fermée), au plus tard après le délai d'écriture.
+// session fermée), au plus tard après une seconde.
 func afterWrite(sess *session) <-chan struct{} {
 	ch := make(chan struct{})
 	go func() {
@@ -154,14 +235,16 @@ func afterWrite(sess *session) <-chan struct{} {
 				return
 			default:
 			}
-			sleepShort()
+			time.Sleep(20 * time.Millisecond)
 		}
 	}()
 	return ch
 }
 
+// leave retire le personnage de la session du monde (il y reste, invisible).
 func (s *Server) leave(ctx *sim.Context, sess *session) {
 	e := sess.entity
+	sess.entity = 0
 	if e == 0 || s.online[e] != sess {
 		return
 	}
@@ -173,7 +256,7 @@ func (s *Server) leave(ctx *sim.Context, sess *session) {
 			t.Chemin, t.Direction = nil, tilemap.Cell{}
 		}
 	}
-	sess.log.Info("joueur sorti du monde", "entité", e)
+	sess.log.Info("personnage sorti du monde", "entité", e)
 }
 
 // OutputSystem envoie à chaque joueur l'état de sa carte. À placer en
@@ -229,8 +312,5 @@ func (s *Server) OutputSystem() sim.System {
 		}
 	}}
 }
-
-// Online renvoie le nombre de joueurs en jeu (lecture depuis la boucle).
-func (s *Server) Online() int { return len(s.online) }
 
 func round2(v float64) float64 { return math.Round(v*100) / 100 }

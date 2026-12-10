@@ -206,14 +206,15 @@ func serve(cfg config.Config, log *slog.Logger) error {
 			log.Info("client servi depuis un dossier", "dossier", cfg.Reseau.DossierClient)
 		}
 		net, err = netserver.New(netserver.Config{
-			Addr:         cfg.Reseau.Adresse,
-			StartMap:     cfg.Cartes.CarteDepart,
-			StartPoint:   cfg.Cartes.PointDepart,
-			ResourcesDir: cfg.Cartes.Ressources,
-			Client:       clientFS,
-			SendEvery:    cfg.Reseau.EnvoiTousLesTicks,
-			PlayerSpeed:  cfg.Reseau.VitesseJoueur,
-		}, atlas, accounts.New(store, cfg.Reseau.InscriptionLibre), log)
+			Addr:          cfg.Reseau.Adresse,
+			StartMap:      cfg.Cartes.CarteDepart,
+			StartPoint:    cfg.Cartes.PointDepart,
+			ResourcesDir:  cfg.Cartes.Ressources,
+			Client:        clientFS,
+			SendEvery:     cfg.Reseau.EnvoiTousLesTicks,
+			PlayerSpeed:   cfg.Reseau.VitesseJoueur,
+			MaxCharacters: cfg.Comptes.PersonnagesMax,
+		}, atlas, accounts.New(store, cfg.Comptes.InscriptionLibre), log)
 		if err != nil {
 			return err
 		}
