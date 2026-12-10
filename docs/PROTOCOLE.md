@@ -1,4 +1,4 @@
-# Protocole de jeu — version 6
+# Protocole de jeu — version 7
 
 Un seul protocole pour tous les joueurs, humains (client web) ou bots : le serveur ne
 fait pas la différence. Le code qui fait foi est `internal/protocol/protocol.go`.
@@ -51,6 +51,7 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `action` | `action`, `cible` | Exécuter une action reçue dans `actions` (valeurs renvoyées telles quelles). Refusée si elle n'est plus possible. |
 | `dialogue_suite` | `choix` | Continuer après un message, ou choisir une option (numéro à partir de 0). |
 | `objet` | `operation`, `case`, `vers`, `emplacement`, `quantite` | Opérations : `utiliser` (case du sac ; pour un document : le lire), `equiper` (case), `desequiper` (emplacement), `jeter` (case, quantite ; tout par défaut), `ranger` (case → vers, dans le sac), `prendre` (case du coffre ouvert → sac), `deposer` (case du sac → coffre ouvert), `poser` (case du sac → case `x`, `y` de la carte, voisine du personnage, sur un bien dont il est propriétaire ou locataire), `fermer_conteneur`. |
+| `fabriquer` | `recette` | Fabriquer la recette (identifiant reçu dans `recettes`). En cas d'impossibilité, le serveur répond par une `notification` qui dit ce qui manque. |
 | `ping` | `n` | Le serveur répond `pong` avec le même `n`. |
 
 ## Serveur → client
@@ -61,12 +62,13 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `bienvenue` | `entite` (mon personnage), `nom` |
 | `carte` | `nom`, `url` (carte au format Tiled JSON, tilesets intégrés, images sous `/monde/…`) |
 | `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`}] |
-| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser), `libelle`, `cible`}] |
+| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, recolter, travailler — `travailler` : le client ouvre aussi son panneau Artisanat), `libelle`, `cible`}] |
 | `dialogue` | `nom` (qui parle, facultatif), `texte`, `choix` (liste vide pour un simple message), `saisie` {`min`, `max`} (facultatif : le joueur tape un nombre, renvoyé dans `choix` de `dialogue_suite`) |
 | `fin_dialogue` | — |
 | `notification` | `texte` : message court à afficher quelques secondes (envoyé par exemple par un module) |
 | `objets` | `liste` [{`id`, `nom`, `description`, `icone`, `tags`, `pile_max`, `emplacement`, `utilisable`}] : catalogue (à la connexion et après un rechargement des modules) |
 | `inventaire` | `sac` [{`objet`, `quantite`, `ref`} ou {} pour une case vide ; `ref` : numéro d'acte pour une copie de document], `equipement` {emplacement: {`objet`, `quantite`}}, `emplacements` (liste), `solde` (pièces), `proprietes` [{`nom`, `type`, `role`, `loyer`}] — envoyé quand il change |
+| `recettes` | `liste` [{`id`, `nom`, `resultat`, `quantite`, `ingredients` [{`objet` ou `tag`, `quantite`, `possede`}], `outils` [{`tag`, `ok`}], `poste` (tag, facultatif), `poste_ok`, `possible`}] — envoyé quand il change (sac, poste à portée…) |
 | `conteneur` | `cible`, `nom`, `cases` : coffre ouvert (à l'ouverture et quand il change) |
 | `conteneur_ferme` | — : coffre fermé (ou joueur trop loin) |
 | `erreur` | `message`, `fatale` (le serveur ferme ensuite la connexion) |
@@ -82,7 +84,7 @@ toutes les entités visibles de la carte du joueur (pas des différences).
 
 ```
 → {"type":"connexion","compte":"perceval","mot_de_passe":"graal123"}
-← {"type":"compte","version_protocole":6,"compte":"perceval","nouveau":true,"personnages":[],"max":3}
+← {"type":"compte","version_protocole":7,"compte":"perceval","nouveau":true,"personnages":[],"max":3}
 → {"type":"creer_personnage","nom":"Perceval"}
 ← {"type":"bienvenue","entite":6,"nom":"Perceval"}
 ← {"type":"carte","nom":"village","url":"/api/cartes/village"}

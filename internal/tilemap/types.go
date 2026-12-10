@@ -20,6 +20,8 @@ const (
 	ClassNPCSpawn = "apparition_pnj"
 	ClassEvent    = "evenement"
 	ClassProperty = "propriete"
+	ClassResource = "ressource"
+	ClassStation  = "poste"
 )
 
 // Classe de calque de tuiles : toute tuile posée sur un tel calque bloque.
@@ -118,6 +120,27 @@ var Classes = []ClassDef{
 			{Name: "prix", Type: "int", Default: 0, Help: "prix d'achat à la commune (0 : pas à vendre)"},
 			{Name: "loyer", Type: "int", Default: 0, Help: "loyer par jour de jeu (0 : pas à louer)"},
 			{Name: "carte_interieure", Type: "string", Default: "", Help: "maison : carte de l'intérieur (toute la carte fait partie du bien)"},
+		},
+	},
+	{
+		Name: ClassResource, NameRequired: true, Color: "#ff8b5a2b",
+		Help: "Ressource à récolter : arbre, filon, coin de pêche…",
+		Members: []Member{
+			{Name: "produit", Type: "string", Default: "", Required: true, Help: "objet obtenu, par exemple artisanat.bois"},
+			{Name: "quantite", Type: "int", Default: 1, Help: "nombre obtenu à chaque récolte"},
+			{Name: "outil", Type: "string", Default: "", Help: "tag de l'outil nécessaire (sac ou équipement), par exemple outil:hache ; vide : à la main"},
+			{Name: "stock", Type: "int", Default: 3, Help: "récoltes possibles avant épuisement"},
+			{Name: "repousse_heures", Type: "int", Default: 24, Help: "heures de jeu pour se reconstituer une fois épuisée"},
+			{Name: "action", Type: "string", Default: "Récolter", Help: "verbe du bouton : Couper, Miner, Pêcher…"},
+			{Name: "icone", Type: "string", Default: "", Help: "emoji affiché sur la carte (facultatif)"},
+		},
+	},
+	{
+		Name: ClassStation, NameRequired: true, Color: "#ff6a5acd",
+		Help: "Poste de travail public (établi communal, four…) pour les recettes qui en demandent un",
+		Members: []Member{
+			{Name: "tag", Type: "string", Default: "", Required: true, Help: "tag de poste fourni, par exemple poste:etabli"},
+			{Name: "icone", Type: "string", Default: "", Help: "emoji affiché sur la carte (facultatif)"},
 		},
 	},
 }

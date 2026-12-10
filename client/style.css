@@ -398,3 +398,29 @@ details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; 
   color: var(--texte);
 }
 #dialogue-saisie button { padding: 8px 14px; border: 0; border-radius: 6px; background: #c9a96a; color: #111; font-weight: 600; }
+
+/* Panneau Artisanat */
+#panneau-contenu .filtres { margin: 0 0 10px; }
+#panneau-contenu .filtres button.actif { border-color: var(--accent); background: rgba(61, 123, 224, 0.35); }
+.recette {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  opacity: 0.85;
+}
+.recette.possible { border-color: #9be36b; opacity: 1; }
+.recette-titre { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.recette-titre .icone { font-size: 22px; }
+.recette ul { list-style: none; margin: 4px 0 8px; padding: 0; font-size: 13px; }
+.recette li.ok { color: #9be36b; }
+.recette li.manque { color: #f0a08c; }
+.recette button.fabriquer {
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: white;
+}
+.recette button:disabled { opacity: 0.5; cursor: not-allowed; }

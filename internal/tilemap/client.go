@@ -18,7 +18,8 @@ import (
 //     tableaux simples ;
 //   - les propriétés des objets sont retirées (le client n'en a pas
 //     besoin : le serveur seul applique les règles), sauf le type des
-//     propriétés immobilières (couleur de leur contour).
+//     propriétés immobilières (couleur de leur contour) et l'icône des
+//     ressources.
 func ClientJSON(m *Map, resourcesDir, urlPrefix string) ([]byte, error) {
 	b, err := os.ReadFile(m.Path)
 	if err != nil {
@@ -112,10 +113,11 @@ func ClientJSON(m *Map, resourcesDir, urlPrefix string) ([]byte, error) {
 					// Seul le type d'une propriété est utile à l'affichage (couleur
 					// du contour) ; le reste n'est connu que du serveur.
 					var keep []any
-					if obj["type"] == ClassProperty {
+					shown := map[string]string{ClassProperty: "type", ClassResource: "icone", ClassStation: "icone"}
+					if name, ok := shown[fmt.Sprint(obj["type"])]; ok {
 						props, _ := obj["properties"].([]any)
 						for _, p := range props {
-							if pm, ok := p.(map[string]any); ok && pm["name"] == "type" {
+							if pm, ok := p.(map[string]any); ok && pm["name"] == name {
 								keep = append(keep, pm)
 							}
 						}

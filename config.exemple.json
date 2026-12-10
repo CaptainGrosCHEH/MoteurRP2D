@@ -26,7 +26,7 @@
   },
   "modules": {
     "dossier": "modules",
-    "actifs": ["base", "accueil", "cloches"],
+    "actifs": ["base", "accueil", "cloches", "artisanat"],
     "reglages": {
       "cloches": {"heure_debut": 7, "heure_fin": 21}
     }

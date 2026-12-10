@@ -183,7 +183,8 @@ export class SceneMonde extends Phaser.Scene {
   }
 
   // Contours des propriétés (objets « propriete » de la carte), pour savoir
-  // où l'on peut acheter, louer et poser des objets.
+  // où l'on peut acheter, louer et poser des objets ; icônes des ressources
+  // et des postes de travail.
   dessinerProprietes(cle) {
     this.contours?.destroy();
     const g = this.add.graphics().setDepth(-10);
@@ -191,6 +192,16 @@ export class SceneMonde extends Phaser.Scene {
     for (const couche of this.cache.tilemap.get(cle).data.layers) {
       if (couche.type !== "objectgroup") continue;
       for (const o of couche.objects ?? []) {
+        // Ressources et postes de travail : leur icône (emoji), s'il y en a une.
+        if (o.type === "ressource" || o.type === "poste") {
+          const icone = o.properties?.find?.((p) => p.name === "icone")?.value;
+          if (icone) {
+            const t = this.add.text(o.x + o.width / 2, o.y + o.height / 2, icone, { fontSize: "20px" })
+              .setOrigin(0.5).setResolution(2).setDepth(-8);
+            this.etiquettesProprietes = [...(this.etiquettesProprietes ?? []), t];
+          }
+          continue;
+        }
         if (o.type !== "propriete" || !o.width) continue;
         const c = couleurs[o.properties?.find?.((p) => p.name === "type")?.value] ?? 0xe8c987;
         g.lineStyle(2, c, 0.8).strokeRect(o.x + 1, o.y + 1, o.width - 2, o.height - 2);

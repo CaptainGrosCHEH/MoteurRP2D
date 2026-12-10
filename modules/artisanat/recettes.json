@@ -1,0 +1,20 @@
+{
+  "recettes": [
+    {"id": "planches", "nom": "Scier des planches", "resultat": "artisanat.planche", "quantite": 2,
+     "ingredients": [{"objet": "artisanat.bois", "quantite": 1}], "poste": "poste:etabli"},
+    {"id": "etabli", "nom": "Assembler un établi", "resultat": "artisanat.etabli",
+     "ingredients": [{"objet": "artisanat.bois", "quantite": 4}, {"objet": "artisanat.pierre", "quantite": 1}]},
+    {"id": "canne_peche", "nom": "Canne à pêche", "resultat": "artisanat.canne_peche",
+     "ingredients": [{"objet": "artisanat.bois", "quantite": 2}], "poste": "poste:etabli"},
+    {"id": "hache", "nom": "Hache", "resultat": "base.hache",
+     "ingredients": [{"objet": "artisanat.bois", "quantite": 2}, {"objet": "artisanat.pierre", "quantite": 2}], "poste": "poste:etabli"},
+    {"id": "pioche", "nom": "Pioche", "resultat": "base.pioche",
+     "ingredients": [{"objet": "artisanat.bois", "quantite": 2}, {"objet": "artisanat.pierre", "quantite": 3}], "poste": "poste:etabli"},
+    {"id": "chaise", "nom": "Chaise", "resultat": "base.chaise",
+     "ingredients": [{"objet": "artisanat.planche", "quantite": 3}], "outils": ["outil:hache"], "poste": "poste:etabli"},
+    {"id": "cloture", "nom": "Clôture", "resultat": "base.cloture", "quantite": 2,
+     "ingredients": [{"tag": "materiau:bois", "quantite": 2}]},
+    {"id": "cabane", "nom": "Cabane", "resultat": "base.cabane",
+     "ingredients": [{"objet": "artisanat.planche", "quantite": 10}, {"objet": "artisanat.pierre", "quantite": 6}], "outils": ["outil:hache"], "poste": "poste:etabli"}
+  ]
+}

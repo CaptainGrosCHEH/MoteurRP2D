@@ -47,8 +47,11 @@ type harness struct {
 	done  chan struct{}
 }
 
-func newHarness(t *testing.T) *harness {
+func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	t.Helper()
+	if len(modulesActifs) == 0 {
+		modulesActifs = []string{"base"}
+	}
 	log := slog.New(slog.NewTextHandler(testLogOut, nil))
 	atlas, _, err := tilemap.LoadDir("../../monde/cartes")
 	if err != nil {
@@ -62,7 +65,7 @@ func newHarness(t *testing.T) *harness {
 	acc := accounts.New(store, true).WithIterations(1000)
 	eventBus := bus.New(log)
 	mods := modules.NewManager("../../modules", eventBus, log)
-	if err := mods.Load([]string{"base"}, nil); err != nil {
+	if err := mods.Load(modulesActifs, nil); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(mods.Close)
