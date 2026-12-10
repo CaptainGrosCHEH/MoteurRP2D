@@ -1,0 +1,10 @@
+{
+  "recettes": [
+    {"id": "grain", "nom": "Battre le blé", "resultat": "ferme.grain", "quantite": 3,
+     "ingredients": [{"objet": "ferme.ble", "quantite": 1}]},
+    {"id": "pain", "nom": "Pain", "resultat": "base.pain",
+     "ingredients": [{"objet": "ferme.ble", "quantite": 3}]},
+    {"id": "arrosoir", "nom": "Arrosoir", "resultat": "ferme.arrosoir",
+     "ingredients": [{"objet": "artisanat.planche", "quantite": 3}], "poste": "poste:etabli"}
+  ]
+}

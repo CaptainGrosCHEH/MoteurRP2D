@@ -1,0 +1,44 @@
+{
+  "commandes": [
+    {"message": "Bien le bonjour ! Graines, bêtes et outils de ferme… et je rachète vos œufs et votre laine.", "nom": "Fermière"},
+    {"choix": "Que puis-je pour vous ?", "nom": "Fermière", "options": [
+      {"texte": "Cinq graines de carotte (8 pièces)", "commandes": [
+        {"payer": {"montant": 8, "motif": "achat de graines de carotte"}},
+        {"donner": {"objet": "ferme.graines_carotte", "quantite": 5}}
+      ]},
+      {"texte": "Cinq graines de blé (8 pièces)", "commandes": [
+        {"payer": {"montant": 8, "motif": "achat de graines de blé"}},
+        {"donner": {"objet": "ferme.graines_ble", "quantite": 5}}
+      ]},
+      {"texte": "Un arrosoir (15 pièces)", "commandes": [
+        {"payer": {"montant": 15, "motif": "achat d'un arrosoir"}},
+        {"donner": {"objet": "ferme.arrosoir"}}
+      ]},
+      {"texte": "Dix poignées de grain (5 pièces)", "commandes": [
+        {"payer": {"montant": 5, "motif": "achat de grain"}},
+        {"donner": {"objet": "ferme.grain", "quantite": 10}}
+      ]},
+      {"texte": "Une poule (30 pièces)", "commandes": [
+        {"payer": {"montant": 30, "motif": "achat d'une poule"}},
+        {"donner": {"objet": "ferme.poule"}},
+        {"message": "Installez-la sur un terrain agricole et donnez-lui du grain.", "nom": "Fermière"}
+      ]},
+      {"texte": "Un mouton (60 pièces)", "commandes": [
+        {"payer": {"montant": 60, "motif": "achat d'un mouton"}},
+        {"donner": {"objet": "ferme.mouton"}},
+        {"message": "Il aime le blé et les carottes.", "nom": "Fermière"}
+      ]},
+      {"texte": "Vendre trois œufs (6 pièces)", "commandes": [
+        {"si": {"objet": "ferme.oeuf", "min": 3},
+         "alors": [{"retirer": {"objet": "ferme.oeuf", "quantite": 3}}, {"recevoir": {"montant": 6, "motif": "vente d'œufs"}}, {"message": "Merci, ils sont superbes !", "nom": "Fermière"}],
+         "sinon": [{"message": "Il me faut trois œufs.", "nom": "Fermière"}]}
+      ]},
+      {"texte": "Vendre une laine (12 pièces)", "commandes": [
+        {"si": {"objet": "ferme.laine"},
+         "alors": [{"retirer": {"objet": "ferme.laine"}}, {"recevoir": {"montant": 12, "motif": "vente de laine"}}, {"message": "Belle laine !", "nom": "Fermière"}],
+         "sinon": [{"message": "Vous n'avez pas de laine.", "nom": "Fermière"}]}
+      ]},
+      {"texte": "Rien, merci"}
+    ]}
+  ]
+}

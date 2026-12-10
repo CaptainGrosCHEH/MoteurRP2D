@@ -98,6 +98,7 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	game.InitServices(w)
 	l := sim.New(c, w, nil, sim.Options{Log: log})
 	l.AddSystem(ns.InputSystem())
+	l.AddSystem(game.FarmSystem())
 	l.AddSystem(core.MovementSystem(atlas))
 	l.AddSystem(game.System())
 	l.AddSystem(ns.OutputSystem())

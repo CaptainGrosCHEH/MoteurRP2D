@@ -59,6 +59,8 @@ type Manager struct {
 	conditions map[string]luaFn
 	catalog    *items.Catalog // objets déclarés par les modules actifs
 	recipes    []*items.Recipe
+	crops      []*items.CropDef
+	animals    []*items.AnimalDef
 	warnings   []string // avertissements du dernier chargement
 	ledger     *economy.Ledger
 }
@@ -74,6 +76,12 @@ func (m *Manager) Catalog() *items.Catalog { return m.catalog }
 
 // Recipes renvoie les recettes des modules actifs.
 func (m *Manager) Recipes() []*items.Recipe { return m.recipes }
+
+// Crops renvoie les cultures des modules actifs.
+func (m *Manager) Crops() []*items.CropDef { return m.crops }
+
+// Animals renvoie les animaux d'élevage des modules actifs.
+func (m *Manager) Animals() []*items.AnimalDef { return m.animals }
 
 // Warnings renvoie les avertissements du dernier chargement (recettes
 // écartées…).
@@ -132,6 +140,13 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 		}
 		next.recipes = append(next.recipes, r...)
 		next.warnings = append(next.warnings, w...)
+		c, a, w, err := items.LoadFarm(man.ID, man.Dir, next.catalog)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
+		}
+		next.crops = append(next.crops, c...)
+		next.animals = append(next.animals, a...)
+		next.warnings = append(next.warnings, w...)
 	}
 	for id := range settings {
 		if !slices.Contains(active, id) {
@@ -151,6 +166,7 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 	m.closeStates()
 	m.modules, m.commands, m.conditions, m.catalog = next.modules, next.commands, next.conditions, next.catalog
 	m.recipes, m.warnings = next.recipes, next.warnings
+	m.crops, m.animals = next.crops, next.animals
 	for _, mod := range m.modules {
 		mod.mgr = m
 	}

@@ -1,0 +1,16 @@
+{
+  "cultures": [
+    {"id": "carotte", "nom": "Carottes", "graine": "ferme.graines_carotte", "produit": "ferme.carotte", "quantite": 3,
+     "graines_rendues": 1, "croissance_heures": 12, "etapes": ["🌱", "🌿", "🥕"], "arrosage": true},
+    {"id": "ble", "nom": "Blé", "graine": "ferme.graines_ble", "produit": "ferme.ble", "quantite": 4,
+     "graines_rendues": 2, "croissance_heures": 18, "etapes": ["🌱", "🌿", "🌾"], "arrosage": true},
+    {"id": "fleurs", "nom": "Fleurs", "graine": "base.graines", "produit": "base.fleurs", "quantite": 1,
+     "croissance_heures": 8, "etapes": ["🌱", "🌿", "💐"]}
+  ],
+  "animaux": [
+    {"id": "poule", "nom": "Poule", "objet": "ferme.poule", "icone": "🐔", "nourriture": "aliment:volaille",
+     "produit": "ferme.oeuf", "quantite": 1, "production_heures": 8, "stock_max": 3},
+    {"id": "mouton", "nom": "Mouton", "objet": "ferme.mouton", "icone": "🐑", "nourriture": "aliment:herbivore",
+     "produit": "ferme.laine", "quantite": 1, "production_heures": 24, "stock_max": 2}
+  ]
+}

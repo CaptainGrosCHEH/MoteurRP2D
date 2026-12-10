@@ -61,7 +61,7 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `comptes.inscription_libre` | `true` | Un nom de compte libre crée le compte à la première connexion |
 | `comptes.personnages_max` | 3 | Nombre de personnages par compte |
 | `modules.dossier` | `modules` | Dossier des modules |
-| `modules.actifs` | `["base", "accueil", "cloches", "artisanat"]` | Modules chargés |
+| `modules.actifs` | `["base", "accueil", "cloches", "artisanat", "ferme"]` | Modules chargés |
 | `modules.reglages` | vide | Réglages par module |
 | `inventaires.taille_sac` / `taille_coffre` | 24 / 12 | Nombre de cases |
 | `economie.argent_depart` | 200 | Pièces données à chaque nouveau personnage |

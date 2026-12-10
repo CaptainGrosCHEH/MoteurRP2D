@@ -162,7 +162,7 @@ func loadModules(cfg config.Config, mgr *modules.Manager, log *slog.Logger) erro
 	for _, m := range mgr.Modules() {
 		ids = append(ids, m.ID+" "+m.Version)
 	}
-	log.Info("modules chargés", "dossier", cfg.Modules.Dossier, "modules", ids, "recettes", len(mgr.Recipes()))
+	log.Info("modules chargés", "dossier", cfg.Modules.Dossier, "modules", ids, "recettes", len(mgr.Recipes()), "cultures", len(mgr.Crops()), "animaux", len(mgr.Animals()))
 	return nil
 }
 
@@ -329,6 +329,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	}
 	loop.AddSystem(bus.ClockSystem(eventBus))
 	loop.AddSystem(game.RentSystem())
+	loop.AddSystem(game.FarmSystem())
 	if cfg.MondeDeTest {
 		for _, s := range testworld.Systems(atlas) {
 			loop.AddSystem(s)
@@ -440,7 +441,8 @@ func printMaps(cfg config.Config, out io.Writer) error {
 	for _, m := range mods.Modules() {
 		ids = append(ids, m.ID)
 	}
-	fmt.Fprintf(out, "Modules actifs : %s ; %d objet(s), %d recette(s)\n", strings.Join(ids, ", "), len(mods.Catalog().All()), len(mods.Recipes()))
+	fmt.Fprintf(out, "Modules actifs : %s ; %d objet(s), %d recette(s), %d culture(s), %d animal(aux)\n", strings.Join(ids, ", "),
+		len(mods.Catalog().All()), len(mods.Recipes()), len(mods.Crops()), len(mods.Animals()))
 	for _, name := range atlas.Names() {
 		m, _ := atlas.Get(name)
 		fmt.Fprintf(out, "\n%s — %d×%d cases de %d×%d px, %d cases bloquées\n",

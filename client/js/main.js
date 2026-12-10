@@ -4,7 +4,7 @@
 import { Connexion } from "./net.js";
 import { SceneMonde } from "./monde.js";
 import { ACTIONS, Touches, TOUCHE_ECHAP, nomTouche } from "./touches.js";
-import { Inventaire } from "./inventaire.js";
+import { Inventaire, verbePose } from "./inventaire.js";
 import { Artisanat } from "./artisanat.js";
 
 const $ = (id) => document.getElementById(id);
@@ -41,12 +41,13 @@ function modePose(caseSac, def) {
   const bandeau = $("mode-pose");
   bandeau.replaceChildren();
   const texte = document.createElement("span");
-  texte.textContent = `Touchez une case voisine pour poser : ${def.icone ?? ""} ${def.nom}`;
+  texte.textContent = `Touchez une case voisine — ${verbePose(def)} : ${def.icone ?? ""} ${def.nom}`;
   const annuler = document.createElement("button");
   annuler.textContent = "Annuler";
   annuler.addEventListener("click", quitterModePose);
   bandeau.append(texte, annuler);
   bandeau.hidden = false;
+  $("actions").hidden = true; // libère la vue autour du personnage (smartphone)
   scene.surClicCase = (x, y) => {
     connexion?.send({ type: "objet", operation: "poser", case: caseSac, x, y });
     quitterModePose();
@@ -55,6 +56,7 @@ function modePose(caseSac, def) {
 function quitterModePose() {
   scene.surClicCase = null;
   $("mode-pose").hidden = true;
+  afficherActions(actionsPossibles);
 }
 inventaire.surPoser = modePose;
 let dialogueOuvert = null; // dernier message « dialogue », ou null
@@ -224,7 +226,7 @@ function afficherActions(liste) {
     b.addEventListener("click", () => agir(a));
     zone.append(b);
   });
-  zone.hidden = dialogueOuvert !== null || liste.length === 0;
+  zone.hidden = dialogueOuvert !== null || liste.length === 0 || scene.surClicCase != null;
 }
 
 function agir(a) {
@@ -386,7 +388,7 @@ function remplirAide(c) {
     <h3>Agir</h3>
     <p>Près d'un panneau, d'un coffre, d'une porte ou d'un villageois, des boutons apparaissent en bas de l'écran. ${touches.raccourci("interagir")} déclenche le premier. Dans un dialogue : ${touches.raccourci("interagir")}, Entrée ou un clic pour continuer, 1 à 9 pour choisir.</p>
     <h3>Récolter et fabriquer</h3>
-    <p>Près d'un arbre, d'un rocher ou de l'étang, un bouton permet de récolter (certaines ressources demandent un outil : hache, pioche, canne à pêche). Une ressource épuisée repousse avec le temps. Le panneau Artisanat (${touches.raccourci("artisanat")}) liste les recettes et ce qu'il vous manque ; certaines se font près d'un établi.</p>
+    <p>Près d'un arbre, d'un rocher ou de l'étang, un bouton permet de récolter (certaines ressources demandent un outil : hache, pioche, canne à pêche). Une ressource épuisée repousse avec le temps. Sur votre terrain agricole, semez des graines (arrosez-les chaque jour) et installez des animaux (nourrissez-les pour qu'ils produisent). Le panneau Artisanat (${touches.raccourci("artisanat")}) liste les recettes et ce qu'il vous manque ; certaines se font près d'un établi.</p>
     <h3>Touches</h3>
     <table>${lignes}<tr><td>Fermer le panneau / Options</td><td>Échap</td></tr></table>
     <p class="note">Les touches se règlent dans Options.</p>`;

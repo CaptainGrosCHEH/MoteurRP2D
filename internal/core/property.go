@@ -91,3 +91,24 @@ type Ressource struct {
 	Stock     int    `json:"stock"`                // récoltes restantes
 	RepousseA int64  `json:"repousse_a,omitempty"` // temps de jeu (ms) où le stock revient, si épuisée
 }
+
+// Culture : une plante semée sur un terrain agricole.
+type Culture struct {
+	Plante     string       `json:"plante"` // identifiant de la culture (« ferme.carotte »)
+	Propriete  ecs.EntityID `json:"propriete"`
+	SemePar    ecs.EntityID `json:"seme_par"`
+	Croissance float64      `json:"croissance"`          // heures de jeu de croissance
+	ArroseeA   int64        `json:"arrosee_a,omitempty"` // temps de jeu (ms) du dernier arrosage
+}
+
+// Animal : un animal d'élevage installé sur un terrain agricole.
+type Animal struct {
+	Espece      string       `json:"espece"` // identifiant de l'animal (« ferme.poule »)
+	Propriete   ecs.EntityID `json:"propriete"`
+	InstallePar ecs.EntityID `json:"installe_par"`
+	NourriA     int64        `json:"nourri_a,omitempty"` // temps de jeu (ms) du dernier repas
+	Progression float64      `json:"progression"`        // heures (nourri) vers la prochaine production
+	Pret        int          `json:"pret"`               // production à collecter
+	Pause       float64      `json:"pause,omitempty"`    // secondes avant le prochain pas
+	Hasard      uint64       `json:"hasard"`             // générateur pseudo-aléatoire (promenade)
+}

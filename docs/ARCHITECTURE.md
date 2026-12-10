@@ -151,7 +151,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 3 | Protocole + client Phaser | terminé (PR #3 et #4) |
 | 4 | Actions + événements | terminé (PR #5) |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
-| 6 | Équipement, crafting, récolte, élevage, alchimie | en cours : 6a récolte et artisanat (branche `etape-6a-recolte-artisanat`) ; à venir : 6b ferme et élevage, 6c équipement, alchimie et effets temporaires |
+| 6 | Équipement, crafting, récolte, élevage, alchimie | en cours : 6a récolte et artisanat (PR #10), 6b ferme et élevage (branche `etape-6b-ferme-elevage`) ; à venir : 6c équipement, alchimie et effets temporaires |
 | 7 | Combat, magie, économie, immobilier, société | à faire |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
 | 9 | Mode créateur en jeu | à faire |
@@ -401,6 +401,33 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Client : panneau Artisanat (touche F, bouton 🔨), filtre « Réalisables », icônes des
   ressources et postes sur la carte.
 
+### Étape 6b — ce qui existe (ferme et élevage)
+
+- **Cultures et animaux déclarés par les modules** (`ferme.json`, chargé après les
+  objets) : culture = graine, produit, quantité, graines rendues, heures de croissance,
+  icônes des stades, arrosage ; animal = objet, icône, nourriture (tag), produit,
+  heures de production, stock maximal.
+- **Semer / installer** : on « pose » la graine ou l'animal sur un terrain agricole
+  (mêmes règles que les objets posés : propriétaire ou locataire, tags autorisés). Le
+  cœur crée alors une entité `core.culture` ou `core.animal` au lieu d'un objet posé.
+- `jeu.ferme` (système) : une culture pousse en heures de jeu, seulement si elle a été
+  arrosée depuis moins d'un jour quand elle le demande (outil de tag `outil:arrosoir`) ;
+  un animal nourri depuis moins d'un jour avance vers sa production, qui s'accumule
+  jusqu'au stock maximal ; il se promène case par case sans quitter son terrain.
+- Actions (propriétaire ou locataire seulement) : récolter, arroser, arracher (avec le
+  pourcentage de pousse) ; nourrir (prend un objet du tag dans le sac), collecter,
+  reprendre l'animal. Fin de location : les animaux reviennent dans le sac du locataire,
+  ses cultures sont perdues.
+- Bus : `culture_semee`, `culture_recoltee`, `animal_installe`, `animal_nourri`,
+  `production_collectee`. Sprite `icone:<emoji>` pour les cultures et les animaux.
+- Module **ferme** : graines de carotte et de blé, carotte, blé, grain, arrosoir, poule,
+  mouton, œuf, laine ; cultures carottes, blé et fleurs (avec `base.graines`) ; poule
+  (grain → œufs) et mouton (blé ou carottes → laine) ; recettes grain, pain, arrosoir.
+  Étal de la fermière au village (achat de graines et de bêtes, vente d'œufs et de
+  laine).
+- Client : « Semer » / « Installer » au lieu de « Poser », icônes qui changent avec la
+  pousse, barre d'actions masquée pendant qu'on choisit la case (smartphone).
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -422,6 +449,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   Immobilier, étape 7. Transferts d'argent entre joueurs (don, paiement) : étape 7.
 - Permis et pièces d'identité dans le registre ; menus du notaire de plus de 8 biens
   (pagination).
+- Saisons pour les cultures, maladies, mort des bêtes non nourries, reproduction ;
+  animaux qui suivent le joueur ; vol de récoltes (module crime).
 - Objets posés **bloquants** (une cabane qui empêche de passer) : nécessite des
   collisions dynamiques dans la recherche de chemin.
 - Objets posés au sol (aujourd'hui « jeter » détruit l'objet) ; poids et encombrement ;
@@ -523,5 +552,11 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   récolte.
 - 2026-12-10 — Postes de travail publics (objet Tiled `poste`) en plus des établis
   posés : un joueur sans propriété peut fabriquer au village.
+- 2026-12-10 — Étape 6b : semer et installer un animal réutilisent « poser » (mêmes
+  droits, mêmes règles de tags) ; cultures et animaux sont des entités à part entière,
+  pas des objets posés. Seuls le propriétaire et le locataire du terrain récoltent
+  (le vol de récolte relèvera du module crime).
+- 2026-12-10 — Arrosage et repas valent un jour de jeu : pas de mort des plantes ni des
+  bêtes pour l'instant (elles attendent), pour ne pas punir les joueurs absents.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

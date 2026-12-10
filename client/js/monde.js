@@ -234,6 +234,10 @@ export class SceneMonde extends Phaser.Scene {
       }
       ent.cibleX = cibleX;
       ent.cibleY = cibleY;
+      if (ent.sprite !== e.sprite && e.sprite?.startsWith("icone:")) {
+        ent.image.setText(e.sprite.slice(6)); // culture qui pousse
+      }
+      ent.sprite = e.sprite;
       if (e.sprite === "arbre" && ent.variante !== e.variante) {
         ent.variante = e.variante;
         ent.image.setScale(0.6 + 0.12 * (e.variante ?? 0));
@@ -248,13 +252,15 @@ export class SceneMonde extends Phaser.Scene {
   }
 
   creerEntite(e, x, y) {
-    // Objet posé : son icône (emoji) en attendant les graphismes.
-    if (e.sprite?.startsWith("objet:")) {
-      const icone = this.add.text(0, 0, this.iconeObjet(e.sprite.slice(6)), {
+    // Objet posé, culture, animal : une icône (emoji) en attendant les graphismes.
+    const emoji = e.sprite?.startsWith("objet:") ? this.iconeObjet(e.sprite.slice(6))
+      : e.sprite?.startsWith("icone:") ? e.sprite.slice(6) : null;
+    if (emoji !== null) {
+      const icone = this.add.text(0, 0, emoji, {
         fontFamily: "system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif", fontSize: "24px",
       }).setOrigin(0.5, 0.6).setResolution(2);
       const conteneur = this.add.container(x, y, [icone]);
-      return { conteneur, image: icone, etiquette: null, cibleX: x, cibleY: y, variante: -1 };
+      return { conteneur, image: icone, etiquette: null, cibleX: x, cibleY: y, variante: -1, sprite: e.sprite };
     }
     let texture = "inconnu";
     let origineY = 0.85;

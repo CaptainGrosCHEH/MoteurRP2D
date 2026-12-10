@@ -86,6 +86,8 @@ func Register(w *ecs.World) error {
 		ecs.Register[Document](w, "core.document"),
 		ecs.Register[PNJService](w, "core.pnj_service"),
 		ecs.Register[Ressource](w, "core.ressource"),
+		ecs.Register[Culture](w, "core.culture"),
+		ecs.Register[Animal](w, "core.animal"),
 	} {
 		if err != nil {
 			return err

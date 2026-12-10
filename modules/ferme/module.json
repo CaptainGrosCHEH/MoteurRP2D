@@ -1,0 +1,9 @@
+{
+  "id": "ferme",
+  "nom": "Ferme et élevage",
+  "version": "1.0.0",
+  "description": "Cultures (carottes, blé, fleurs) à semer sur un terrain agricole, animaux (poules, moutons) à nourrir, arrosoir et recettes de base.",
+  "requires": [],
+  "optional": ["base", "artisanat"],
+  "reglages": {}
+}

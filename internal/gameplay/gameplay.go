@@ -198,6 +198,7 @@ func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
 		list = append(list, protocol.Action{ID: ActionTalk, Libelle: "Parler à " + core.NameOf(w, other),
 			Cible: "entite:" + strconv.FormatUint(uint64(other), 10)})
 	})
+	list = append(list, e.farmActions(w, id, pos)...)
 	return append(list, e.propertyActions(w, id, pos)...)
 }
 
@@ -239,7 +240,7 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 		p.out.Send(protocol.Erreur{Type: protocol.TypeErreur, Message: "action impossible ici"})
 		return
 	}
-	if e.propertyAct(ctx, id, action, target) {
+	if e.farmAct(ctx, id, action, target) || e.propertyAct(ctx, id, action, target) {
 		e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
 		return
 	}

@@ -112,6 +112,38 @@ module absent est écartée avec un avertissement (visible avec `-verifier-carte
 fabrication est atomique : s'il manque un ingrédient ou la place pour le résultat,
 rien ne change.
 
+## ferme.json
+
+```json
+{
+  "cultures": [
+    {"id": "carotte", "nom": "Carottes", "graine": "ferme.graines_carotte", "produit": "ferme.carotte",
+     "quantite": 3, "graines_rendues": 1, "croissance_heures": 12, "etapes": ["🌱", "🌿", "🥕"], "arrosage": true}
+  ],
+  "animaux": [
+    {"id": "poule", "nom": "Poule", "objet": "ferme.poule", "icone": "🐔", "nourriture": "aliment:volaille",
+     "produit": "ferme.oeuf", "quantite": 1, "production_heures": 8, "stock_max": 3}
+  ]
+}
+```
+
+| Champ (culture) | Rôle |
+|---|---|
+| `graine` | Objet à semer : il doit être `posable` et porter un tag autorisé sur les terrains agricoles (`agricole`). Un tag `graine` fait afficher « Semer ». |
+| `produit`, `quantite` | Ce que donne la récolte (1 par défaut) |
+| `graines_rendues` | Graines rendues en plus à la récolte (0 par défaut) |
+| `croissance_heures` | Heures de jeu jusqu'à maturité |
+| `etapes` | Icônes des stades (au moins deux ; la dernière = mûre) |
+| `arrosage` | La culture ne pousse que si elle a été arrosée depuis moins d'un jour (objet de tag `outil:arrosoir`) |
+
+| Champ (animal) | Rôle |
+|---|---|
+| `objet` | Objet à installer (`posable`, tag `agricole` ; un tag `elevage` fait afficher « Installer ») ; rendu quand on reprend l'animal |
+| `icone` | Affichage sur la carte |
+| `nourriture` | Tag de ce qu'il mange ; nourri, il produit pendant un jour de jeu |
+| `produit`, `quantite`, `production_heures` | Production toutes les N heures (nourri) |
+| `stock_max` | Production accumulée au plus avant collecte (3 × quantité par défaut) |
+
 ## Règles d'indépendance
 
 - Un module **n'appelle jamais** un autre module : il publie (`jeu.emettre`) et écoute
@@ -175,6 +207,11 @@ commande, condition), pas au chargement du script.
 | `acte_etabli` | `numero`, `type` (acte_propriete, bail), `propriete` |
 | `ressource_recoltee` | `entite`, `objet`, `quantite`, `ressource` (nom de l'objet Tiled) |
 | `objet_fabrique` | `entite`, `recette`, `objet`, `quantite` |
+| `culture_semee` | `entite`, `culture`, `propriete` |
+| `culture_recoltee` | `entite`, `culture`, `objet`, `quantite` |
+| `animal_installe` | `entite`, `animal`, `propriete` |
+| `animal_nourri` | `entite`, `animal`, `objet` |
+| `production_collectee` | `entite`, `animal`, `objet`, `quantite` |
 
 Les modules peuvent publier leurs propres événements (par exemple `cloches`).
 

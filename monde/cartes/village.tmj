@@ -3055,6 +3055,30 @@
        "value": "🛠️"
       }
      ]
+    },
+    {
+     "id": 23,
+     "height": 32,
+     "name": "étal de la fermière",
+     "rotation": 0,
+     "type": "evenement",
+     "visible": true,
+     "width": 32,
+     "x": 576,
+     "y": 608,
+     "properties": [
+      {
+       "name": "declencheur",
+       "type": "string",
+       "propertytype": "declencheur",
+       "value": "action"
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "etal_fermiere"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -3065,7 +3089,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 23,
+ "nextobjectid": 24,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
