@@ -1,0 +1,308 @@
+// Package sqlitestore sauvegarde le monde dans SQLite (mode WAL), avec le
+// pilote pur Go modernc.org/sqlite (pas de CGO).
+package sqlitestore
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"time"
+
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence"
+
+	_ "modernc.org/sqlite"
+)
+
+// migrations[i] fait passer le schéma de la version i à la version i+1.
+// La version courante est stockée dans PRAGMA user_version.
+// Ne jamais modifier une migration publiée : en ajouter une nouvelle.
+var migrations = []string{
+	`CREATE TABLE meta (
+		cle    TEXT PRIMARY KEY,
+		valeur TEXT NOT NULL
+	);
+	CREATE TABLE entites (
+		id INTEGER PRIMARY KEY
+	);
+	CREATE TABLE composants (
+		entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE CASCADE,
+		type      TEXT    NOT NULL,
+		donnees   TEXT    NOT NULL,
+		PRIMARY KEY (entite_id, type)
+	);`,
+}
+
+// Clés de la table meta.
+const (
+	keyTick     = "tick"
+	keyGameTime = "temps_jeu_ms"
+	keyNextID   = "prochain_id"
+	keySavedAt  = "sauvegarde_le"
+)
+
+// Store est une base SQLite.
+type Store struct {
+	db       *sql.DB
+	readOnly bool
+}
+
+var _ persistence.Store = (*Store)(nil)
+
+// Open ouvre (ou crée) la base, active le mode WAL et applique les
+// migrations nécessaires.
+func Open(path string) (*Store, error) {
+	if dir := filepath.Dir(path); dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, fmt.Errorf("création du dossier de la base : %w", err)
+		}
+	}
+	dsn := "file:" + path +
+		"?_pragma=journal_mode(WAL)" +
+		"&_pragma=synchronous(NORMAL)" +
+		"&_pragma=foreign_keys(1)" +
+		"&_pragma=busy_timeout(5000)" +
+		"&_txlock=immediate"
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, err
+	}
+	// Un seul écrivain : le serveur. Une seule connexion évite toute
+	// contention interne.
+	db.SetMaxOpenConns(1)
+	s := &Store{db: db}
+	if err := s.migrate(context.Background()); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return s, nil
+}
+
+// OpenReadOnly ouvre une base existante en lecture seule, sans la modifier.
+// Utilisable pendant que le serveur tourne (le mode WAL le permet).
+func OpenReadOnly(path string) (*Store, error) {
+	if _, err := os.Stat(path); err != nil {
+		return nil, err
+	}
+	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro&_pragma=busy_timeout(5000)")
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	s := &Store{db: db, readOnly: true}
+	v, err := s.SchemaVersion(context.Background())
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	if v != len(migrations) {
+		db.Close()
+		return nil, fmt.Errorf("schéma en version %d, attendu %d", v, len(migrations))
+	}
+	return s, nil
+}
+
+// JournalMode renvoie le mode de journal effectif (« wal » attendu).
+func (s *Store) JournalMode(ctx context.Context) (string, error) {
+	var mode string
+	err := s.db.QueryRowContext(ctx, "PRAGMA journal_mode").Scan(&mode)
+	return mode, err
+}
+
+// SchemaVersion renvoie la version du schéma.
+func (s *Store) SchemaVersion(ctx context.Context) (int, error) {
+	var v int
+	err := s.db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&v)
+	return v, err
+}
+
+func (s *Store) migrate(ctx context.Context) error {
+	v, err := s.SchemaVersion(ctx)
+	if err != nil {
+		return fmt.Errorf("lecture de la version du schéma : %w", err)
+	}
+	if v > len(migrations) {
+		return fmt.Errorf("la base est en version %d, ce serveur ne connaît que la version %d : mettez le serveur à jour", v, len(migrations))
+	}
+	for ; v < len(migrations); v++ {
+		tx, err := s.db.BeginTx(ctx, nil)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, migrations[v]); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("migration %d → %d : %w", v, v+1, err)
+		}
+		if _, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", v+1)); err != nil {
+			tx.Rollback()
+			return err
+		}
+		if err := tx.Commit(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Load implémente persistence.Store.
+func (s *Store) Load(ctx context.Context) (*persistence.State, error) {
+	meta := map[string]string{}
+	rows, err := s.db.QueryContext(ctx, "SELECT cle, valeur FROM meta")
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		meta[k] = v
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if _, ok := meta[keyTick]; !ok {
+		return nil, nil // base vide : aucun monde sauvegardé
+	}
+
+	st := &persistence.State{}
+	if st.Clock.Tick, err = strconv.ParseUint(meta[keyTick], 10, 64); err != nil {
+		return nil, fmt.Errorf("meta %s : %w", keyTick, err)
+	}
+	if st.Clock.GameTimeMs, err = strconv.ParseInt(meta[keyGameTime], 10, 64); err != nil {
+		return nil, fmt.Errorf("meta %s : %w", keyGameTime, err)
+	}
+	next, err := strconv.ParseUint(meta[keyNextID], 10, 64)
+	if err != nil {
+		return nil, fmt.Errorf("meta %s : %w", keyNextID, err)
+	}
+	st.World.NextID = ecs.EntityID(next)
+	if t, err := time.Parse(time.RFC3339Nano, meta[keySavedAt]); err == nil {
+		st.SavedAt = t
+	}
+
+	// Entités, puis composants, dans l'ordre des identifiants.
+	idx := map[ecs.EntityID]int{}
+	rows, err = s.db.QueryContext(ctx, "SELECT id FROM entites ORDER BY id")
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		idx[ecs.EntityID(id)] = len(st.World.Entities)
+		st.World.Entities = append(st.World.Entities, ecs.EntitySnapshot{
+			ID: ecs.EntityID(id), Components: map[string]json.RawMessage{},
+		})
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	rows, err = s.db.QueryContext(ctx, "SELECT entite_id, type, donnees FROM composants")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var typ, data string
+		if err := rows.Scan(&id, &typ, &data); err != nil {
+			return nil, err
+		}
+		i, ok := idx[ecs.EntityID(id)]
+		if !ok {
+			return nil, fmt.Errorf("composant %q rattaché à une entité %d absente", typ, id)
+		}
+		st.World.Entities[i].Components[typ] = json.RawMessage(data)
+	}
+	return st, rows.Err()
+}
+
+// Save implémente persistence.Store. Tout est écrit dans une seule
+// transaction : en cas de coupure, la base garde l'état précédent complet.
+func (s *Store) Save(ctx context.Context, st *persistence.State) (err error) {
+	if st == nil {
+		return errors.New("état nil")
+	}
+	if s.readOnly {
+		return errors.New("base ouverte en lecture seule")
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			tx.Rollback()
+		}
+	}()
+
+	// Sauvegarde complète : on remplace tout. Suffisant pour l'instant ;
+	// une sauvegarde incrémentale (entités modifiées seulement) viendra
+	// quand le monde grossira.
+	if _, err = tx.ExecContext(ctx, "DELETE FROM composants"); err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, "DELETE FROM entites"); err != nil {
+		return err
+	}
+	insE, err := tx.PrepareContext(ctx, "INSERT INTO entites (id) VALUES (?)")
+	if err != nil {
+		return err
+	}
+	defer insE.Close()
+	insC, err := tx.PrepareContext(ctx, "INSERT INTO composants (entite_id, type, donnees) VALUES (?, ?, ?)")
+	if err != nil {
+		return err
+	}
+	defer insC.Close()
+	for _, e := range st.World.Entities {
+		if _, err = insE.ExecContext(ctx, int64(e.ID)); err != nil {
+			return fmt.Errorf("entité %d : %w", e.ID, err)
+		}
+		for typ, data := range e.Components {
+			if _, err = insC.ExecContext(ctx, int64(e.ID), typ, string(data)); err != nil {
+				return fmt.Errorf("composant %q de l'entité %d : %w", typ, e.ID, err)
+			}
+		}
+	}
+
+	savedAt := st.SavedAt
+	if savedAt.IsZero() {
+		savedAt = time.Now()
+	}
+	meta := map[string]string{
+		keyTick:     strconv.FormatUint(st.Clock.Tick, 10),
+		keyGameTime: strconv.FormatInt(st.Clock.GameTimeMs, 10),
+		keyNextID:   strconv.FormatUint(uint64(st.World.NextID), 10),
+		keySavedAt:  savedAt.UTC().Format(time.RFC3339Nano),
+	}
+	for k, v := range meta {
+		if _, err = tx.ExecContext(ctx,
+			"INSERT INTO meta (cle, valeur) VALUES (?, ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur",
+			k, v); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// Close ferme la base (et fusionne le journal WAL dans le fichier principal).
+func (s *Store) Close() error {
+	if !s.readOnly {
+		_, _ = s.db.Exec("PRAGMA wal_checkpoint(TRUNCATE)")
+	}
+	return s.db.Close()
+}

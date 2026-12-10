@@ -1,0 +1,20 @@
+{
+  "monde": {
+    "ticks_par_seconde": 10,
+    "echelle_temps": 12,
+    "heure_aube": 6,
+    "heure_crepuscule": 20,
+    "duree_transition_minutes": 60,
+    "heure_depart": 8
+  },
+  "persistance": {
+    "chemin": "data/monde.db",
+    "intervalle_sauvegarde_s": 30
+  },
+  "journal": {
+    "niveau": "info",
+    "format": "texte",
+    "fichier": ""
+  },
+  "monde_de_test": true
+}

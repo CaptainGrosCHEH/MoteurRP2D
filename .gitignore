@@ -1,0 +1,12 @@
+# Exécutables
+/moteurrp2d
+/moteurrp2d.exe
+/bin/
+
+# Données locales du monde et configuration locale
+/data/
+/config.json
+*.db
+*.db-wal
+*.db-shm
+*.log
