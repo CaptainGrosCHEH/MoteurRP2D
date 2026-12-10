@@ -6,6 +6,7 @@ import { SceneMonde } from "./monde.js";
 import { ACTIONS, Touches, TOUCHE_ECHAP, nomTouche } from "./touches.js";
 import { Inventaire, verbePose, nomCarac, texteEffet, duree } from "./inventaire.js";
 import { Artisanat } from "./artisanat.js";
+import { Commerce } from "./commerce.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -113,6 +114,7 @@ function afficherVie() {
 }
 const inventaire = new Inventaire((msg) => connexion?.send(msg));
 const artisanat = new Artisanat((msg) => connexion?.send(msg), inventaire);
+const commerce = new Commerce((msg) => connexion?.send(msg), inventaire);
 scene.iconeObjet = (id) => inventaire.def(id).icone || "▪";
 
 // Mode « poser » : le prochain clic sur la carte choisit la case.
@@ -226,6 +228,29 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
     if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
   c.on("ressources", (msg) => scene.appliquerRessources(msg));
+  c.on("echange", (msg) => {
+    if (msg.etat === "ferme") {
+      commerce.echange = null;
+      if (msg.raison) afficherMessage(msg.raison, "info");
+      if (panneauOuvert === "echange") fermerPanneau(false);
+      return;
+    }
+    const nouveau = !commerce.echange || commerce.echange.etat !== msg.etat;
+    commerce.echange = msg;
+    PANNEAUX.echange.titre = `Échange avec ${msg.autre.nom}`;
+    if (panneauOuvert === "echange" && !nouveau) rafraichirPanneau();
+    else ouvrirPanneau("echange", true);
+  });
+  c.on("boutique", (msg) => {
+    commerce.boutique = msg;
+    PANNEAUX.boutique.titre = msg.gerant ? `Mon étal — ${msg.nom}` : `Étal de ${msg.vendeur}`;
+    if (panneauOuvert === "boutique") rafraichirPanneau();
+    else ouvrirPanneau("boutique", true);
+  });
+  c.on("boutique_fermee", () => {
+    commerce.boutique = null;
+    if (panneauOuvert === "boutique") fermerPanneau(false);
+  });
   c.on("combat", (msg) => scene.afficherCoup(msg));
   c.on("sort_lance", (msg) => {
     recharges.set(msg.sort, { fin: performance.now() + msg.recharge_s * 1000, duree: msg.recharge_s * 1000 });
@@ -396,12 +421,19 @@ const PANNEAUX = {
   inventaire: { titre: "Inventaire", remplir: (c) => inventaire.remplirInventaire(c) },
   coffre: { titre: "Coffre", remplir: (c) => inventaire.remplirCoffre(c) },
   artisanat: { titre: "Artisanat", remplir: (c) => artisanat.remplir(c) },
+  echange: { titre: "Échange", remplir: (c) => commerce.remplirEchange(c) },
+  boutique: { titre: "Étal", remplir: (c) => commerce.remplirBoutique(c) },
   options: { titre: "Options", remplir: remplirOptions },
   aide: { titre: "Aide", remplir: remplirAide },
 };
 
-function ouvrirPanneau(id) {
-  if (panneauOuvert === id) return fermerPanneau();
+function ouvrirPanneau(id, forcer = false) {
+  if (panneauOuvert === id) {
+    if (!forcer) return fermerPanneau();
+    $("panneau-titre").textContent = PANNEAUX[id].titre;
+    PANNEAUX[id].remplir($("panneau-contenu"));
+    return;
+  }
   if (panneauOuvert) fermerPanneau();
   panneauOuvert = id;
   captureTouche = null;
@@ -413,7 +445,7 @@ function ouvrirPanneau(id) {
 
 // Redessine le panneau ouvert (après une mise à jour reçue du serveur).
 function rafraichirPanneau() {
-  if (panneauOuvert === "inventaire" || panneauOuvert === "coffre" || panneauOuvert === "artisanat") {
+  if (["inventaire", "coffre", "artisanat", "echange", "boutique"].includes(panneauOuvert)) {
     PANNEAUX[panneauOuvert].remplir($("panneau-contenu"));
   }
 }
@@ -423,6 +455,15 @@ function fermerPanneau(prevenirServeur = true) {
   if (panneauOuvert === "coffre" && prevenirServeur && inventaire.coffre) {
     connexion?.send({ type: "objet", operation: "fermer_conteneur" });
     inventaire.coffre = null;
+  }
+  // Fermer la fenêtre d'échange l'annule ; celle de l'étal le ferme.
+  if (panneauOuvert === "echange" && prevenirServeur && commerce.echange) {
+    connexion?.send({ type: "echange", operation: commerce.echange.etat === "demande" ? "refuser" : "annuler" });
+    commerce.echange = null;
+  }
+  if (panneauOuvert === "boutique" && prevenirServeur && commerce.boutique) {
+    connexion?.send({ type: "boutique", operation: "fermer" });
+    commerce.boutique = null;
   }
   if (panneauOuvert === "inventaire") {
     inventaire.selection = null;
@@ -530,6 +571,8 @@ function remplirAide(c) {
     <p>Lapins, loups et sangliers vivent autour du village. Près d'une bête, « Attaquer » (ou ${touches.raccourci("interagir")}) porte un coup ; la force (arme) augmente les dégâts, la défense (armure) les réduit. Loups et sangliers attaquent d'eux-mêmes si l'on s'approche. Si votre vie tombe à zéro, vous vous réveillez au village en perdant un peu d'argent. Le butin va directement dans votre sac.</p>
     <h3>Magie</h3>
     <p>Les parchemins (échoppe du mage, près de la place) apprennent des sorts : utilisez-les depuis le sac. Vos sorts apparaissent en bas à droite ; touches 1 à 5. Une boule de feu vise la bête la plus proche à portée. Le mana (jauge bleue) revient avec le temps ou avec une potion de mana ; le bâton de mage renforce vos sorts.</p>
+    <h3>Échanger et vendre</h3>
+    <p>Près d'un autre joueur, « Échanger avec… » ouvre une fenêtre où chacun met des objets et des pièces ; l'échange se fait quand les deux ont validé (une modification annule les validations). Un étal de marchand posé chez vous permet de vendre vos objets au prix choisi, même en votre absence.</p>
     <h3>Vie, équipement et potions</h3>
     <p>Votre vie s'affiche en haut à gauche, avec les effets en cours (potion, poison…). Les objets équipés améliorent vos caractéristiques (panneau Personnage). La nourriture et les potions soignent ; certaines potions ne se reprennent qu'après un temps de recharge. Attention aux champignons crus !</p>
     <h3>Touches</h3>

@@ -21,6 +21,8 @@ const (
 	TypePing              = "ping"
 	TypeFabriquer         = "fabriquer"
 	TypeLancer            = "lancer"
+	TypeEchange           = "echange"  // aussi serveur → client
+	TypeBoutique          = "boutique" // aussi serveur → client
 )
 
 // Types de messages du serveur vers le client.
@@ -44,6 +46,7 @@ const (
 	TypeRessources     = "ressources"
 	TypeCombat         = "combat"
 	TypeSortLance      = "sort_lance"
+	TypeBoutiqueFermee = "boutique_fermee"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -84,6 +87,13 @@ type ClientMessage struct {
 	Recette string `json:"recette,omitempty"`
 	// lancer : identifiant du sort (« module.sort »)
 	Sort string `json:"sort,omitempty"`
+	// echange (operation : proposer, accepter, refuser, offrir, retirer,
+	// argent, valider, annuler) et boutique (operation : ajouter, retirer,
+	// prix, acheter, fermer) : cible (« entite:N »), case du sac, quantite,
+	// montant, prix, numéro d'article
+	Montant int `json:"montant,omitempty"`
+	Prix    int `json:"prix,omitempty"`
+	Article int `json:"article,omitempty"`
 }
 
 // Personnage : un personnage du compte (écran de choix).
@@ -382,4 +392,50 @@ type SortLance struct {
 	Type     string  `json:"type"`
 	Sort     string  `json:"sort"`
 	Recharge float64 `json:"recharge_s"`
+}
+
+// Echange : état de l'échange en cours (ou d'une demande).
+type Echange struct {
+	Type   string `json:"type"`
+	Etat   string `json:"etat"` // demande (reçue), attente (envoyée), ouvert, ferme
+	Autre  Partie `json:"autre"`
+	Mien   Offre  `json:"mien"`
+	Sien   Offre  `json:"sien"`
+	Raison string `json:"raison,omitempty"` // fermé : pourquoi
+}
+
+// Partie : l'autre joueur d'un échange.
+type Partie struct {
+	ID  uint64 `json:"id"`
+	Nom string `json:"nom"`
+}
+
+// Offre : ce qu'un joueur met dans l'échange.
+type Offre struct {
+	Objets []Pile `json:"objets"`
+	Argent int    `json:"argent"`
+	Valide bool   `json:"valide"`
+}
+
+// Boutique : étal ouvert par le joueur (le sien ou celui d'un autre).
+type Boutique struct {
+	Type     string    `json:"type"`
+	Cible    string    `json:"cible"`
+	Nom      string    `json:"nom"`
+	Vendeur  string    `json:"vendeur"`
+	Gerant   bool      `json:"gerant"` // c'est le sien : il le gère
+	Articles []Article `json:"articles"`
+}
+
+// Article : objets en vente sur un étal.
+type Article struct {
+	Objet    string `json:"objet"`
+	Quantite int    `json:"quantite"`
+	Prix     int    `json:"prix"` // à l'unité
+	Ref      uint64 `json:"ref,omitempty"`
+}
+
+// BoutiqueFermee : l'étal n'est plus ouvert (fermé, ou trop loin).
+type BoutiqueFermee struct {
+	Type string `json:"type"`
 }

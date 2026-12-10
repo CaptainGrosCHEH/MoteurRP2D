@@ -77,3 +77,17 @@ type EffetActif struct {
 type Recharges struct {
 	Fin map[string]int64 `json:"fin,omitempty"`
 }
+
+// Boutique : un étal posé par un joueur, avec ses articles en vente. Le
+// vendeur est celui qui l'a posé (core.ObjetPose.PosePar).
+type Boutique struct {
+	Articles []Article `json:"articles,omitempty"`
+}
+
+// Article : objets en vente et prix à l'unité.
+type Article struct {
+	Objet    string `json:"objet"`
+	Quantite int    `json:"quantite"`
+	Prix     int    `json:"prix"`
+	Ref      uint64 `json:"ref,omitempty"`
+}

@@ -1,0 +1,9 @@
+{
+  "id": "commerce",
+  "nom": "Commerce",
+  "version": "1.0.0",
+  "description": "Étal de marchand : posé chez soi, il permet de vendre ses objets aux autres joueurs, même absent.",
+  "requires": [],
+  "optional": ["artisanat"],
+  "reglages": {}
+}

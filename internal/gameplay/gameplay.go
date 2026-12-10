@@ -72,6 +72,7 @@ type Engine struct {
 	walkSpeed  float64
 	combat     CombatRules
 	respawns   map[zoneKey][]int64 // réapparitions de monstres prévues (temps de jeu)
+	trades     []*trade            // échanges en cours entre joueurs
 }
 
 type player struct {
@@ -93,6 +94,9 @@ type player struct {
 	lastResources string
 	attackWait    float64            // secondes avant de pouvoir frapper de nouveau
 	spellWait     map[string]float64 // secondes avant de relancer chaque sort
+	lastTrade     string
+	shop          ecs.EntityID // étal ouvert, ou 0
+	lastShop      string
 }
 
 // New crée le moteur.
@@ -201,6 +205,7 @@ func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
 			list = append(list, protocol.Action{ID: ActionWork, Libelle: "Travailler à « " + label + " »", Cible: target, Poste: o.Str("tag")})
 		}
 	}
+	list = append(list, e.tradeActions(w, id, pos)...)
 	ecs.Each2(w, func(other ecs.EntityID, d *core.Dialogue, op *core.Position) {
 		if other == id || op.Carte != pos.Carte || math.Hypot(op.X-pos.X, op.Y-pos.Y) > entityRange {
 			return
@@ -208,6 +213,7 @@ func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
 		list = append(list, protocol.Action{ID: ActionTalk, Libelle: "Parler à " + core.NameOf(w, other),
 			Cible: "entite:" + strconv.FormatUint(uint64(other), 10)})
 	})
+	list = append(list, e.shopActions(w, id, pos)...)
 	list = append(list, e.placedStations(w, id, pos)...)
 	list = append(list, e.farmActions(w, id, pos)...)
 	return append(list, e.propertyActions(w, id, pos)...)
@@ -249,6 +255,15 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 	}
 	if !allowed {
 		p.out.Send(protocol.Erreur{Type: protocol.TypeErreur, Message: "action impossible ici"})
+		return
+	}
+	if action == ActionTrade || action == ActionShop {
+		if action == ActionTrade {
+			e.TradeOp(ctx, id, protocol.ClientMessage{Type: protocol.TypeEchange, Operation: "proposer", Cible: target})
+		} else {
+			p.shop, p.lastShop = parseEntity(target, "entite:"), ""
+		}
+		e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
 		return
 	}
 	if action == ActionAttack {
@@ -520,6 +535,7 @@ func (e *Engine) System() sim.System {
 	return sim.SystemFunc{SystemName: "jeu.declencheurs", Fn: func(ctx *sim.Context) {
 		w := ctx.World
 		e.now = ctx.Clock.GameTimeMs()
+		e.tradeTick(ctx)
 		for _, id := range sortedPlayers(e.players) {
 			p := e.players[id]
 			pos := ecs.Get[core.Position](w, id)
@@ -551,6 +567,7 @@ func (e *Engine) System() sim.System {
 			e.sendRecipes(w, id, p)
 			e.sendCharacter(w, id, p)
 			e.sendResources(w, p, pos.Carte)
+			e.sendShop(w, id, p)
 		}
 	}}
 }

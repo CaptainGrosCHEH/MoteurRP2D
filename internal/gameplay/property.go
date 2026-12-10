@@ -372,6 +372,29 @@ func (e *Engine) endLease(ctx *sim.Context, pid ecs.EntityID, reason string) (ba
 	bag := ecs.Get[core.Inventaire](w, tenant)
 	for _, oid := range placed {
 		op := ecs.Get[core.ObjetPose](w, oid)
+		if b := ecs.Get[core.Boutique](w, oid); b != nil && len(b.Articles) > 0 {
+			// Étal garni : tout revient (articles compris) ou rien.
+			gifts := []core.Pile{{Objet: op.Objet, Quantite: 1}}
+			for _, a := range b.Articles {
+				gifts = append(gifts, core.Pile{Objet: a.Objet, Quantite: a.Quantite, Ref: a.Ref})
+			}
+			trial := core.Inventaire{}
+			if bag != nil {
+				trial.Cases = slices.Clone(bag.Cases)
+			}
+			ok := bag != nil
+			for _, g := range gifts {
+				ok = ok && e.addPile(&trial, g)
+			}
+			if ok {
+				bag.Cases = trial.Cases
+				w.Destroy(oid)
+				back++
+			} else {
+				left++
+			}
+			continue
+		}
 		if bag != nil && e.catalog().Add(bag, op.Objet, 1) == 0 {
 			w.Destroy(oid)
 			back++
@@ -492,6 +515,9 @@ func (e *Engine) place(ctx *sim.Context, id ecs.EntityID, slot, x, y int) error 
 	ecs.Add(w, oid, core.ObjetPose{Objet: d.ID, PosePar: id, Propriete: pid})
 	ecs.Add(w, oid, core.Nom{Valeur: d.Nom})
 	ecs.Add(w, oid, core.Apparence{Sprite: "objet:" + d.ID})
+	if d.HasTag("commerce") {
+		ecs.Add(w, oid, core.Boutique{}) // étal : on y met des articles en vente
+	}
 	ctx.RequestSave()
 	e.publish(ctx, EventItemPlaced, bus.Data{"entite": uint64(id), "objet": d.ID, "propriete": prop.Nom})
 	return nil
@@ -503,6 +529,10 @@ func (e *Engine) pickUp(ctx *sim.Context, id, oid ecs.EntityID) {
 	op := ecs.Get[core.ObjetPose](w, oid)
 	bag := ecs.Get[core.Inventaire](w, id)
 	if op == nil || bag == nil {
+		return
+	}
+	if b := ecs.Get[core.Boutique](w, oid); b != nil && len(b.Articles) > 0 {
+		e.notify(id, "Retirez d'abord les articles de l'étal.")
 		return
 	}
 	if e.catalog().Add(bag, op.Objet, 1) > 0 {

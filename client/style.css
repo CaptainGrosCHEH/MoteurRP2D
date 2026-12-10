@@ -444,6 +444,19 @@ details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; 
 }
 #dialogue-saisie button { padding: 8px 14px; border: 0; border-radius: 6px; background: #c9a96a; color: #111; font-weight: 600; }
 
+/* Échange et étal */
+#panneau-contenu input.petit { width: 70px; padding: 4px 6px; border: 1px solid #4a556b; border-radius: 4px; background: #11151d; color: var(--texte); font: inherit; }
+#panneau-contenu .champ { display: inline-flex; align-items: center; gap: 6px; margin: 4px 10px 6px 0; }
+.offres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.offre { border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; padding: 6px 8px; }
+.offre.valide { border-color: #9be36b; }
+.offre ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.offre li.retirable { cursor: pointer; }
+.offre li.retirable:hover { text-decoration: line-through; }
+.article { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.article .nom { flex: 1; }
+.article button.fabriquer, #panneau-contenu .boutons button.fabriquer { width: auto; padding: 6px 10px; border: 0; border-radius: 6px; background: var(--accent); color: white; }
+
 /* Panneau Artisanat */
 #panneau-contenu .filtres { margin: 0 0 10px; }
 #panneau-contenu .filtres button.actif { border-color: var(--accent); background: rgba(61, 123, 224, 0.35); }

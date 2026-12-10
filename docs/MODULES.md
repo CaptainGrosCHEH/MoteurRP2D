@@ -76,7 +76,7 @@ Dans `config.json` (l'administration prendra le relais à l'étape 8) :
 | `pile_max` | Nombre par case (1 par défaut : non empilable) |
 | `emplacement` | S'équipe : `tete`, `cou`, `torse`, `mains`, `jambes`, `pieds`, `main_droite`, `main_gauche`, `anneau` |
 | `utilisable` | Propose « Utiliser » (publie `objet_utilise`) |
-| `posable` | Peut être posé sur une propriété (selon ses tags et le type de bien) |
+| `posable` | Peut être posé sur une propriété (selon ses tags et le type de bien). Avec le tag `commerce`, l'objet posé devient un **étal** où son propriétaire met des objets en vente. |
 | `consommable` | Utilisable, et disparaît quand on l'utilise |
 | `bonus` | Caractéristiques ajoutées tant que l'objet est équipé : `{"defense": 2, "vitesse": 0.2}` (vitesse : 0,2 = +20 %) |
 | `soin` | Points de vie rendus quand on l'utilise (négatif : perdus) |
@@ -287,6 +287,8 @@ commande, condition), pas au chargement du script.
 | `animal_nourri` | `entite`, `animal`, `objet` |
 | `production_collectee` | `entite`, `animal`, `objet`, `quantite` |
 | `effet_debut` | `entite`, `effet` |
+| `echange_conclu` | `a`, `b` (les deux joueurs) |
+| `achat_etal` | `acheteur`, `vendeur`, `objet`, `quantite`, `prix` (total) |
 | `sort_appris` | `entite`, `sort` |
 | `sort_lance` | `entite`, `sort`, `cible` (monstre visé, 0 pour soi) |
 | `monstre_tue` | `entite` (vainqueur), `monstre`, `carte` |

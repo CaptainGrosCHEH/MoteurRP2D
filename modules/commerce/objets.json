@@ -1,0 +1,5 @@
+{
+  "objets": [
+    {"id": "etal", "nom": "Étal de marchand", "icone": "🏪", "description": "Posez-le dans votre maison ou sur un terrain constructible, puis mettez-y des objets en vente : les acheteurs paient directement dans votre bourse.", "tags": ["meuble", "commerce"], "posable": true}
+  ]
+}

@@ -26,7 +26,7 @@
   },
   "modules": {
     "dossier": "modules",
-    "actifs": ["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie"],
+    "actifs": ["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie", "commerce"],
     "reglages": {
       "cloches": {"heure_debut": 7, "heure_fin": 21}
     }
