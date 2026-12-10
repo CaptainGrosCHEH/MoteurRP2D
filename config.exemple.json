@@ -35,6 +35,16 @@
     "taille_sac": 24,
     "taille_coffre": 12
   },
+  "economie": {
+    "argent_depart": 200
+  },
+  "proprietes": {
+    "tags_autorises": {
+      "maison": ["meuble", "decoration"],
+      "terrain_agricole": ["agricole", "cloture", "decoration"],
+      "terrain_constructible": ["construction", "cloture", "decoration", "meuble"]
+    }
+  },
   "persistance": {
     "chemin": "data/monde.db",
     "intervalle_sauvegarde_s": 30

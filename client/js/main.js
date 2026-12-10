@@ -31,6 +31,30 @@ let heure = null;
 let derniereErreurFatale = "";
 let actionsPossibles = []; // dernier message « actions »
 const inventaire = new Inventaire((msg) => connexion?.send(msg));
+scene.iconeObjet = (id) => inventaire.def(id).icone || "▪";
+
+// Mode « poser » : le prochain clic sur la carte choisit la case.
+function modePose(caseSac, def) {
+  fermerPanneau();
+  const bandeau = $("mode-pose");
+  bandeau.replaceChildren();
+  const texte = document.createElement("span");
+  texte.textContent = `Touchez une case voisine pour poser : ${def.icone ?? ""} ${def.nom}`;
+  const annuler = document.createElement("button");
+  annuler.textContent = "Annuler";
+  annuler.addEventListener("click", quitterModePose);
+  bandeau.append(texte, annuler);
+  bandeau.hidden = false;
+  scene.surClicCase = (x, y) => {
+    connexion?.send({ type: "objet", operation: "poser", case: caseSac, x, y });
+    quitterModePose();
+  };
+}
+function quitterModePose() {
+  scene.surClicCase = null;
+  $("mode-pose").hidden = true;
+}
+inventaire.surPoser = modePose;
 let dialogueOuvert = null; // dernier message « dialogue », ou null
 
 // --- Écrans ---
@@ -44,6 +68,7 @@ function montrer(ecran) {
     arreterMarche();
     fermerDialogue();
     afficherActions([]);
+    quitterModePose();
   }
 }
 
@@ -105,7 +130,9 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   });
   c.on("inventaire", (msg) => {
     inventaire.definir(msg);
+    $("hud-solde").textContent = `💰 ${msg.solde} pièces`;
     rafraichirPanneau();
+    if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
   c.on("conteneur", (msg) => {
     inventaire.coffre = msg;
@@ -301,13 +328,25 @@ function rafraichirPersonnage(c = $("panneau-contenu")) {
       <tr><td>Carte</td><td id="p-carte"></td></tr>
       <tr><td>Position</td><td id="p-pos"></td></tr>
       <tr><td>Heure du monde</td><td id="p-heure"></td></tr>
+      <tr><td>Argent</td><td id="p-solde"></td></tr>
     </table>
-    <p class="note">Caractéristiques, compétences et équipement viendront avec les modules.</p>`;
+    <h3>Biens</h3>
+    <ul class="liste-biens" id="p-biens"></ul>
+    <p class="note">Caractéristiques et compétences viendront avec les modules.</p>`;
   c.querySelector("#p-nom").textContent = moi?.nom ?? "";
   c.querySelector("#p-compte").textContent = compte?.compte ?? "";
   c.querySelector("#p-carte").textContent = pos?.carte ?? "";
   c.querySelector("#p-pos").textContent = pos ? `${pos.x} ; ${pos.y}` : "";
   c.querySelector("#p-heure").textContent = h;
+  c.querySelector("#p-solde").textContent = `${inventaire.solde} pièces`;
+  const types = { maison: "maison", terrain_agricole: "terrain agricole", terrain_constructible: "terrain constructible" };
+  const biens = c.querySelector("#p-biens");
+  if (inventaire.proprietes.length === 0) biens.innerHTML = "<li>Aucun.</li>";
+  for (const b of inventaire.proprietes) {
+    const li = document.createElement("li");
+    li.textContent = `${b.nom} — ${types[b.type] ?? b.type}, ${b.role}${b.loyer ? ` (${b.loyer} pièces/jour)` : ""}`;
+    biens.append(li);
+  }
 }
 
 function remplirAide(c) {
@@ -476,6 +515,11 @@ window.addEventListener("keydown", (ev) => {
     }
   }
 
+  if (t === TOUCHE_ECHAP && scene.surClicCase) {
+    ev.preventDefault();
+    quitterModePose();
+    return;
+  }
   if (t === TOUCHE_ECHAP) {
     ev.preventDefault();
     if (panneauOuvert) fermerPanneau();

@@ -150,7 +150,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 2 | Cartes Tiled, types perso, collisions, chemins | terminé (PR #2) |
 | 3 | Protocole + client Phaser | terminé (PR #3 et #4) |
 | 4 | Actions + événements | terminé (PR #5) |
-| 5 | Inventaires, monnaie, propriété, chargeur de modules | en cours : 5a chargeur de modules (PR #6) et 5b objets et inventaires (branche `etape-5b-objets-inventaires`) terminés ; 5c monnaie et propriété à faire |
+| 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (branche `etape-5c-monnaie-proprietes`) |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | à faire |
 | 7 | Combat, magie, économie, immobilier, société | à faire |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
@@ -323,7 +323,37 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   lettre se trouve sous la dalle gravée, la clé dans le coffre de la place, le coffre de
   la maison est verrouillé.
 
-### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5b)
+### Étape 5c — ce qui existe
+
+- `internal/economy` : **grand livre**. Soldes (`core.bourse`) modifiés uniquement par
+  des transactions atomiques et numérotées : création (source), puits, transfert ;
+  découvert refusé. **Journal** (table `transactions`, migration 3) écrit dans la même
+  transaction SQLite que le monde, en ajout seul, idempotent (une sauvegarde rejouée
+  n'écrit rien en double) ; numérotation reprise après redémarrage. Masse monétaire
+  vérifiable (création − puits). Commande `-transactions N`.
+- Argent de départ (réglable) donné une seule fois par personnage.
+- **Propriétés** : objet Tiled `propriete` (`type` maison / terrain_agricole /
+  terrain_constructible, `prix`, `loyer`, `carte_interieure` pour une maison) ; une
+  entité par bien (`core.propriete` + `core.titre` : propriétaire, locataire, prix,
+  loyer). Actions : consulter, **acheter** et **louer** à la commune (avec
+  confirmation), rendre ; **loyers prélevés chaque jour de jeu à minuit** (vers le
+  propriétaire, ou le puits si c'est la commune) ; impayé = fin de location.
+- **Objets posés** (`core.objet_pose`) : le propriétaire ou le locataire pose et ramasse
+  à volonté les objets `posable` sur son bien (case voisine), selon les tags autorisés
+  par type (`proprietes.tags_autorises`). Visibles de tous, sauvegardés ; à la fin d'une
+  location, ils reviennent dans le sac du locataire.
+- Événements : commandes `payer` (arrête l'événement si l'argent manque) et `recevoir`,
+  condition `argent`. Lua : `jeu.solde`, `jeu.crediter`, `jeu.debiter`,
+  `jeu.transferer`. Bus : `propriete_achetee`, `propriete_louee`, `location_terminee`,
+  `objet_pose`, `objet_ramasse`.
+- Protocole **v5** (solde et biens dans `inventaire`, opération `poser`). Client : solde
+  dans l'en-tête, biens dans le panneau Personnage, bouton « Poser » puis choix de la
+  case, objets posés affichés, contours et noms des biens sur la carte.
+- Démonstration : maison du forgeron (500 / 20 par jour), champ de l'est (150 / 5),
+  parcelle du nord (250 / 10) ; étal du marché (chaise, lit, fleurs, lanterne,
+  graines, clôtures, cabane) ; 50 pièces sous la dalle gravée.
+
+### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
 - Effets temporaires (buffs, poisons, recharges) : étape 4 ou 5.
@@ -340,6 +370,11 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - API HTTP + WebSocket public en lecture seule pour le site.
 - HTTPS : à faire par le reverse proxy (Caddy ou nginx) devant le serveur.
 - Conditions « permis requis » sur les actions : avec les documents officiels.
+- Vente et location **entre joueurs** (actes, baux, mise en vente par le propriétaire,
+  prix libres) : module Immobilier, étape 7. Transferts d'argent entre joueurs (don,
+  paiement) : étape 7 (économie).
+- Objets posés **bloquants** (une cabane qui empêche de passer) : nécessite des
+  collisions dynamiques dans la recherche de chemin.
 - Objets posés au sol (aujourd'hui « jeter » détruit l'objet) ; poids et encombrement ;
   objets uniques avec données propres (durabilité, inscription).
 - Commande `attendre` et événements « en parallèle » (PNJ qui se déplacent selon un
@@ -420,5 +455,11 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   (contenu de départ dans Tiled), donc sauvegardés comme le reste du monde.
 - 2026-12-10 — Un objet d'un module désactivé est conservé (inutilisable) plutôt que
   supprimé.
+- 2026-12-10 — Étape 5c : journal de la monnaie dans la base, écrit avec le monde dans
+  une seule transaction ; idempotent par numéro de transaction.
+- 2026-12-10 — Trois types de propriété demandés : maison (toute la carte intérieure),
+  terrain agricole, terrain constructible ; propriétaire et locataire y posent et
+  ramassent librement les objets autorisés pour le type (réglable).
+- 2026-12-10 — Achat et location à la commune dès maintenant ; entre joueurs à l'étape 7.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

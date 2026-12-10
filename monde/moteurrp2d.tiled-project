@@ -19,9 +19,21 @@
             "valuesAsFlags": false
         },
         {
+            "id": 2,
+            "name": "type_propriete",
+            "storageType": "string",
+            "type": "enum",
+            "values": [
+                "maison",
+                "terrain_agricole",
+                "terrain_constructible"
+            ],
+            "valuesAsFlags": false
+        },
+        {
             "color": "#ffd08020",
             "drawFill": true,
-            "id": 2,
+            "id": 3,
             "members": [
                 {
                     "name": "carte_cible",
@@ -43,7 +55,7 @@
         {
             "color": "#ff2080ff",
             "drawFill": true,
-            "id": 3,
+            "id": 4,
             "name": "point",
             "type": "class",
             "useAs": [
@@ -53,7 +65,7 @@
         {
             "color": "#4000a000",
             "drawFill": true,
-            "id": 4,
+            "id": 5,
             "name": "zone",
             "type": "class",
             "useAs": [
@@ -63,7 +75,7 @@
         {
             "color": "#80ff0000",
             "drawFill": true,
-            "id": 5,
+            "id": 6,
             "name": "obstacle",
             "type": "class",
             "useAs": [
@@ -73,7 +85,7 @@
         {
             "color": "#ffa06000",
             "drawFill": true,
-            "id": 6,
+            "id": 7,
             "members": [
                 {
                     "name": "verrouille",
@@ -100,7 +112,7 @@
         {
             "color": "#ffff00ff",
             "drawFill": true,
-            "id": 7,
+            "id": 8,
             "members": [
                 {
                     "name": "pnj",
@@ -127,7 +139,7 @@
         {
             "color": "#ff00c0c0",
             "drawFill": true,
-            "id": 8,
+            "id": 9,
             "members": [
                 {
                     "name": "declencheur",
@@ -147,6 +159,39 @@
                 }
             ],
             "name": "evenement",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#40ffd700",
+            "drawFill": true,
+            "id": 10,
+            "members": [
+                {
+                    "name": "type",
+                    "propertyType": "type_propriete",
+                    "type": "string",
+                    "value": "terrain_constructible"
+                },
+                {
+                    "name": "prix",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "loyer",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "carte_interieure",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "propriete",
             "type": "class",
             "useAs": [
                 "object"

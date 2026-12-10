@@ -15,9 +15,10 @@ import (
 
 func sampleState(n int) *persistence.State {
 	st := &persistence.State{
-		Clock:   clock.State{Tick: 123456789, GameTimeMs: 987654321012},
-		SavedAt: time.Date(2026, 12, 10, 15, 0, 0, 123, time.UTC),
-		World:   ecs.Snapshot{NextID: ecs.EntityID(n + 10)},
+		Clock:           clock.State{Tick: 123456789, GameTimeMs: 987654321012},
+		SavedAt:         time.Date(2026, 12, 10, 15, 0, 0, 123, time.UTC),
+		World:           ecs.Snapshot{NextID: ecs.EntityID(n + 10)},
+		NextTransaction: 1,
 	}
 	for i := 1; i <= n; i++ {
 		st.World.Entities = append(st.World.Entities, ecs.EntitySnapshot{

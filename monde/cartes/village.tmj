@@ -2597,6 +2597,116 @@
       }
      ],
      "id": 9
+    },
+    {
+     "height": 160,
+     "name": "Maison du forgeron",
+     "rotation": 0,
+     "type": "propriete",
+     "visible": true,
+     "width": 192,
+     "x": 256,
+     "y": 160,
+     "properties": [
+      {
+       "name": "type",
+       "propertytype": "type_propriete",
+       "type": "string",
+       "value": "maison"
+      },
+      {
+       "name": "prix",
+       "type": "int",
+       "value": 500
+      },
+      {
+       "name": "loyer",
+       "type": "int",
+       "value": 20
+      },
+      {
+       "name": "carte_interieure",
+       "type": "string",
+       "value": "maison"
+      }
+     ],
+     "id": 10
+    },
+    {
+     "height": 192,
+     "name": "Champ de l'est",
+     "rotation": 0,
+     "type": "propriete",
+     "visible": true,
+     "width": 224,
+     "x": 864,
+     "y": 576,
+     "properties": [
+      {
+       "name": "type",
+       "propertytype": "type_propriete",
+       "type": "string",
+       "value": "terrain_agricole"
+      },
+      {
+       "name": "prix",
+       "type": "int",
+       "value": 150
+      },
+      {
+       "name": "loyer",
+       "type": "int",
+       "value": 5
+      }
+     ],
+     "id": 11
+    },
+    {
+     "height": 192,
+     "name": "Parcelle du nord",
+     "rotation": 0,
+     "type": "propriete",
+     "visible": true,
+     "width": 192,
+     "x": 448,
+     "y": 32,
+     "properties": [
+      {
+       "name": "type",
+       "propertytype": "type_propriete",
+       "type": "string",
+       "value": "terrain_constructible"
+      },
+      {
+       "name": "prix",
+       "type": "int",
+       "value": 250
+      },
+      {
+       "name": "loyer",
+       "type": "int",
+       "value": 10
+      }
+     ],
+     "id": 12
+    },
+    {
+     "height": 32,
+     "name": "étal du marché",
+     "rotation": 0,
+     "type": "evenement",
+     "visible": true,
+     "width": 32,
+     "x": 576,
+     "y": 512,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "etal_marche"
+      }
+     ],
+     "id": 13
     }
    ],
    "opacity": 1,
@@ -2607,7 +2717,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 10,
+ "nextobjectid": 14,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

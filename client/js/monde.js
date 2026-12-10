@@ -20,6 +20,8 @@ export class SceneMonde extends Phaser.Scene {
     this.miniCarte = null; // caméra de la mini-carte, ou null si masquée
     this.miniCarteVoulue = false;
     this.surZoom = null; // rappel quand le zoom change
+    this.iconeObjet = (id) => "▪"; // icône d'un objet (fournie par l'inventaire)
+    this.surClicCase = null; // si défini, un clic sur la carte l'appelle au lieu de « deplacer »
   }
 
   create() {
@@ -38,8 +40,12 @@ export class SceneMonde extends Phaser.Scene {
       const p = this.cameras.main.getWorldPoint(pointeur.x, pointeur.y);
       const x = Math.floor(p.x / this.carte.tw);
       const y = Math.floor(p.y / this.carte.th);
-      this.connexion.send({ type: "deplacer", x, y });
       this.marqueur(x, y);
+      if (this.surClicCase) {
+        this.surClicCase(x, y);
+        return;
+      }
+      this.connexion.send({ type: "deplacer", x, y });
     });
     this.input.on("wheel", (_p, _o, _dx, dy) => this.zoomer(dy > 0 ? 0.9 : 1.1));
     this.scale.on("resize", () => this.placerMiniCarte());
@@ -157,6 +163,8 @@ export class SceneMonde extends Phaser.Scene {
     this.entites.clear();
     if (this.carte) this.carte.tilemap.destroy();
 
+    for (const t of this.etiquettesProprietes ?? []) t.destroy();
+    this.etiquettesProprietes = [];
     const tilemap = this.make.tilemap({ key: cle });
     const jeux = tilemap.tilesets.map((ts) => tilemap.addTilesetImage(ts.name, images.get(ts.name)));
     tilemap.layers.forEach((donnees, i) => {
@@ -166,10 +174,33 @@ export class SceneMonde extends Phaser.Scene {
       if (!donnees.visible || donnees.name.toLowerCase() === "collisions") couche.setVisible(false);
     });
     this.carte = { nom, tilemap, tw: tilemap.tileWidth, th: tilemap.tileHeight };
+    this.dessinerProprietes(cle);
     const cam = this.cameras.main;
     cam.setBounds(0, 0, tilemap.widthInPixels, tilemap.heightInPixels);
     this.placerMiniCarte();
     if (this.dernierEtat) this.appliquerEtat(this.dernierEtat);
+  }
+
+  // Contours des propriétés (objets « propriete » de la carte), pour savoir
+  // où l'on peut acheter, louer et poser des objets.
+  dessinerProprietes(cle) {
+    this.contours?.destroy();
+    const g = this.add.graphics().setDepth(-10);
+    const couleurs = { maison: 0xe8c987, terrain_agricole: 0x9be36b, terrain_constructible: 0x6bb7e3 };
+    for (const couche of this.cache.tilemap.get(cle).data.layers) {
+      if (couche.type !== "objectgroup") continue;
+      for (const o of couche.objects ?? []) {
+        if (o.type !== "propriete" || !o.width) continue;
+        const c = couleurs[o.properties?.find?.((p) => p.name === "type")?.value] ?? 0xe8c987;
+        g.lineStyle(2, c, 0.8).strokeRect(o.x + 1, o.y + 1, o.width - 2, o.height - 2);
+        g.fillStyle(c, 0.08).fillRect(o.x, o.y, o.width, o.height);
+        const t = this.add.text(o.x + 4, o.y + 3, o.name, {
+          fontFamily: "system-ui, sans-serif", fontSize: "10px", color: "#ffffff", stroke: "#000000", strokeThickness: 3,
+        }).setResolution(2).setDepth(-9);
+        this.etiquettesProprietes = [...(this.etiquettesProprietes ?? []), t];
+      }
+    }
+    this.contours = g;
   }
 
   // Met à jour les entités (message « etat »).
@@ -205,6 +236,14 @@ export class SceneMonde extends Phaser.Scene {
   }
 
   creerEntite(e, x, y) {
+    // Objet posé : son icône (emoji) en attendant les graphismes.
+    if (e.sprite?.startsWith("objet:")) {
+      const icone = this.add.text(0, 0, this.iconeObjet(e.sprite.slice(6)), {
+        fontFamily: "system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif", fontSize: "24px",
+      }).setOrigin(0.5, 0.6).setResolution(2);
+      const conteneur = this.add.container(x, y, [icone]);
+      return { conteneur, image: icone, etiquette: null, cibleX: x, cibleY: y, variante: -1 };
+    }
     let texture = "inconnu";
     let origineY = 0.85;
     if (e.id === this.moi) texture = "moi";

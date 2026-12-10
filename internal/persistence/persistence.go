@@ -17,6 +17,26 @@ type State struct {
 	Clock   clock.State
 	World   ecs.Snapshot
 	SavedAt time.Time // heure réelle de la sauvegarde (information seulement)
+
+	// Journal : transactions monétaires faites depuis la dernière sauvegarde
+	// réussie, écrites dans la même transaction que le monde (jamais l'un
+	// sans l'autre). NextTransaction : prochain numéro à attribuer.
+	Journal         []Transaction
+	NextTransaction uint64
+}
+
+// Transaction : une ligne du journal de la monnaie.
+type Transaction struct {
+	ID       uint64    `json:"id"`
+	Tick     uint64    `json:"tick"`
+	TempsJeu int64     `json:"temps_jeu_ms"`
+	Le       time.Time `json:"le"`       // heure réelle
+	De       string    `json:"de"`       // « entite:12 », « creation »
+	Vers     string    `json:"vers"`     // « entite:7 », « puits »
+	DeNom    string    `json:"de_nom"`   // nom au moment de la transaction
+	VersNom  string    `json:"vers_nom"` //
+	Montant  int       `json:"montant"`
+	Motif    string    `json:"motif"`
 }
 
 // Store sauvegarde et recharge le monde.
@@ -26,4 +46,9 @@ type Store interface {
 	// Save remplace l'état sauvegardé, de façon atomique.
 	Save(ctx context.Context, st *State) error
 	Close() error
+}
+
+// TransactionLog permet de relire le journal (administration, -transactions).
+type TransactionLog interface {
+	RecentTransactions(ctx context.Context, limit int) ([]Transaction, error)
 }

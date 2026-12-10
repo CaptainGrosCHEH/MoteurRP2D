@@ -1,0 +1,39 @@
+{
+  "commandes": [
+    {"message": "Bonjour ! J'ai de quoi meubler et cultiver vos biens.", "nom": "Marchande"},
+    {"choix": "Que voulez-vous acheter ?", "nom": "Marchande", "options": [
+      {"texte": "Une chaise (15 pièces)", "commandes": [
+        {"payer": {"montant": 15, "motif": "achat d'une chaise au marché"}},
+        {"donner": {"objet": "base.chaise"}},
+        {"message": "Voilà votre chaise.", "nom": "Marchande"}
+      ]},
+      {"texte": "Un lit (40 pièces)", "commandes": [
+        {"payer": {"montant": 40, "motif": "achat d'un lit au marché"}},
+        {"donner": {"objet": "base.lit"}},
+        {"message": "Un bon lit, vous verrez.", "nom": "Marchande"}
+      ]},
+      {"texte": "Un pot de fleurs (5 pièces)", "commandes": [
+        {"payer": {"montant": 5, "motif": "achat de fleurs au marché"}},
+        {"donner": {"objet": "base.fleurs"}}
+      ]},
+      {"texte": "Une lanterne (12 pièces)", "commandes": [
+        {"payer": {"montant": 12, "motif": "achat d'une lanterne au marché"}},
+        {"donner": {"objet": "base.lanterne"}}
+      ]},
+      {"texte": "Cinq sachets de graines (10 pièces)", "commandes": [
+        {"payer": {"montant": 10, "motif": "achat de graines au marché"}},
+        {"donner": {"objet": "base.graines", "quantite": 5}}
+      ]},
+      {"texte": "Quatre clôtures (24 pièces)", "commandes": [
+        {"payer": {"montant": 24, "motif": "achat de clôtures au marché"}},
+        {"donner": {"objet": "base.cloture", "quantite": 4}}
+      ]},
+      {"texte": "Une cabane en kit (90 pièces)", "commandes": [
+        {"payer": {"montant": 90, "motif": "achat d'une cabane au marché"}},
+        {"donner": {"objet": "base.cabane"}},
+        {"message": "À monter sur un terrain constructible !", "nom": "Marchande"}
+      ]},
+      {"texte": "Rien, merci"}
+    ]}
+  ]
+}

@@ -5,7 +5,7 @@
 package protocol
 
 // Version est incrémentée à chaque changement incompatible.
-const Version = 4
+const Version = 5
 
 // Types de messages du client vers le serveur.
 const (
@@ -65,8 +65,9 @@ type ClientMessage struct {
 	// pour un simple message
 	Choix int `json:"choix,omitempty"`
 	// objet : opération sur les objets (utiliser, equiper, desequiper,
-	// jeter, ranger, prendre, deposer, fermer_conteneur), case concernée,
-	// case de destination (ranger), emplacement (desequiper), quantité (jeter)
+	// jeter, ranger, prendre, deposer, poser, fermer_conteneur), case
+	// concernée, case de destination (ranger), emplacement (desequiper),
+	// quantité (jeter) ; poser utilise aussi x et y (case de la carte)
 	Operation   string `json:"operation,omitempty"`
 	Case        int    `json:"case,omitempty"`
 	Vers        int    `json:"vers,omitempty"`
@@ -192,6 +193,7 @@ type DefObjet struct {
 	PileMax     int      `json:"pile_max"`
 	Emplacement string   `json:"emplacement,omitempty"`
 	Utilisable  bool     `json:"utilisable,omitempty"`
+	Posable     bool     `json:"posable,omitempty"`
 }
 
 // Objets : catalogue des objets (à la connexion et après un rechargement).
@@ -212,6 +214,16 @@ type Inventaire struct {
 	Sac          []Pile          `json:"sac"`
 	Equipement   map[string]Pile `json:"equipement"`
 	Emplacements []string        `json:"emplacements"` // emplacements d'équipement, dans l'ordre d'affichage
+	Solde        int             `json:"solde"`        // argent, en pièces
+	Proprietes   []Bien          `json:"proprietes"`   // biens possédés ou loués
+}
+
+// Bien : une propriété du personnage.
+type Bien struct {
+	Nom   string `json:"nom"`
+	Type  string `json:"type"` // maison, terrain_agricole, terrain_constructible
+	Role  string `json:"role"` // propriétaire ou locataire
+	Loyer int    `json:"loyer,omitempty"`
 }
 
 // Conteneur : contenu du coffre ouvert, envoyé à l'ouverture et quand il

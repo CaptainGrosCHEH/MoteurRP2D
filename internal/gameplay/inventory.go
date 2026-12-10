@@ -7,6 +7,7 @@ import (
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/economy"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/items"
@@ -69,7 +70,8 @@ func (e *Engine) catalogMessage() protocol.Objets {
 	msg := protocol.Objets{Type: protocol.TypeObjets, Liste: []protocol.DefObjet{}}
 	for _, d := range e.catalog().All() {
 		msg.Liste = append(msg.Liste, protocol.DefObjet{ID: d.ID, Nom: d.Nom, Description: d.Description,
-			Icone: d.Icone, Tags: d.Tags, PileMax: d.PileMax, Emplacement: d.Emplacement, Utilisable: d.Utilisable})
+			Icone: d.Icone, Tags: d.Tags, PileMax: d.PileMax, Emplacement: d.Emplacement, Utilisable: d.Utilisable,
+			Posable: d.Posable})
 	}
 	return msg
 }
@@ -92,7 +94,8 @@ func (e *Engine) sendInventory(w *ecs.World, id ecs.EntityID, p *player) {
 		p.out.Send(e.catalogMessage())
 	}
 	msg := protocol.Inventaire{Type: protocol.TypeInventaire, Sac: []protocol.Pile{},
-		Equipement: map[string]protocol.Pile{}, Emplacements: core.EquipmentSlots}
+		Equipement: map[string]protocol.Pile{}, Emplacements: core.EquipmentSlots,
+		Solde: economy.Balance(w, id), Proprietes: ownedProperties(w, id)}
 	if inv := ecs.Get[core.Inventaire](w, id); inv != nil {
 		msg.Sac = piles(inv.Cases)
 	}
@@ -203,7 +206,7 @@ func (e *Engine) openChest(ctx *sim.Context, id ecs.EntityID, m *tilemap.Map, o 
 
 // ItemOp exécute une opération sur les objets du personnage. Les erreurs
 // sont signalées au joueur ; rien n'est modifié en cas de refus.
-func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to int, equipSlot string, qty int) {
+func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to, x, y int, equipSlot string, qty int) {
 	p := e.players[id]
 	if p == nil {
 		return
@@ -327,6 +330,11 @@ func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to i
 		from.Cases[slot].Quantite = left
 		if left == 0 {
 			from.Cases[slot] = core.Pile{}
+		}
+
+	case "poser":
+		if err := e.place(ctx, id, slot, x, y); err != nil {
+			refuse(err.Error())
 		}
 
 	case "fermer_conteneur":

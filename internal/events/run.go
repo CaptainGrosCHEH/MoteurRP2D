@@ -2,6 +2,7 @@ package events
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 )
@@ -27,6 +28,11 @@ type Env interface {
 	Take(item string, qty int) bool
 	Count(item string) int
 	HasTag(tag string) bool
+	// Money renvoie l'argent du personnage ; Pay le débite (vers le puits) ;
+	// Receive le crédite (création).
+	Money() int
+	Pay(amount int, motif string) error
+	Receive(amount int, motif string) error
 }
 
 // Output est ce que le joueur doit voir : un message ou un choix.
@@ -154,6 +160,22 @@ func (r *Run) advance(env Env) (*Output, error) {
 			}
 		case "retirer":
 			env.Take(c.Retirer.Objet, c.Retirer.Qty())
+		case "payer":
+			motif := c.Payer.Motif
+			if motif == "" {
+				motif = "événement « " + r.Event + " »"
+			}
+			if err := env.Pay(c.Payer.Montant, motif); err != nil {
+				r.frames = nil
+				r.pending = &Command{Message: fmt.Sprintf("Il vous faut %d pièces, vous en avez %d.", c.Payer.Montant, env.Money())}
+				return r.output(env), nil
+			}
+		case "recevoir":
+			motif := c.Recevoir.Motif
+			if motif == "" {
+				motif = "événement « " + r.Event + " »"
+			}
+			env.Receive(c.Recevoir.Montant, motif)
 		case "lua":
 			// Une commande de module absent ou en erreur est sautée (journalisée
 			// par l'environnement) : l'événement continue.
@@ -201,6 +223,8 @@ func (r *Run) test(c *Condition, env Env) bool {
 		return env.Count(c.Objet) >= m
 	case c.Tag != "":
 		return env.HasTag(c.Tag)
+	case c.Argent != nil:
+		return env.Money() >= *c.Argent
 	}
 	return false
 }

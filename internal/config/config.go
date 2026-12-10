@@ -22,6 +22,8 @@ type Config struct {
 	Comptes     Comptes     `json:"comptes"`
 	Modules     Modules     `json:"modules"`
 	Inventaires Inventaires `json:"inventaires"`
+	Economie    Economie    `json:"economie"`
+	Proprietes  Proprietes  `json:"proprietes"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
 	// source : fichier lu (vide pour les valeurs par défaut).
@@ -66,6 +68,20 @@ type Modules struct {
 	Actifs []string `json:"actifs"`
 	// Reglages : réglages par module, par exemple {"cloches": {"heure_debut": 7}}.
 	Reglages map[string]map[string]any `json:"reglages"`
+}
+
+// Economie : monnaie.
+type Economie struct {
+	// ArgentDepart : pièces données à chaque nouveau personnage.
+	ArgentDepart int `json:"argent_depart"`
+}
+
+// Proprietes : règles des biens immobiliers.
+type Proprietes struct {
+	// TagsAutorises : tags des objets que l'on peut poser sur chaque type
+	// de propriété (maison, terrain_agricole, terrain_constructible) ;
+	// ["*"] : tout objet posable.
+	TagsAutorises map[string][]string `json:"tags_autorises"`
 }
 
 // Inventaires : tailles des sacs et des coffres (en cases).
@@ -130,6 +146,12 @@ func Default() Config {
 		Comptes:     Comptes{InscriptionLibre: true, PersonnagesMax: 3},
 		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches"}},
 		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12},
+		Economie:    Economie{ArgentDepart: 200},
+		Proprietes: Proprietes{TagsAutorises: map[string][]string{
+			"maison":                {"meuble", "decoration"},
+			"terrain_agricole":      {"agricole", "cloture", "decoration"},
+			"terrain_constructible": {"construction", "cloture", "decoration", "meuble"},
+		}},
 		Persistance: Persistance{
 			Chemin:                "data/monde.db",
 			IntervalleSauvegardeS: 30,
@@ -209,6 +231,14 @@ func (c Config) Validate() error {
 	}
 	if c.Inventaires.TailleSac < 1 || c.Inventaires.TailleSac > 200 || c.Inventaires.TailleCoffre < 1 || c.Inventaires.TailleCoffre > 200 {
 		return errors.New("inventaires.taille_sac et taille_coffre doivent être entre 1 et 200")
+	}
+	if c.Economie.ArgentDepart < 0 {
+		return errors.New("economie.argent_depart ne peut pas être négatif")
+	}
+	for t := range c.Proprietes.TagsAutorises {
+		if t != "maison" && t != "terrain_agricole" && t != "terrain_constructible" {
+			return fmt.Errorf("proprietes.tags_autorises : type %q inconnu (maison, terrain_agricole, terrain_constructible)", t)
+		}
 	}
 	if strings.TrimSpace(c.Modules.Dossier) == "" {
 		return errors.New("modules.dossier est vide")

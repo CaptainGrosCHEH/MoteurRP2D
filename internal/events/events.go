@@ -76,6 +76,12 @@ type Command struct {
 	// teleporter : vers un point d'une carte.
 	Teleporter *Destination `json:"teleporter,omitempty"`
 
+	// payer / recevoir : argent du personnage (payer va au puits ; recevoir
+	// crée la monnaie). Si le personnage n'a pas assez, l'événement s'arrête
+	// sur un message.
+	Payer    *Amount `json:"payer,omitempty"`
+	Recevoir *Amount `json:"recevoir,omitempty"`
+
 	// donner / retirer : objets du sac du personnage.
 	Donner  *ItemQty `json:"donner,omitempty"`
 	Retirer *ItemQty `json:"retirer,omitempty"`
@@ -110,9 +116,17 @@ type Condition struct {
 	Objet string `json:"objet,omitempty"`
 	// Tag : le personnage a un objet portant ce tag (sac ou équipement).
 	Tag string `json:"tag,omitempty"`
+	// Argent : le personnage a au moins cette somme.
+	Argent *int `json:"argent,omitempty"`
 	// Lua : condition fournie par un module (« module.nom »), avec ses arguments.
 	Lua  string         `json:"lua,omitempty"`
 	Args map[string]any `json:"args,omitempty"`
+}
+
+// Amount : une somme et son motif (écrit dans le journal).
+type Amount struct {
+	Montant int    `json:"montant"`
+	Motif   string `json:"motif,omitempty"`
 }
 
 // ItemQty : un objet et une quantité (1 par défaut).
@@ -167,6 +181,12 @@ func (c *Command) Kind() string {
 	}
 	if c.Retirer != nil {
 		kinds = append(kinds, "retirer")
+	}
+	if c.Payer != nil {
+		kinds = append(kinds, "payer")
+	}
+	if c.Recevoir != nil {
+		kinds = append(kinds, "recevoir")
 	}
 	if len(kinds) != 1 {
 		return ""
@@ -300,7 +320,7 @@ func validate(cmds []Command, atlas *tilemap.Atlas, reg LuaRegistry, where strin
 		}
 		kind := c.Kind()
 		if kind == "" {
-			fail("une commande doit avoir exactement un de : message, choix, si, interrupteur, variable, teleporter, donner, retirer, lua")
+			fail("une commande doit avoir exactement un de : message, choix, si, interrupteur, variable, teleporter, donner, retirer, payer, recevoir, lua")
 			continue
 		}
 		if c.Portee != "" && c.Portee != ScopeCharacter && c.Portee != ScopeWorld {
@@ -327,6 +347,14 @@ func validate(cmds []Command, atlas *tilemap.Atlas, reg LuaRegistry, where strin
 			}
 			errs = append(errs, validate(c.Alors, atlas, reg, loc+" > alors > ")...)
 			errs = append(errs, validate(c.Sinon, atlas, reg, loc+" > sinon > ")...)
+		case "payer", "recevoir":
+			a := c.Payer
+			if a == nil {
+				a = c.Recevoir
+			}
+			if a.Montant <= 0 {
+				fail("le montant doit être positif")
+			}
 		case "donner", "retirer":
 			q := c.Donner
 			if q == nil {
@@ -378,6 +406,9 @@ func validateCondition(c *Condition, reg LuaRegistry) error {
 	if c.Tag != "" {
 		n++
 	}
+	if c.Argent != nil {
+		n++
+	}
 	luaMissing := false
 	if c.Lua != "" {
 		n++
@@ -399,7 +430,7 @@ func validateCondition(c *Condition, reg LuaRegistry) error {
 		}
 	}
 	if n != 1 {
-		return errors.New("une condition porte sur exactement un critère : interrupteur, variable, periode, objet, tag ou lua")
+		return errors.New("une condition porte sur exactement un critère : interrupteur, variable, periode, objet, tag, argent ou lua")
 	}
 	if c.Portee != "" && c.Portee != ScopeCharacter && c.Portee != ScopeWorld {
 		return fmt.Errorf("portee %q inconnue", c.Portee)

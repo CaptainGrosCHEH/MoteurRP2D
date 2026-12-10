@@ -12,6 +12,7 @@ package gameplay
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/economy"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/items"
@@ -60,6 +62,10 @@ type Engine struct {
 
 	bagSize, chestSize int
 	noItems            *items.Catalog // catalogue vide quand aucun module n'est relié
+
+	ledger     *economy.Ledger
+	startMoney int
+	placement  map[string][]string
 }
 
 type player struct {
@@ -81,7 +87,7 @@ type player struct {
 // New crée le moteur.
 func New(atlas *tilemap.Atlas, lib *events.Library, log *slog.Logger) *Engine {
 	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{},
-		bagSize: DefaultBagSize, chestSize: DefaultChestSize}
+		bagSize: DefaultBagSize, chestSize: DefaultChestSize, placement: DefaultPlacementRules}
 }
 
 // SetBus relie le moteur au bus d'événements (joueur_entre, joueur_sort,
@@ -106,6 +112,7 @@ func (e *Engine) publish(ctx *sim.Context, name string, data bus.Data) {
 func (e *Engine) Join(ctx *sim.Context, id ecs.EntityID, out Player) {
 	p := &player{out: out, arrivalPending: true}
 	e.ensureInventory(ctx.World, id)
+	e.ensureMoney(ctx, id)
 	if pos := ecs.Get[core.Position](ctx.World, id); pos != nil {
 		p.lastMap, p.lastCell = pos.Carte, pos.Cell()
 	}
@@ -180,7 +187,7 @@ func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
 		list = append(list, protocol.Action{ID: ActionTalk, Libelle: "Parler à " + core.NameOf(w, other),
 			Cible: "entite:" + strconv.FormatUint(uint64(other), 10)})
 	})
-	return list
+	return append(list, e.propertyActions(w, id, pos)...)
 }
 
 // near : une des cases de l'objet est à portée de la case du personnage.
@@ -218,6 +225,10 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 	}
 	if !allowed {
 		p.out.Send(protocol.Erreur{Type: protocol.TypeErreur, Message: "action impossible ici"})
+		return
+	}
+	if e.propertyAct(ctx, id, action, target) {
+		e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
 		return
 	}
 	switch action {
@@ -373,6 +384,9 @@ func (v env) Text(s string) string {
 }
 
 func (v env) LuaCommand(name string, args map[string]any) (string, error) {
+	if strings.HasPrefix(name, "core.") {
+		return v.e.coreCommand(v.ctx, v.id, name, args)
+	}
 	if v.e.mods == nil || !v.e.mods.HasCommand(name) {
 		v.e.log.Warn("commande Lua indisponible, sautée", "commande", name)
 		return "", fmt.Errorf("commande Lua %q indisponible", name)
@@ -386,6 +400,22 @@ func (v env) LuaCondition(name string, args map[string]any) (bool, error) {
 		return false, fmt.Errorf("condition Lua %q indisponible", name)
 	}
 	return v.e.mods.TestCondition(v.ctx, v.id, name, args)
+}
+
+func (v env) Money() int { return economy.Balance(v.ctx.World, v.id) }
+
+func (v env) Pay(amount int, motif string) error {
+	if v.e.ledger == nil {
+		return errors.New("monnaie inactive")
+	}
+	return v.e.ledger.Burn(v.ctx, v.id, amount, motif)
+}
+
+func (v env) Receive(amount int, motif string) error {
+	if v.e.ledger == nil {
+		return errors.New("monnaie inactive")
+	}
+	return v.e.ledger.Mint(v.ctx, v.id, amount, motif)
 }
 
 func npcName(w *ecs.World, id ecs.EntityID) string {

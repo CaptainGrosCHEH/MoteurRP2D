@@ -32,6 +32,7 @@ type Def struct {
 	Emplacement string   `json:"emplacement,omitempty"` // emplacement d'équipement, ou vide
 	Consommable bool     `json:"consommable,omitempty"` // disparaît quand on l'utilise
 	Utilisable  bool     `json:"utilisable,omitempty"`  // propose « Utiliser »
+	Posable     bool     `json:"posable,omitempty"`     // peut être posé sur une propriété
 	Module      string   `json:"module,omitempty"`
 }
 

@@ -33,6 +33,8 @@ Chaque commande est un objet avec **un seul** des champs suivants :
 | `teleporter` | `{"teleporter": {"carte": "maison", "point": "entree"}}` | Envoie le joueur sur un point d'une carte. |
 | `donner` | `{"donner": {"objet": "base.pomme", "quantite": 3}}` | Met des objets dans le sac (message si le sac est plein). |
 | `retirer` | `{"retirer": {"objet": "base.cle_maison"}}` | Retire des objets du sac (seulement s'il y en a assez). |
+| `payer` | `{"payer": {"montant": 15, "motif": "achat d'une chaise"}}` | Le personnage paie (l'argent sort de l'économie : puits). S'il n'a pas assez, un message s'affiche et **l'événement s'arrête** (rien n'est donné). |
+| `recevoir` | `{"recevoir": {"montant": 50, "motif": "récompense"}}` | Le personnage reçoit de l'argent (création de monnaie). |
 | `lua` | `{"lua": "accueil.visites", "args": {…}}` | Commande fournie par un module (voir [MODULES.md](MODULES.md)). |
 
 ## Les conditions
@@ -46,6 +48,7 @@ Une condition porte sur **un seul** critère :
 {"periode": "nuit"}                               // nuit, aube, jour, crépuscule
 {"objet": "base.pomme", "min": 3}                 // au moins 3 pommes dans le sac (min 1 par défaut)
 {"tag": "cle:maison"}                             // un objet avec ce tag (sac ou équipement)
+{"argent": 100}                                   // au moins 100 pièces
 {"lua": "accueil.habitue", "args": {"min": 3}}    // condition fournie par un module
 ```
 
@@ -94,6 +97,9 @@ Dans les messages, les choix et les noms :
   ]
 }
 ```
+
+Toutes les sommes payées et reçues sont inscrites au journal de la monnaie (avec le
+motif) : `./moteurrp2d -transactions 30` affiche les 30 dernières.
 
 ## Vérifier
 

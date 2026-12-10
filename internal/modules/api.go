@@ -9,6 +9,7 @@ import (
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/economy"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/items"
 )
@@ -277,6 +278,41 @@ func installAPI(mod *Module, subs *[]pendingSub) {
 		w := world()
 		e := entity(1)
 		L.Push(lua.LBool(mod.mgr.catalog.HasTag(ecs.Get[core.Inventaire](w, e), ecs.Get[core.Equipement](w, e), L.CheckString(2))))
+		return 1
+	})
+
+	// --- Monnaie (toutes les opérations passent par le grand livre) ---
+	ledger := func() *economy.Ledger {
+		world()
+		if mod.mgr.ledger == nil {
+			L.RaiseError("la monnaie n'est pas active")
+		}
+		return mod.mgr.ledger
+	}
+	motif := func(n int) string {
+		return "module " + mod.ID + " : " + L.OptString(n, "sans motif")
+	}
+	// jeu.solde(entite).
+	set("solde", func(L *lua.LState) int {
+		L.Push(lua.LNumber(economy.Balance(world(), entity(1))))
+		return 1
+	})
+	// jeu.crediter(entite, montant, motif) : crée de la monnaie (récompense).
+	set("crediter", func(L *lua.LState) int {
+		err := ledger().Mint(mod.ctx, entity(1), int(L.CheckNumber(2)), motif(3))
+		L.Push(lua.LBool(err == nil))
+		return 1
+	})
+	// jeu.debiter(entite, montant, motif) -> vrai si payé (l'argent va au puits).
+	set("debiter", func(L *lua.LState) int {
+		err := ledger().Burn(mod.ctx, entity(1), int(L.CheckNumber(2)), motif(3))
+		L.Push(lua.LBool(err == nil))
+		return 1
+	})
+	// jeu.transferer(de, vers, montant, motif) -> vrai si fait.
+	set("transferer", func(L *lua.LState) int {
+		err := ledger().Transfer(mod.ctx, entity(1), entity(2), int(L.CheckNumber(3)), motif(4))
+		L.Push(lua.LBool(err == nil))
 		return 1
 	})
 

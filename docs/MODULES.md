@@ -76,6 +76,7 @@ Dans `config.json` (l'administration prendra le relais à l'étape 8) :
 | `pile_max` | Nombre par case (1 par défaut : non empilable) |
 | `emplacement` | S'équipe : `tete`, `cou`, `torse`, `mains`, `jambes`, `pieds`, `main_droite`, `main_gauche`, `anneau` |
 | `utilisable` | Propose « Utiliser » (publie `objet_utilise`) |
+| `posable` | Peut être posé sur une propriété (selon ses tags et le type de bien) |
 | `consommable` | Utilisable, et disparaît quand on l'utilise |
 
 Un objet d'un module désactivé reste dans les sacs et les coffres (affiché « objet
@@ -111,8 +112,15 @@ inconnu », inutilisable) et redevient normal quand le module est réactivé.
 | `jeu.retirer(entite, objet, n)` | Retire du sac (tout ou rien) ; renvoie vrai si fait |
 | `jeu.compter(entite, objet)` | Nombre d'exemplaires dans le sac |
 | `jeu.a_tag(entite, tag)` | Le sac ou l'équipement contient un objet portant ce tag |
+| `jeu.solde(entite)` | Argent de l'entité |
+| `jeu.crediter(entite, n, motif)` | Crée de la monnaie (récompense) ; renvoie vrai si fait |
+| `jeu.debiter(entite, n, motif)` | Fait payer (vers le puits) ; renvoie faux s'il n'a pas assez |
+| `jeu.transferer(de, vers, n, motif)` | De l'un à l'autre ; renvoie faux s'il n'a pas assez |
 | `jeu.journal(…)`, `print(…)` | Écrire dans le journal du serveur |
 | `jeu.module` | Identifiant du module |
+
+Toute opération sur l'argent passe par le grand livre et est inscrite au journal (le
+motif est préfixé par le nom du module).
 
 Les fonctions qui touchent au monde ne marchent que pendant un événement (abonnement,
 commande, condition), pas au chargement du script.
@@ -130,6 +138,10 @@ commande, condition), pas au chargement du script.
 | `objet_utilise` | `entite`, `objet`, `tags` |
 | `objet_jete` | `entite`, `objet`, `quantite` |
 | `coffre_ouvert` | `entite`, `carte`, `coffre` |
+| `propriete_achetee` | `entite`, `propriete`, `prix` |
+| `propriete_louee` | `entite`, `propriete`, `loyer` |
+| `location_terminee` | `entite`, `propriete`, `raison` |
+| `objet_pose`, `objet_ramasse` | `entite`, `objet`, `propriete` |
 
 Les modules peuvent publier leurs propres événements (par exemple `cloches`).
 

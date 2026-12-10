@@ -245,6 +245,9 @@ func Describe(w *ecs.World) []string {
 		if f := ecs.Get[Flaneur](w, id); f != nil {
 			s += fmt.Sprintf(" — %d trajets", f.Trajets)
 		}
+		if b := ecs.Get[core.Bourse](w, id); b != nil {
+			s += fmt.Sprintf(" — %d pièces", b.Solde)
+		}
 		if f := ecs.Get[Faim](w, id); f != nil {
 			s += fmt.Sprintf(" — faim %.1f, %d repas", f.Valeur, f.Repas)
 		}
