@@ -1,0 +1,12 @@
+{
+  "id": "accueil",
+  "nom": "Accueil des joueurs",
+  "version": "1.0.0",
+  "description": "Salue les joueurs à leur arrivée, compte leurs visites et prévient les autres joueurs.",
+  "requires": [],
+  "optional": [],
+  "reglages": {
+    "annoncer_arrivees": {"type": "booleen", "defaut": true, "description": "prévenir les autres joueurs d'une arrivée"},
+    "message": {"type": "texte", "defaut": "Bon retour parmi nous, {nom} !", "description": "message de bienvenue ({nom} = nom du personnage)"}
+  }
+}

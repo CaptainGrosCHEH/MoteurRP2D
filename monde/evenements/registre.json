@@ -1,0 +1,8 @@
+{
+  "commandes": [
+    {"message": "Un gros registre est posé sur la table.", "nom": ""},
+    {"lua": "accueil.visites"},
+    {"si": {"lua": "accueil.habitue", "args": {"min": 3}},
+     "alors": [{"message": "Une note en marge : « Un habitué ! »"}]}
+  ]
+}

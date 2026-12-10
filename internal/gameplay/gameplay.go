@@ -19,9 +19,11 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/modules"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/protocol"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/tilemap"
@@ -51,6 +53,8 @@ type Engine struct {
 	atlas   *tilemap.Atlas
 	lib     *events.Library
 	log     *slog.Logger
+	bus     *bus.Bus
+	mods    *modules.Manager
 	players map[ecs.EntityID]*player
 }
 
@@ -70,6 +74,23 @@ func New(atlas *tilemap.Atlas, lib *events.Library, log *slog.Logger) *Engine {
 	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{}}
 }
 
+// SetBus relie le moteur au bus d'événements (joueur_entre, joueur_sort,
+// action).
+func (e *Engine) SetBus(b *bus.Bus) { e.bus = b }
+
+// SetModules donne accès aux commandes et conditions Lua des modules.
+func (e *Engine) SetModules(m *modules.Manager) { e.mods = m }
+
+// SetLibrary remplace les événements (rechargement à chaud). Un événement
+// en cours continue avec l'ancienne version.
+func (e *Engine) SetLibrary(lib *events.Library) { e.lib = lib }
+
+func (e *Engine) publish(ctx *sim.Context, name string, data bus.Data) {
+	if e.bus != nil {
+		e.bus.Publish(ctx, name, data)
+	}
+}
+
 // Join : le personnage entre dans le monde (connexion). Les événements
 // automatiques de sa carte se déclenchent.
 func (e *Engine) Join(ctx *sim.Context, id ecs.EntityID, out Player) {
@@ -78,11 +99,22 @@ func (e *Engine) Join(ctx *sim.Context, id ecs.EntityID, out Player) {
 		p.lastMap, p.lastCell = pos.Carte, pos.Cell()
 	}
 	e.players[id] = p
+	compte := ""
+	if j := ecs.Get[core.Joueur](ctx.World, id); j != nil {
+		compte = j.Compte
+	}
+	e.publish(ctx, bus.PlayerEnter, bus.Data{"entite": uint64(id), "nom": core.NameOf(ctx.World, id), "compte": compte})
 }
 
 // Leave : le personnage quitte le monde. Un événement en cours est
 // abandonné.
-func (e *Engine) Leave(id ecs.EntityID) { delete(e.players, id) }
+func (e *Engine) Leave(ctx *sim.Context, id ecs.EntityID) {
+	if _, ok := e.players[id]; !ok {
+		return
+	}
+	delete(e.players, id)
+	e.publish(ctx, bus.PlayerLeave, bus.Data{"entite": uint64(id), "nom": core.NameOf(ctx.World, id)})
+}
 
 // Busy indique si le personnage est pris par un événement (il ne peut
 // alors pas se déplacer).
@@ -201,6 +233,7 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 			e.passDoor(ctx, id, o)
 		}
 	}
+	e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
 }
 
 // object retrouve l'objet visé (« objet:carte:numéro »).
@@ -335,6 +368,22 @@ func (v env) Text(s string) string {
 		}
 	}
 	return s
+}
+
+func (v env) LuaCommand(name string, args map[string]any) (string, error) {
+	if v.e.mods == nil || !v.e.mods.HasCommand(name) {
+		v.e.log.Warn("commande Lua indisponible, sautée", "commande", name)
+		return "", fmt.Errorf("commande Lua %q indisponible", name)
+	}
+	return v.e.mods.CallCommand(v.ctx, v.id, name, args)
+}
+
+func (v env) LuaCondition(name string, args map[string]any) (bool, error) {
+	if v.e.mods == nil || !v.e.mods.HasCondition(name) {
+		v.e.log.Warn("condition Lua indisponible, considérée fausse", "condition", name)
+		return false, fmt.Errorf("condition Lua %q indisponible", name)
+	}
+	return v.e.mods.TestCondition(v.ctx, v.id, name, args)
 }
 
 func npcName(w *ecs.World, id ecs.EntityID) string {

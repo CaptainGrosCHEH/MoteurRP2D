@@ -1,0 +1,279 @@
+package modules
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	lua "github.com/yuin/gopher-lua"
+
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
+)
+
+// Temps maximal d'un appel Lua (un script qui boucle est interrompu).
+const (
+	callTimeout = 200 * time.Millisecond
+	loadTimeout = 2 * time.Second
+)
+
+// Notifier envoie de courts messages aux joueurs (implémenté par le
+// serveur réseau).
+type Notifier interface {
+	Notify(entity ecs.EntityID, text string)
+	Broadcast(text string)
+}
+
+// Module est un module chargé.
+type Module struct {
+	*Manifest
+	settings map[string]any
+	L        *lua.LState
+	mgr      *Manager
+	ctx      *sim.Context // contexte du tick en cours, pendant un appel
+}
+
+type luaFn struct {
+	mod *Module
+	fn  *lua.LFunction
+}
+
+// Manager charge les modules actifs et les relie au bus.
+type Manager struct {
+	dir      string
+	bus      *bus.Bus
+	log      *slog.Logger
+	notifier Notifier
+
+	modules    []*Module
+	commands   map[string]luaFn // « module.nom »
+	conditions map[string]luaFn
+}
+
+// NewManager crée le gestionnaire (aucun module chargé).
+func NewManager(dir string, b *bus.Bus, log *slog.Logger) *Manager {
+	return &Manager{dir: dir, bus: b, log: log, commands: map[string]luaFn{}, conditions: map[string]luaFn{}}
+}
+
+// SetNotifier relie les modules aux joueurs (jeu.notifier, jeu.annoncer).
+func (m *Manager) SetNotifier(n Notifier) { m.notifier = n }
+
+// Modules renvoie les modules chargés, dans l'ordre de chargement.
+func (m *Manager) Modules() []*Module { return m.modules }
+
+// Load charge les modules actifs. settings : réglages par module (ceux de
+// la configuration ; les autres gardent leur valeur par défaut). Tout ou
+// rien : en cas d'erreur, les modules déjà chargés restent en place. Peut
+// être rappelé pour recharger les modules à chaud (depuis la boucle).
+func (m *Manager) Load(active []string, settings map[string]map[string]any) error {
+	all, err := Discover(m.dir)
+	if err != nil {
+		return err
+	}
+	order, err := Resolve(all, active)
+	if err != nil {
+		return err
+	}
+	next := &Manager{dir: m.dir, bus: m.bus, log: m.log, notifier: m.notifier,
+		commands: map[string]luaFn{}, conditions: map[string]luaFn{}}
+	// Abonnements faits pendant le chargement : mis de côté, puis installés
+	// seulement si tout a réussi.
+	var subs []pendingSub
+	var errs []error
+	for _, man := range order {
+		mod, s, err := next.start(man, settings[man.ID])
+		if err != nil {
+			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
+			continue
+		}
+		next.modules = append(next.modules, mod)
+		subs = append(subs, s...)
+	}
+	for id := range settings {
+		if !slices.Contains(active, id) {
+			if _, ok := all[id]; !ok {
+				errs = append(errs, fmt.Errorf("réglages pour un module inconnu %q", id))
+			}
+		}
+	}
+	if len(errs) > 0 {
+		next.closeStates()
+		return errors.Join(errs...)
+	}
+	// Remplacement : on retire l'ancien jeu de modules, on installe le nouveau.
+	for _, old := range m.modules {
+		m.bus.Unsubscribe(old.ID)
+	}
+	m.closeStates()
+	m.modules, m.commands, m.conditions = next.modules, next.commands, next.conditions
+	for _, mod := range m.modules {
+		mod.mgr = m
+	}
+	for _, s := range subs {
+		mod, fn := s.mod, s.fn
+		m.bus.Subscribe(mod.ID, s.name, func(ctx *sim.Context, name string, data bus.Data) {
+			mod.call(ctx, fn, "abonnement "+name, toLua(mod.L, map[string]any(data)))
+		})
+	}
+	return nil
+}
+
+type pendingSub struct {
+	mod  *Module
+	name string
+	fn   *lua.LFunction
+}
+
+// Close arrête tous les modules.
+func (m *Manager) Close() {
+	for _, mod := range m.modules {
+		m.bus.Unsubscribe(mod.ID)
+	}
+	m.closeStates()
+	m.modules = nil
+}
+
+func (m *Manager) closeStates() {
+	for _, mod := range m.modules {
+		mod.L.Close()
+	}
+}
+
+// start crée l'interpréteur d'un module et exécute ses scripts.
+func (m *Manager) start(man *Manifest, overrides map[string]any) (*Module, []pendingSub, error) {
+	settings := map[string]any{}
+	for k, s := range man.Reglages {
+		settings[k] = s.Defaut
+	}
+	for k, v := range overrides {
+		s, ok := man.Reglages[k]
+		if !ok {
+			return nil, nil, fmt.Errorf("réglage %q inconnu", k)
+		}
+		if err := checkValue(s.Type, v); err != nil {
+			return nil, nil, fmt.Errorf("réglage %q : %w", k, err)
+		}
+		settings[k] = v
+	}
+	mod := &Module{Manifest: man, settings: settings, mgr: m}
+	mod.L = newSandbox()
+	var subs []pendingSub
+	installAPI(mod, &subs)
+
+	files, _ := filepath.Glob(filepath.Join(man.Dir, "*.lua"))
+	slices.Sort(files)
+	for _, f := range files {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			mod.L.Close()
+			return nil, nil, err
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), loadTimeout)
+		mod.L.SetContext(ctx)
+		fn, err := mod.L.Load(strings.NewReader(string(src)), filepath.Base(f))
+		if err == nil {
+			mod.L.Push(fn)
+			err = mod.L.PCall(0, 0, nil)
+		}
+		mod.L.RemoveContext()
+		cancel()
+		if err != nil {
+			mod.L.Close()
+			return nil, nil, fmt.Errorf("%s : %w", filepath.Base(f), err)
+		}
+	}
+	return mod, subs, nil
+}
+
+// newSandbox crée un interpréteur Lua sans accès aux fichiers ni au
+// système : base (sans chargement de fichiers), table, string, math.
+func newSandbox() *lua.LState {
+	L := lua.NewState(lua.Options{SkipOpenLibs: true, CallStackSize: 256, RegistryMaxSize: 1 << 16})
+	for _, lib := range []struct {
+		name string
+		fn   lua.LGFunction
+	}{
+		{lua.BaseLibName, lua.OpenBase},
+		{lua.TabLibName, lua.OpenTable},
+		{lua.StringLibName, lua.OpenString},
+		{lua.MathLibName, lua.OpenMath},
+	} {
+		L.Push(L.NewFunction(lib.fn))
+		L.Push(lua.LString(lib.name))
+		L.Call(1, 0)
+	}
+	for _, name := range []string{"dofile", "loadfile", "load", "loadstring", "require", "module",
+		"getfenv", "setfenv", "collectgarbage", "rawequal", "rawget", "rawset", "newproxy", "_printregs"} {
+		L.SetGlobal(name, lua.LNil)
+	}
+	return L
+}
+
+// call exécute une fonction Lua du module avec une limite de temps. Les
+// erreurs sont journalisées ; ret est la valeur renvoyée (ou LNil).
+func (mod *Module) call(ctx *sim.Context, fn *lua.LFunction, what string, args ...lua.LValue) (lua.LValue, error) {
+	prev := mod.ctx
+	mod.ctx = ctx
+	defer func() { mod.ctx = prev }()
+	// Appels imbriqués (un abonné qui émet un événement écouté par le même
+	// module) : le délai du premier appel s'applique.
+	if prev == nil {
+		c, cancel := context.WithTimeout(context.Background(), callTimeout)
+		defer cancel()
+		mod.L.SetContext(c)
+		defer mod.L.RemoveContext()
+	}
+	err := mod.L.CallByParam(lua.P{Fn: fn, NRet: 1, Protect: true}, args...)
+	if err != nil {
+		mod.mgr.log.Error("erreur Lua", "module", mod.ID, "appel", what, "erreur", err)
+		return lua.LNil, err
+	}
+	ret := mod.L.Get(-1)
+	mod.L.Pop(1)
+	return ret, nil
+}
+
+// --- Commandes et conditions pour les événements ---
+
+// HasCommand indique si une commande Lua existe (« module.nom »).
+func (m *Manager) HasCommand(name string) bool { _, ok := m.commands[name]; return ok }
+
+// HasCondition indique si une condition Lua existe.
+func (m *Manager) HasCondition(name string) bool { _, ok := m.conditions[name]; return ok }
+
+// CallCommand exécute une commande Lua pour un personnage. Si elle renvoie
+// un texte, il est affiché comme un message.
+func (m *Manager) CallCommand(ctx *sim.Context, entity ecs.EntityID, name string, args map[string]any) (string, error) {
+	f, ok := m.commands[name]
+	if !ok {
+		return "", fmt.Errorf("commande Lua %q inconnue (module désactivé ?)", name)
+	}
+	ret, err := f.mod.call(ctx, f.fn, "commande "+name, lua.LNumber(entity), toLua(f.mod.L, args))
+	if err != nil {
+		return "", err
+	}
+	if s, ok := ret.(lua.LString); ok {
+		return string(s), nil
+	}
+	return "", nil
+}
+
+// TestCondition évalue une condition Lua pour un personnage.
+func (m *Manager) TestCondition(ctx *sim.Context, entity ecs.EntityID, name string, args map[string]any) (bool, error) {
+	f, ok := m.conditions[name]
+	if !ok {
+		return false, fmt.Errorf("condition Lua %q inconnue (module désactivé ?)", name)
+	}
+	ret, err := f.mod.call(ctx, f.fn, "condition "+name, lua.LNumber(entity), toLua(f.mod.L, args))
+	if err != nil {
+		return false, err
+	}
+	return lua.LVAsBool(ret), nil
+}

@@ -20,7 +20,7 @@ func atlas(t *testing.T) *tilemap.Atlas {
 }
 
 func TestRepositoryEvents(t *testing.T) {
-	lib, err := LoadDir("../../monde/evenements", atlas(t))
+	lib, err := LoadDir("../../monde/evenements", atlas(t), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestValidation(t *testing.T) {
 	write("imbrique", `{"commandes": [{"choix": "?", "options": [{"texte": "a", "commandes": [{"portee": "galaxie", "interrupteur": "x"}]}]}]}`)
 	write("inconnu", `{"commandes": [{"mesage": "faute de frappe"}]}`)
 	write("panneau_place", `{"commandes": [{"message": "ok"}]}`)
-	_, err := LoadDir(dir, atlas(t))
+	_, err := LoadDir(dir, atlas(t), nil)
 	if err == nil {
 		t.Fatal("erreurs non détectées")
 	}
@@ -77,6 +77,12 @@ func (f *fakeEnv) Memory(scope string) *core.Memoire {
 func (f *fakeEnv) Period() string               { return f.period }
 func (f *fakeEnv) Text(s string) string         { return strings.ReplaceAll(s, "{joueur}", "Perceval") }
 func (f *fakeEnv) Teleport(d Destination) error { f.teleports = append(f.teleports, d); return nil }
+func (f *fakeEnv) LuaCommand(name string, args map[string]any) (string, error) {
+	return "lua:" + name, nil
+}
+func (f *fakeEnv) LuaCondition(name string, args map[string]any) (bool, error) {
+	return name == "vrai", nil
+}
 
 func ptr[T any](v T) *T { return &v }
 
@@ -172,5 +178,39 @@ func TestMemoryStaysCompact(t *testing.T) {
 	m.SetVar("v", 0)
 	if len(m.Interrupteurs) != 0 || len(m.Variables) != 0 {
 		t.Fatalf("%+v", m)
+	}
+}
+
+func TestLuaCommandsInEvents(t *testing.T) {
+	ev := &Event{Name: "l", Commandes: []Command{
+		{Lua: "banque.solde", Args: map[string]any{"x": 1.0}},
+		{Si: &Condition{Lua: "vrai"}, Alors: []Command{{Message: "condition vraie"}}},
+		{Si: &Condition{Lua: "faux"}, Alors: []Command{{Message: "jamais"}}},
+	}}
+	env := &fakeEnv{}
+	r, out, _ := Start(ev, env)
+	if out.Text != "lua:banque.solde" {
+		t.Fatalf("%+v", out)
+	}
+	out, _ = r.Continue(env, 0)
+	if out.Text != "condition vraie" {
+		t.Fatalf("%+v", out)
+	}
+	if out, _ = r.Continue(env, 0); out != nil {
+		t.Fatalf("%+v", out)
+	}
+
+	// Une commande Lua inconnue n'empêche pas le chargement : simple avertissement.
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "panneau_place.json"), []byte(`{"commandes": [{"lua": "absent.truc"}, {"si": {"lua": "absent.cond"}, "alors": [{"message": "x"}]}]}`), 0o644)
+	for _, n := range []string{"dalle_gravee", "maison_accueil", "registre"} {
+		os.WriteFile(filepath.Join(dir, n+".json"), []byte(`{"commandes": [{"message": "x"}]}`), 0o644)
+	}
+	lib, err := LoadDir(dir, atlas(t), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lib.Warnings) != 2 {
+		t.Fatalf("avertissements : %v", lib.Warnings)
 	}
 }

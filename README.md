@@ -22,7 +22,9 @@ cp config.exemple.json config.json   # facultatif : sans fichier, valeurs par d�
 ./moteurrp2d                          # Ctrl+C pour arrêter (sauvegarde finale)
                                       # puis ouvrir http://<adresse-du-serveur>:8080
 ./moteurrp2d -etat                    # affiche le monde sauvegardé, même serveur lancé
-./moteurrp2d -verifier-cartes         # vérifie les cartes Tiled
+./moteurrp2d -verifier-cartes         # vérifie cartes, événements et modules
+./moteurrp2d -modules                 # liste les modules et leurs réglages
+kill -HUP <pid>                       # recharge modules et événements à chaud
 ./moteurrp2d -config autre.json       # autre fichier de configuration
 ```
 
@@ -57,6 +59,9 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `reseau.adresse` | `:8080` | Port du client web et du WebSocket de jeu (vide : désactivé) |
 | `comptes.inscription_libre` | `true` | Un nom de compte libre crée le compte à la première connexion |
 | `comptes.personnages_max` | 3 | Nombre de personnages par compte |
+| `modules.dossier` | `modules` | Dossier des modules |
+| `modules.actifs` | `["accueil", "cloches"]` | Modules chargés |
+| `modules.reglages` | vide | Réglages par module |
 | `reseau.dossier_client` | vide | Servir le client depuis ce dossier au lieu de la copie intégrée |
 | `reseau.envoi_tous_les_ticks` | 1 | Fréquence d'envoi de l'état aux joueurs |
 | `reseau.vitesse_joueur` | 4 | Cases par seconde |
@@ -73,6 +78,10 @@ Une clé inconnue (faute de frappe) empêche le démarrage, avec un message clai
 
 Voir [docs/CARTES.md](docs/CARTES.md) pour dessiner les cartes dans Tiled, et
 [docs/EVENEMENTS.md](docs/EVENEMENTS.md) pour écrire les événements.
+
+## Modules
+
+Voir [docs/MODULES.md](docs/MODULES.md) pour écrire un module (JSON + Lua).
 
 ## Protocole
 
@@ -91,6 +100,9 @@ internal/accounts/       comptes des joueurs
 internal/protocol/       messages du protocole de jeu
 internal/events/         événements façon RPG Maker (JSON) et leur interpréteur
 internal/gameplay/       actions, déclencheurs, dialogues
+internal/bus/            bus d'événements (cœur et modules)
+internal/modules/        chargeur de modules JSON + Lua
+modules/                 modules de gameplay
 internal/netserver/      entrée publique : HTTP, WebSocket, échanges avec la boucle
 client/                  client web Phaser (intégré à l'exécutable)
 internal/persistence/    interface de sauvegarde (+ sqlitestore/ pour SQLite)

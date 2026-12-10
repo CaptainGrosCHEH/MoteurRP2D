@@ -18,12 +18,15 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/client"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/config"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
@@ -31,6 +34,7 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/gameplay"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/logging"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/modules"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/netserver"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence/sqlitestore"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
@@ -54,7 +58,8 @@ func run(args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("moteurrp2d", flag.ContinueOnError)
 	cfgPath := fs.String("config", defaultConfigPath, "fichier de configuration")
 	showState := fs.Bool("etat", false, "afficher le monde sauvegardé et quitter")
-	checkMaps := fs.Bool("verifier-cartes", false, "vérifier les cartes Tiled et quitter")
+	checkMaps := fs.Bool("verifier-cartes", false, "vérifier les cartes Tiled, les événements et les modules, puis quitter")
+	listModules := fs.Bool("modules", false, "lister les modules disponibles et quitter")
 	projectPath := fs.String("projet-tiled", "", "écrire le fichier projet Tiled à ce chemin et quitter")
 	showVersion := fs.Bool("version", false, "afficher la version et quitter")
 	if err := fs.Parse(args); err != nil {
@@ -90,6 +95,9 @@ func run(args []string, out io.Writer) error {
 
 	if *checkMaps {
 		return printMaps(cfg, out)
+	}
+	if *listModules {
+		return printModules(cfg, out)
 	}
 	if *showState {
 		return printState(cfg, out)
@@ -140,10 +148,26 @@ func loadMaps(cfg config.Config, log *slog.Logger) (*tilemap.Atlas, error) {
 	return atlas, nil
 }
 
-func loadEvents(cfg config.Config, atlas *tilemap.Atlas, log *slog.Logger) (*events.Library, error) {
-	lib, err := events.LoadDir(cfg.Cartes.Evenements, atlas)
+// loadModules charge les modules actifs de la configuration.
+func loadModules(cfg config.Config, mgr *modules.Manager, log *slog.Logger) error {
+	if err := mgr.Load(cfg.Modules.Actifs, cfg.Modules.Reglages); err != nil {
+		return fmt.Errorf("modules :\n%w", err)
+	}
+	var ids []string
+	for _, m := range mgr.Modules() {
+		ids = append(ids, m.ID+" "+m.Version)
+	}
+	log.Info("modules chargés", "dossier", cfg.Modules.Dossier, "modules", ids)
+	return nil
+}
+
+func loadEvents(cfg config.Config, atlas *tilemap.Atlas, reg events.LuaRegistry, log *slog.Logger) (*events.Library, error) {
+	lib, err := events.LoadDir(cfg.Cartes.Evenements, atlas, reg)
 	if err != nil {
 		return nil, fmt.Errorf("événements invalides (détail avec -verifier-cartes) :\n%w", err)
+	}
+	for _, w := range lib.Warnings {
+		log.Warn(w)
 	}
 	log.Info("événements chargés", "dossier", cfg.Cartes.Evenements, "nombre", lib.Len())
 	return lib, nil
@@ -161,11 +185,31 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	lib, err := loadEvents(cfg, atlas, log)
+	eventBus := bus.New(log)
+	mods := modules.NewManager(cfg.Modules.Dossier, eventBus, log)
+	defer mods.Close()
+	if err := loadModules(cfg, mods, log); err != nil {
+		return err
+	}
+	lib, err := loadEvents(cfg, atlas, mods, log)
 	if err != nil {
 		return err
 	}
 	game := gameplay.New(atlas, lib, log)
+	game.SetBus(eventBus)
+	game.SetModules(mods)
+
+	// SIGHUP (« systemctl reload ») : rechargement à chaud des modules et
+	// des événements, au début du tick suivant.
+	var reload atomic.Bool
+	hup := make(chan os.Signal, 1)
+	signal.Notify(hup, syscall.SIGHUP)
+	defer signal.Stop(hup)
+	go func() {
+		for range hup {
+			reload.Store(true)
+		}
+	}()
 
 	store, err := sqlitestore.Open(cfg.Persistance.Chemin)
 	if err != nil {
@@ -240,12 +284,20 @@ func serve(cfg config.Config, log *slog.Logger) error {
 			return fmt.Errorf("entrée publique : %w", err)
 		}
 		netserver.ResetConnections(world)
+		mods.SetNotifier(net)
 	}
 
 	loop := sim.New(clk, world, store, sim.Options{SaveEvery: cfg.SaveEvery(), Log: log})
+	loop.AddSystem(sim.SystemFunc{SystemName: "modules.rechargement", Fn: func(sctx *sim.Context) {
+		if !reload.CompareAndSwap(true, false) {
+			return
+		}
+		reloadAll(cfg, mods, atlas, game, log)
+	}})
 	if net != nil {
 		loop.AddSystem(net.InputSystem())
 	}
+	loop.AddSystem(bus.ClockSystem(eventBus))
 	if cfg.MondeDeTest {
 		for _, s := range testworld.Systems(atlas) {
 			loop.AddSystem(s)
@@ -285,6 +337,32 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	return nil
 }
 
+// reloadAll recharge les modules (et la liste des modules actifs du fichier
+// de configuration) puis les événements. En cas d'erreur, l'ancienne
+// version reste en place.
+func reloadAll(cfg config.Config, mods *modules.Manager, atlas *tilemap.Atlas, game *gameplay.Engine, log *slog.Logger) {
+	log.Info("rechargement à chaud des modules et des événements…")
+	if path := cfg.SourcePath(); path != "" {
+		if fresh, err := config.Load(path); err != nil {
+			log.Error("rechargement : configuration illisible, modules inchangés", "erreur", err)
+			return
+		} else {
+			cfg.Modules = fresh.Modules
+		}
+	}
+	if err := loadModules(cfg, mods, log); err != nil {
+		log.Error("rechargement des modules refusé, anciens modules conservés", "erreur", err)
+		return
+	}
+	lib, err := loadEvents(cfg, atlas, mods, log)
+	if err != nil {
+		log.Error("rechargement des événements refusé, anciens événements conservés", "erreur", err)
+		return
+	}
+	game.SetLibrary(lib)
+	log.Info("rechargement terminé")
+}
+
 // printMaps vérifie les cartes et en affiche un résumé.
 func printMaps(cfg config.Config, out io.Writer) error {
 	atlas, warnings, err := tilemap.LoadDir(cfg.Cartes.Dossier)
@@ -296,14 +374,29 @@ func printMaps(cfg config.Config, out io.Writer) error {
 		fmt.Fprintln(out, err)
 		return errors.New("cartes invalides")
 	}
-	lib, err := events.LoadDir(cfg.Cartes.Evenements, atlas)
+	mods := modules.NewManager(cfg.Modules.Dossier, bus.New(slog.New(slog.NewTextHandler(io.Discard, nil))), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	defer mods.Close()
+	if err := mods.Load(cfg.Modules.Actifs, cfg.Modules.Reglages); err != nil {
+		fmt.Fprintln(out, "ERREURS dans les modules :")
+		fmt.Fprintln(out, err)
+		return errors.New("modules invalides")
+	}
+	lib, err := events.LoadDir(cfg.Cartes.Evenements, atlas, mods)
 	if err != nil {
 		fmt.Fprintln(out, "ERREURS dans les événements :")
 		fmt.Fprintln(out, err)
 		return errors.New("événements invalides")
 	}
+	for _, w := range lib.Warnings {
+		fmt.Fprintln(out, "Attention :", w)
+	}
 	fmt.Fprintf(out, "Dossier : %s — %d carte(s) ; %s — %d événement(s) : %s\n",
 		cfg.Cartes.Dossier, atlas.Len(), cfg.Cartes.Evenements, lib.Len(), strings.Join(lib.Names(), ", "))
+	var ids []string
+	for _, m := range mods.Modules() {
+		ids = append(ids, m.ID)
+	}
+	fmt.Fprintf(out, "Modules actifs : %s\n", strings.Join(ids, ", "))
 	for _, name := range atlas.Names() {
 		m, _ := atlas.Get(name)
 		fmt.Fprintf(out, "\n%s — %d×%d cases de %d×%d px, %d cases bloquées\n",
@@ -379,6 +472,55 @@ func printState(cfg config.Config, out io.Writer) error {
 	}
 	if d := world.DormantNames(); len(d) > 0 {
 		fmt.Fprintf(out, "En sommeil    : %v\n", d)
+	}
+	return nil
+}
+
+// printModules liste les modules disponibles et leur état.
+func printModules(cfg config.Config, out io.Writer) error {
+	all, err := modules.Discover(cfg.Modules.Dossier)
+	if err != nil {
+		fmt.Fprintln(out, "Attention :", err)
+	}
+	ids := make([]string, 0, len(all))
+	for id := range all {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	fmt.Fprintf(out, "Dossier : %s — %d module(s)\n", cfg.Modules.Dossier, len(ids))
+	for _, id := range ids {
+		m := all[id]
+		state := "inactif"
+		if slices.Contains(cfg.Modules.Actifs, id) {
+			state = "ACTIF"
+		}
+		fmt.Fprintf(out, "\n%-8s %s %s — %s\n", state, m.ID, m.Version, m.Nom)
+		if m.Description != "" {
+			fmt.Fprintf(out, "         %s\n", m.Description)
+		}
+		if len(m.Requires) > 0 {
+			fmt.Fprintf(out, "         exige : %s\n", strings.Join(m.Requires, ", "))
+		}
+		if len(m.Optional) > 0 {
+			fmt.Fprintf(out, "         utilise si présent : %s\n", strings.Join(m.Optional, ", "))
+		}
+		keys := make([]string, 0, len(m.Reglages))
+		for k := range m.Reglages {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+		for _, k := range keys {
+			r := m.Reglages[k]
+			v := r.Defaut
+			if over, ok := cfg.Modules.Reglages[id][k]; ok {
+				v = over
+			}
+			fmt.Fprintf(out, "         réglage %s = %v (%s) %s\n", k, v, r.Type, r.Description)
+		}
+	}
+	if _, err := modules.Resolve(all, cfg.Modules.Actifs); err != nil {
+		fmt.Fprintln(out, "\nERREUR :", err)
+		return errors.New("modules actifs incohérents")
 	}
 	return nil
 }

@@ -245,7 +245,7 @@ func (s *Server) leave(ctx *sim.Context, sess *session) {
 	}
 	delete(s.online, e)
 	if s.cfg.Game != nil {
-		s.cfg.Game.Leave(e)
+		s.cfg.Game.Leave(ctx, e)
 	}
 	w := ctx.World
 	if w.Alive(e) {
@@ -312,3 +312,19 @@ func (s *Server) OutputSystem() sim.System {
 }
 
 func round2(v float64) float64 { return math.Round(v*100) / 100 }
+
+// Notify envoie une notification à un joueur en jeu (modules.Notifier ;
+// appelé depuis la boucle).
+func (s *Server) Notify(e ecs.EntityID, text string) {
+	if sess := s.online[e]; sess != nil {
+		sess.send(protocol.Notification{Type: protocol.TypeNotification, Texte: text})
+	}
+}
+
+// Broadcast envoie une notification à tous les joueurs en jeu.
+func (s *Server) Broadcast(text string) {
+	b, _ := json.Marshal(protocol.Notification{Type: protocol.TypeNotification, Texte: text})
+	for _, sess := range s.online {
+		sess.sendBytes(b)
+	}
+}
