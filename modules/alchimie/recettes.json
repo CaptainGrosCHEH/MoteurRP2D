@@ -1,0 +1,14 @@
+{
+  "recettes": [
+    {"id": "alambic", "nom": "Alambic", "resultat": "alchimie.alambic",
+     "ingredients": [{"objet": "artisanat.planche", "quantite": 2}, {"objet": "artisanat.pierre", "quantite": 3}], "poste": "poste:etabli"},
+    {"id": "potion_soin", "nom": "Potion de soin", "resultat": "alchimie.potion_soin",
+     "ingredients": [{"objet": "alchimie.herbe", "quantite": 2}], "poste": "poste:alambic"},
+    {"id": "antidote", "nom": "Antidote", "resultat": "alchimie.antidote",
+     "ingredients": [{"objet": "alchimie.herbe", "quantite": 3}], "poste": "poste:alambic"},
+    {"id": "potion_rapidite", "nom": "Potion de rapidité", "resultat": "alchimie.potion_rapidite",
+     "ingredients": [{"objet": "alchimie.champignon", "quantite": 1}, {"objet": "alchimie.herbe", "quantite": 1}], "poste": "poste:alambic"},
+    {"id": "potion_vigueur", "nom": "Potion de vigueur", "resultat": "alchimie.potion_vigueur",
+     "ingredients": [{"objet": "alchimie.champignon", "quantite": 2}, {"tag": "cereale", "quantite": 1}], "poste": "poste:alambic"}
+  ]
+}

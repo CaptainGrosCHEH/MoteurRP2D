@@ -94,7 +94,7 @@ func (e *Engine) harvest(ctx *sim.Context, id ecs.EntityID, m *tilemap.Map, o *t
 		e.notify(id, fmt.Sprintf("« %s » est épuisé. Revenez dans %d h environ.", o.Name, left))
 		return
 	}
-	qty := max(o.Int("quantite"), 1)
+	qty := max(o.Int("quantite"), 1) + max(int(e.Stats(w, id)[items.StatHarvest]), 0)
 	if cat.Room(inv, product) < qty {
 		e.notify(id, "Votre sac est plein.")
 		return

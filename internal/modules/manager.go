@@ -59,6 +59,7 @@ type Manager struct {
 	conditions map[string]luaFn
 	catalog    *items.Catalog // objets déclarés par les modules actifs
 	recipes    []*items.Recipe
+	effects    []*items.EffectDef
 	crops      []*items.CropDef
 	animals    []*items.AnimalDef
 	warnings   []string // avertissements du dernier chargement
@@ -76,6 +77,19 @@ func (m *Manager) Catalog() *items.Catalog { return m.catalog }
 
 // Recipes renvoie les recettes des modules actifs.
 func (m *Manager) Recipes() []*items.Recipe { return m.recipes }
+
+// Effects renvoie les effets temporaires des modules actifs.
+func (m *Manager) Effects() []*items.EffectDef { return m.effects }
+
+// Effect renvoie un effet par identifiant (nil s'il est inconnu).
+func (m *Manager) Effect(id string) *items.EffectDef {
+	for _, e := range m.effects {
+		if e.ID == id {
+			return e
+		}
+	}
+	return nil
+}
 
 // Crops renvoie les cultures des modules actifs.
 func (m *Manager) Crops() []*items.CropDef { return m.crops }
@@ -140,6 +154,11 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 		}
 		next.recipes = append(next.recipes, r...)
 		next.warnings = append(next.warnings, w...)
+		fx, err := items.LoadEffects(man.ID, man.Dir)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
+		}
+		next.effects = append(next.effects, fx...)
 		c, a, w, err := items.LoadFarm(man.ID, man.Dir, next.catalog)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
@@ -147,6 +166,12 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 		next.crops = append(next.crops, c...)
 		next.animals = append(next.animals, a...)
 		next.warnings = append(next.warnings, w...)
+	}
+	// Objets dont l'effet vient d'un module absent : l'effet est ignoré.
+	for _, d := range next.catalog.All() {
+		if d.Effet != "" && !slices.ContainsFunc(next.effects, func(e *items.EffectDef) bool { return e.ID == d.Effet }) {
+			next.warnings = append(next.warnings, fmt.Sprintf("objet %s : effet %q inconnu (module absent ou désactivé), il sera ignoré", d.ID, d.Effet))
+		}
 	}
 	for id := range settings {
 		if !slices.Contains(active, id) {
@@ -166,7 +191,7 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 	m.closeStates()
 	m.modules, m.commands, m.conditions, m.catalog = next.modules, next.commands, next.conditions, next.catalog
 	m.recipes, m.warnings = next.recipes, next.warnings
-	m.crops, m.animals = next.crops, next.animals
+	m.crops, m.animals, m.effects = next.crops, next.animals, next.effects
 	for _, mod := range m.modules {
 		mod.mgr = m
 	}

@@ -1,0 +1,12 @@
+{
+  "recettes": [
+    {"id": "tunique", "nom": "Tunique de laine", "resultat": "equipement.tunique",
+     "ingredients": [{"objet": "ferme.laine", "quantite": 3}], "poste": "poste:etabli"},
+    {"id": "gants", "nom": "Gants de cueilleur", "resultat": "equipement.gants",
+     "ingredients": [{"objet": "ferme.laine", "quantite": 2}], "poste": "poste:etabli"},
+    {"id": "bottes", "nom": "Bottes de marche", "resultat": "equipement.bottes",
+     "ingredients": [{"objet": "ferme.laine", "quantite": 2}, {"objet": "artisanat.planche", "quantite": 1}], "poste": "poste:etabli"},
+    {"id": "amulette", "nom": "Amulette de vitalité", "resultat": "equipement.amulette",
+     "ingredients": [{"objet": "artisanat.pierre", "quantite": 3}, {"objet": "alchimie.potion_soin", "quantite": 1}], "poste": "poste:alambic"}
+  ]
+}

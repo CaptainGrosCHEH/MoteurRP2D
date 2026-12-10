@@ -1,0 +1,11 @@
+{
+  "objets": [
+    {"id": "herbe", "nom": "Herbe médicinale", "icone": "🌿", "description": "Une plante aux vertus apaisantes.", "tags": ["plante", "plante:soin"], "pile_max": 50},
+    {"id": "champignon", "nom": "Champignon tacheté", "icone": "🍄", "description": "Puissant en alchimie… mais à ne pas manger cru.", "tags": ["plante", "plante:champignon"], "pile_max": 50, "consommable": true, "soin": -5, "effet": "alchimie.poison"},
+    {"id": "alambic", "nom": "Alambic", "icone": "⚗️", "description": "Posé chez vous, il sert à distiller les potions.", "tags": ["meuble", "poste:alambic"], "posable": true},
+    {"id": "potion_soin", "nom": "Potion de soin", "icone": "💗", "description": "Referme les blessures.", "tags": ["potion"], "pile_max": 10, "consommable": true, "soin": 40, "recharge_minutes": 30},
+    {"id": "potion_rapidite", "nom": "Potion de rapidité", "icone": "⚡", "description": "Les jambes s'emballent.", "tags": ["potion"], "pile_max": 10, "consommable": true, "effet": "alchimie.rapidite", "recharge_minutes": 60},
+    {"id": "potion_vigueur", "nom": "Potion de vigueur", "icone": "💪", "description": "Bras solides, récoltes généreuses.", "tags": ["potion"], "pile_max": 10, "consommable": true, "effet": "alchimie.vigueur", "recharge_minutes": 60},
+    {"id": "antidote", "nom": "Antidote", "icone": "🩹", "description": "Chasse les poisons.", "tags": ["potion"], "pile_max": 10, "consommable": true, "guerit": ["poison"], "effet": "alchimie.regeneration"}
+  ]
+}

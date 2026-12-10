@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -23,6 +24,7 @@ type Config struct {
 	Modules     Modules     `json:"modules"`
 	Inventaires Inventaires `json:"inventaires"`
 	Economie    Economie    `json:"economie"`
+	Personnages Personnages `json:"personnages"`
 	Proprietes  Proprietes  `json:"proprietes"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
@@ -68,6 +70,15 @@ type Modules struct {
 	Actifs []string `json:"actifs"`
 	// Reglages : réglages par module, par exemple {"cloches": {"heure_debut": 7}}.
 	Reglages map[string]map[string]any `json:"reglages"`
+}
+
+var statRe = regexp.MustCompile(`^[a-z][a-z_]*$`)
+
+// Personnages : caractéristiques de base de tout personnage, avant
+// équipement et effets (vie_max, vitesse, force, defense, recolte…).
+// Une clé absente du fichier garde sa valeur par défaut.
+type Personnages struct {
+	Caracteristiques map[string]float64 `json:"caracteristiques"`
 }
 
 // Economie : monnaie.
@@ -147,9 +158,12 @@ func Default() Config {
 		Cartes:      Cartes{Dossier: "monde/cartes", Evenements: "monde/evenements", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
 		Reseau:      Reseau{Adresse: ":8080", EnvoiTousLesTicks: 1, VitesseJoueur: 4},
 		Comptes:     Comptes{InscriptionLibre: true, PersonnagesMax: 3},
-		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme"}},
+		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement"}},
 		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12},
 		Economie:    Economie{ArgentDepart: 200},
+		Personnages: Personnages{Caracteristiques: map[string]float64{
+			"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0,
+		}},
 		Proprietes: Proprietes{TagsAutorises: map[string][]string{
 			"maison":                {"meuble", "decoration"},
 			"terrain_agricole":      {"agricole", "cloture", "decoration"},
@@ -237,6 +251,14 @@ func (c Config) Validate() error {
 	}
 	if c.Economie.ArgentDepart < 0 {
 		return errors.New("economie.argent_depart ne peut pas être négatif")
+	}
+	for k := range c.Personnages.Caracteristiques {
+		if !statRe.MatchString(k) {
+			return fmt.Errorf("personnages.caracteristiques : nom %q invalide (minuscules et _)", k)
+		}
+	}
+	if c.Personnages.Caracteristiques["vie_max"] < 1 || c.Personnages.Caracteristiques["vitesse"] <= 0 {
+		return errors.New("personnages.caracteristiques : vie_max doit valoir au moins 1 et vitesse être positive")
 	}
 	for t := range c.Proprietes.TagsAutorises {
 		if t != "maison" && t != "terrain_agricole" && t != "terrain_constructible" {

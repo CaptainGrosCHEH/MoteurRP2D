@@ -1,0 +1,8 @@
+{
+  "objets": [
+    {"id": "tunique", "nom": "Tunique de laine", "icone": "👕", "description": "Chaude et solide.", "tags": ["vetement"], "emplacement": "torse", "bonus": {"defense": 2}},
+    {"id": "bottes", "nom": "Bottes de marche", "icone": "🥾", "description": "Pour aller plus loin, plus vite.", "tags": ["vetement"], "emplacement": "pieds", "bonus": {"vitesse": 0.2}},
+    {"id": "gants", "nom": "Gants de cueilleur", "icone": "🧤", "description": "Rien ne vous échappe.", "tags": ["vetement"], "emplacement": "mains", "bonus": {"recolte": 1}},
+    {"id": "amulette", "nom": "Amulette de vitalité", "icone": "📿", "description": "Une pierre qui bat doucement.", "tags": ["bijou"], "emplacement": "cou", "bonus": {"vie_max": 25}}
+  ]
+}

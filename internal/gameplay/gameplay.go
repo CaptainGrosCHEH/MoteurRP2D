@@ -68,6 +68,8 @@ type Engine struct {
 	placement  map[string][]string
 	viaNotary  bool
 	now        int64 // temps de jeu (ms) du tick en cours
+	baseStats  map[string]float64
+	walkSpeed  float64
 }
 
 type player struct {
@@ -85,6 +87,7 @@ type player struct {
 	lastContainer string
 	lastCatalog   any // catalogue déjà envoyé
 	lastRecipes   string
+	lastCharacter string
 }
 
 // New crée le moteur.
@@ -116,6 +119,7 @@ func (e *Engine) Join(ctx *sim.Context, id ecs.EntityID, out Player) {
 	p := &player{out: out, arrivalPending: true}
 	e.ensureInventory(ctx.World, id)
 	e.ensureMoney(ctx, id)
+	e.ensureCharacter(ctx.World, id)
 	if pos := ecs.Get[core.Position](ctx.World, id); pos != nil {
 		p.lastMap, p.lastCell = pos.Carte, pos.Cell()
 	}
@@ -533,6 +537,7 @@ func (e *Engine) System() sim.System {
 			e.sendActions(w, id, p)
 			e.sendInventory(w, id, p)
 			e.sendRecipes(w, id, p)
+			e.sendCharacter(w, id, p)
 		}
 	}}
 }

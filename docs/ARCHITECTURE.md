@@ -151,7 +151,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 3 | Protocole + client Phaser | terminé (PR #3 et #4) |
 | 4 | Actions + événements | terminé (PR #5) |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
-| 6 | Équipement, crafting, récolte, élevage, alchimie | en cours : 6a récolte et artisanat (PR #10), 6b ferme et élevage (branche `etape-6b-ferme-elevage`) ; à venir : 6c équipement, alchimie et effets temporaires |
+| 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (branche `etape-6c-equipement-alchimie`) |
 | 7 | Combat, magie, économie, immobilier, société | à faire |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
 | 9 | Mode créateur en jeu | à faire |
@@ -428,10 +428,37 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Client : « Semer » / « Installer » au lieu de « Poser », icônes qui changent avec la
   pousse, barre d'actions masquée pendant qu'on choisit la case (smartphone).
 
+### Étape 6c — ce qui existe (équipement, alchimie, effets temporaires)
+
+- **Caractéristiques** : base réglable (`personnages.caracteristiques` : vie_max,
+  vitesse, force, defense, recolte…) + bonus des objets équipés (`bonus` dans
+  objets.json) + bonus des effets actifs. Le cœur utilise `vie_max`, `vitesse`
+  (multiplie la vitesse de marche) et `recolte` (objets en plus par récolte) ; les
+  autres (force, defense, magie…) sont affichées et serviront au combat (étape 7).
+- **Vie** (`core.vie`) : soins et dégâts bornés entre 1 et le maximum — personne ne
+  meurt avant l'étape du combat.
+- **Effets temporaires** déclarés par les modules (`effets.json`) : durée en minutes
+  de jeu, bonus, vie par heure (poison, régénération), tags. `core.effets` garde la fin
+  de chaque effet ; un effet relancé repart pour toute sa durée (pas de cumul).
+- **Objets utilisables** : `soin`, `effet`, `guerit` (retire les effets d'un tag),
+  `recharge_minutes` (`core.recharges`, par type d'objet). Nourriture qui soigne.
+- `jeu.effets` (système) : fin des effets (notification), vie par heure, vitesse de
+  marche des personnages.
+- Bus : `effet_debut`, `effet_fin`. Protocole : message `personnage` (vie,
+  caractéristiques, effets et temps restant), `effets` dans `objets`, `bonus`, `soin`,
+  `effet`, `guerit`, `recharge_minutes` dans les définitions d'objets.
+- Module **alchimie** : herbe médicinale, champignon tacheté (empoisonne cru), alambic,
+  potions de soin, de rapidité, de vigueur, antidote ; effets rapidité, vigueur,
+  régénération, empoisonnement ; herbes, champignons et alambic de l'herboriste au
+  village. Module **equipement** : tunique, bottes, gants, amulette (laine, planches,
+  pierre, potion). Bonus sur la hache, la pioche, le chapeau ; soin sur la nourriture.
+- Client : jauge de vie et icônes des effets dans le bandeau, caractéristiques et
+  effets dans le panneau Personnage, ce que fait chaque objet dans l'inventaire et
+  l'équipement. Sur smartphone, le bandeau passe sous la barre de menu.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
-- Effets temporaires (buffs, poisons, recharges) : étape 4 ou 5.
 - Bus d'événements + tags : avec le chargeur de modules (étape 5). Pour l'instant les
   changements de période et de jour sont seulement journalisés.
 - Sauvegarde incrémentale (seulement les entités modifiées) : quand le monde grossira.
@@ -558,5 +585,10 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   (le vol de récolte relèvera du module crime).
 - 2026-12-10 — Arrosage et repas valent un jour de jeu : pas de mort des plantes ni des
   bêtes pour l'instant (elles attendent), pour ne pas punir les joueurs absents.
+- 2026-12-10 — Étape 6c : caractéristiques = base + équipement + effets, recalculées
+  à la demande (pas stockées) ; la vie seule est stockée. Pas de mort avant le combat
+  (vie minimale 1). Effets non cumulables : les relancer prolonge.
+- 2026-12-10 — L'alchimie n'est pas un système à part : ce sont des recettes à un
+  poste « alambic » qui produisent des objets à effet.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

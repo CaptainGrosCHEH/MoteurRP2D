@@ -2,13 +2,13 @@
   "objets": [
     {"id": "graines_carotte", "nom": "Graines de carotte", "icone": "🫘", "description": "À semer sur un terrain agricole. Pensez à arroser.", "tags": ["agricole", "graine"], "pile_max": 50, "posable": true},
     {"id": "graines_ble", "nom": "Graines de blé", "icone": "🌰", "description": "À semer sur un terrain agricole. Pensez à arroser.", "tags": ["agricole", "graine"], "pile_max": 50, "posable": true},
-    {"id": "carotte", "nom": "Carotte", "icone": "🥕", "description": "Croquante, tout juste sortie de terre.", "tags": ["nourriture", "legume", "aliment:herbivore"], "pile_max": 30, "consommable": true},
+    {"id": "carotte", "nom": "Carotte", "icone": "🥕", "description": "Croquante, tout juste sortie de terre.", "tags": ["nourriture", "legume", "aliment:herbivore"], "pile_max": 30, "consommable": true, "soin": 4},
     {"id": "ble", "nom": "Blé", "icone": "🌾", "description": "Une gerbe de blé doré.", "tags": ["cereale", "aliment:herbivore"], "pile_max": 50},
     {"id": "grain", "nom": "Grain", "icone": "🌽", "description": "De quoi nourrir la volaille.", "tags": ["aliment:volaille"], "pile_max": 50},
     {"id": "arrosoir", "nom": "Arrosoir", "icone": "🪣", "description": "Pour arroser les cultures.", "tags": ["outil:arrosoir"], "emplacement": "main_gauche"},
     {"id": "poule", "nom": "Poule", "icone": "🐔", "description": "À installer sur un terrain agricole. Nourrie de grain, elle pond.", "tags": ["agricole", "elevage", "animal:volaille"], "pile_max": 5, "posable": true},
     {"id": "mouton", "nom": "Mouton", "icone": "🐑", "description": "À installer sur un terrain agricole. Nourri de blé ou de carottes, il donne de la laine.", "tags": ["agricole", "elevage", "animal:herbivore"], "pile_max": 2, "posable": true},
-    {"id": "oeuf", "nom": "Œuf", "icone": "🥚", "description": "Frais du jour.", "tags": ["nourriture"], "pile_max": 30, "consommable": true},
+    {"id": "oeuf", "nom": "Œuf", "icone": "🥚", "description": "Frais du jour.", "tags": ["nourriture"], "pile_max": 30, "consommable": true, "soin": 6},
     {"id": "laine", "nom": "Laine", "icone": "🧶", "description": "Douce et chaude.", "tags": ["materiau:laine"], "pile_max": 30}
   ]
 }

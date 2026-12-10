@@ -1,0 +1,8 @@
+{
+  "effets": [
+    {"id": "rapidite", "nom": "Rapidité", "icone": "⚡", "description": "Vous marchez bien plus vite.", "duree_minutes": 120, "bonus": {"vitesse": 0.5}},
+    {"id": "vigueur", "nom": "Vigueur", "icone": "💪", "description": "Plus fort, vous récoltez davantage.", "duree_minutes": 240, "bonus": {"force": 3, "recolte": 1}},
+    {"id": "regeneration", "nom": "Régénération", "icone": "💚", "description": "La vie revient peu à peu.", "duree_minutes": 120, "par_heure": {"vie": 10}},
+    {"id": "poison", "nom": "Empoisonnement", "icone": "🤢", "description": "Vous perdez de la vie. Un antidote vous soignerait.", "duree_minutes": 180, "par_heure": {"vie": -8}, "bonus": {"vitesse": -0.2}, "tags": ["poison"]}
+  ]
+}

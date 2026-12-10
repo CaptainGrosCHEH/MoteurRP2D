@@ -26,7 +26,7 @@
   },
   "modules": {
     "dossier": "modules",
-    "actifs": ["base", "accueil", "cloches", "artisanat", "ferme"],
+    "actifs": ["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement"],
     "reglages": {
       "cloches": {"heure_debut": 7, "heure_fin": 21}
     }
@@ -37,6 +37,9 @@
   },
   "economie": {
     "argent_depart": 200
+  },
+  "personnages": {
+    "caracteristiques": {"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0}
   },
   "proprietes": {
     "via_notaire": true,

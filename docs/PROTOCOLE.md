@@ -66,7 +66,8 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `dialogue` | `nom` (qui parle, facultatif), `texte`, `choix` (liste vide pour un simple message), `saisie` {`min`, `max`} (facultatif : le joueur tape un nombre, renvoyé dans `choix` de `dialogue_suite`) |
 | `fin_dialogue` | — |
 | `notification` | `texte` : message court à afficher quelques secondes (envoyé par exemple par un module) |
-| `objets` | `liste` [{`id`, `nom`, `description`, `icone`, `tags`, `pile_max`, `emplacement`, `utilisable`}] : catalogue (à la connexion et après un rechargement des modules) |
+| `objets` | `liste` [{`id`, `nom`, `description`, `icone`, `tags`, `pile_max`, `emplacement`, `utilisable`, `posable`, `bonus`, `soin`, `effet`, `guerit`, `recharge_minutes`}], `effets` [{`id`, `nom`, `icone`, `description`, `duree_minutes`, `bonus`, `par_heure`}] : catalogue (à la connexion et après un rechargement des modules) |
+| `personnage` | `vie`, `vie_max`, `caracteristiques` {nom: valeur}, `effets` [{`id`, `reste_minutes`}] — envoyé quand il change |
 | `inventaire` | `sac` [{`objet`, `quantite`, `ref`} ou {} pour une case vide ; `ref` : numéro d'acte pour une copie de document], `equipement` {emplacement: {`objet`, `quantite`}}, `emplacements` (liste), `solde` (pièces), `proprietes` [{`nom`, `type`, `role`, `loyer`}] — envoyé quand il change |
 | `recettes` | `liste` [{`id`, `nom`, `resultat`, `quantite`, `ingredients` [{`objet` ou `tag`, `quantite`, `possede`}], `outils` [{`tag`, `ok`}], `poste` (tag, facultatif), `poste_ok`, `possible`}] — envoyé quand il change (sac, poste à portée…) |
 | `conteneur` | `cible`, `nom`, `cases` : coffre ouvert (à l'ouverture et quand il change) |

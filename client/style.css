@@ -110,6 +110,16 @@ button {
   pointer-events: none;
 }
 #hud-nom { font-weight: 600; }
+#hud-vie { display: flex; align-items: center; gap: 6px; }
+#hud-vie .coeur { font-size: 12px; }
+#hud-vie .jauge { width: 90px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+#hud-vie-barre { display: block; height: 100%; width: 100%; background: #d9534f; transition: width 0.4s; }
+#hud-vie-barre.faible { background: #ff2d2d; }
+#hud-vie-texte { font-size: 12px; color: var(--discret); }
+#hud-effets { display: flex; gap: 4px; font-size: 16px; pointer-events: auto; }
+#hud-effets:empty { display: none; }
+.effets-objet { margin: 4px 0; padding-left: 18px; font-size: 13px; color: #9be36b; }
+.effets-objet:empty { display: none; }
 
 #menu {
   position: absolute;
@@ -282,7 +292,10 @@ kbd:empty { display: none; }
 @media (max-width: 700px) {
   #menu .libelle, #menu kbd { display: none; }
   #menu button { padding: 8px; font-size: 18px; }
-  #hud { font-size: 12px; padding: 6px 10px; }
+  /* Le bandeau passe sous la barre de menu, les messages en dessous. */
+  #hud { font-size: 12px; padding: 6px 10px; top: calc(62px + env(safe-area-inset-top)); }
+  #hud-vie .jauge { width: 60px; }
+  #messages { top: calc(180px + env(safe-area-inset-top)); }
   .panneau {
     top: auto;
     bottom: calc(10px + env(safe-area-inset-bottom));
