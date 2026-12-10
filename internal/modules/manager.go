@@ -58,6 +58,8 @@ type Manager struct {
 	commands   map[string]luaFn // « module.nom »
 	conditions map[string]luaFn
 	catalog    *items.Catalog // objets déclarés par les modules actifs
+	recipes    []*items.Recipe
+	warnings   []string // avertissements du dernier chargement
 	ledger     *economy.Ledger
 }
 
@@ -69,6 +71,13 @@ func NewManager(dir string, b *bus.Bus, log *slog.Logger) *Manager {
 
 // Catalog renvoie le catalogue des objets des modules actifs.
 func (m *Manager) Catalog() *items.Catalog { return m.catalog }
+
+// Recipes renvoie les recettes des modules actifs.
+func (m *Manager) Recipes() []*items.Recipe { return m.recipes }
+
+// Warnings renvoie les avertissements du dernier chargement (recettes
+// écartées…).
+func (m *Manager) Warnings() []string { return m.warnings }
 
 // HasItem indique si un objet est déclaré par un module actif.
 func (m *Manager) HasItem(id string) bool { return m.catalog.Has(id) }
@@ -114,6 +123,16 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 		next.modules = append(next.modules, mod)
 		subs = append(subs, s...)
 	}
+	// Recettes : une fois tous les objets connus (une recette peut utiliser
+	// les objets d'un autre module actif).
+	for _, man := range order {
+		r, w, err := items.LoadRecipes(man.ID, man.Dir, next.catalog)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
+		}
+		next.recipes = append(next.recipes, r...)
+		next.warnings = append(next.warnings, w...)
+	}
 	for id := range settings {
 		if !slices.Contains(active, id) {
 			if _, ok := all[id]; !ok {
@@ -131,6 +150,7 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 	}
 	m.closeStates()
 	m.modules, m.commands, m.conditions, m.catalog = next.modules, next.commands, next.conditions, next.catalog
+	m.recipes, m.warnings = next.recipes, next.warnings
 	for _, mod := range m.modules {
 		mod.mgr = m
 	}

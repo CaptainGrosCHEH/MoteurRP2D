@@ -196,6 +196,75 @@
             "useAs": [
                 "object"
             ]
+        },
+        {
+            "color": "#ff8b5a2b",
+            "drawFill": true,
+            "id": 11,
+            "members": [
+                {
+                    "name": "produit",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "quantite",
+                    "type": "int",
+                    "value": 1
+                },
+                {
+                    "name": "outil",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "stock",
+                    "type": "int",
+                    "value": 3
+                },
+                {
+                    "name": "repousse_heures",
+                    "type": "int",
+                    "value": 24
+                },
+                {
+                    "name": "action",
+                    "type": "string",
+                    "value": "Récolter"
+                },
+                {
+                    "name": "icone",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "ressource",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff6a5acd",
+            "drawFill": true,
+            "id": 12,
+            "members": [
+                {
+                    "name": "tag",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "icone",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "poste",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
         }
     ]
 }

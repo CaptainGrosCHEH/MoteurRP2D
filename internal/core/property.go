@@ -82,3 +82,12 @@ type ObjetPose struct {
 	PosePar   ecs.EntityID `json:"pose_par"`  // personnage qui l'a posé
 	Propriete ecs.EntityID `json:"propriete"` // bien où il est posé
 }
+
+// Ressource : état d'une ressource de carte (objet Tiled « ressource »),
+// créé à la première récolte.
+type Ressource struct {
+	Carte     string `json:"carte"`
+	Objet     int    `json:"objet"`
+	Stock     int    `json:"stock"`                // récoltes restantes
+	RepousseA int64  `json:"repousse_a,omitempty"` // temps de jeu (ms) où le stock revient, si épuisée
+}

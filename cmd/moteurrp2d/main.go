@@ -162,7 +162,7 @@ func loadModules(cfg config.Config, mgr *modules.Manager, log *slog.Logger) erro
 	for _, m := range mgr.Modules() {
 		ids = append(ids, m.ID+" "+m.Version)
 	}
-	log.Info("modules chargés", "dossier", cfg.Modules.Dossier, "modules", ids)
+	log.Info("modules chargés", "dossier", cfg.Modules.Dossier, "modules", ids, "recettes", len(mgr.Recipes()))
 	return nil
 }
 
@@ -179,6 +179,11 @@ func loadEvents(cfg config.Config, atlas *tilemap.Atlas, reg events.LuaRegistry,
 		if err != nil {
 			return nil, err
 		}
+		rw, err := gameplay.ValidateResources(atlas, reg.Catalog())
+		if err != nil {
+			return nil, err
+		}
+		warnings = append(append(warnings, rw...), reg.Warnings()...)
 		for _, w := range warnings {
 			log.Warn(w)
 		}
@@ -421,7 +426,12 @@ func printMaps(cfg config.Config, out io.Writer) error {
 		fmt.Fprintln(out, "ERREUR :", err)
 		return errors.New("coffres invalides")
 	}
-	for _, w := range chestWarnings {
+	resWarnings, err := gameplay.ValidateResources(atlas, mods.Catalog())
+	if err != nil {
+		fmt.Fprintln(out, "ERREUR :", err)
+		return errors.New("ressources invalides")
+	}
+	for _, w := range append(append(chestWarnings, resWarnings...), mods.Warnings()...) {
 		fmt.Fprintln(out, "Attention :", w)
 	}
 	fmt.Fprintf(out, "Dossier : %s — %d carte(s) ; %s — %d événement(s) : %s\n",
@@ -430,7 +440,7 @@ func printMaps(cfg config.Config, out io.Writer) error {
 	for _, m := range mods.Modules() {
 		ids = append(ids, m.ID)
 	}
-	fmt.Fprintf(out, "Modules actifs : %s ; %d objet(s)\n", strings.Join(ids, ", "), len(mods.Catalog().All()))
+	fmt.Fprintf(out, "Modules actifs : %s ; %d objet(s), %d recette(s)\n", strings.Join(ids, ", "), len(mods.Catalog().All()), len(mods.Recipes()))
 	for _, name := range atlas.Names() {
 		m, _ := atlas.Get(name)
 		fmt.Fprintf(out, "\n%s — %d×%d cases de %d×%d px, %d cases bloquées\n",

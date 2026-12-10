@@ -2726,6 +2726,335 @@
        "value": "notaire"
       }
      ]
+    },
+    {
+     "id": 15,
+     "height": 32,
+     "name": "Chêne",
+     "rotation": 0,
+     "type": "ressource",
+     "visible": true,
+     "width": 32,
+     "x": 160,
+     "y": 704,
+     "properties": [
+      {
+       "name": "produit",
+       "type": "string",
+       "value": "artisanat.bois"
+      },
+      {
+       "name": "quantite",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "outil",
+       "type": "string",
+       "value": "outil:hache"
+      },
+      {
+       "name": "stock",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "repousse_heures",
+       "type": "int",
+       "value": 24
+      },
+      {
+       "name": "action",
+       "type": "string",
+       "value": "Couper"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "height": 32,
+     "name": "Hêtre",
+     "rotation": 0,
+     "type": "ressource",
+     "visible": true,
+     "width": 32,
+     "x": 192,
+     "y": 768,
+     "properties": [
+      {
+       "name": "produit",
+       "type": "string",
+       "value": "artisanat.bois"
+      },
+      {
+       "name": "quantite",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "outil",
+       "type": "string",
+       "value": "outil:hache"
+      },
+      {
+       "name": "stock",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "repousse_heures",
+       "type": "int",
+       "value": 24
+      },
+      {
+       "name": "action",
+       "type": "string",
+       "value": "Couper"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "height": 32,
+     "name": "Vieux pin",
+     "rotation": 0,
+     "type": "ressource",
+     "visible": true,
+     "width": 32,
+     "x": 448,
+     "y": 800,
+     "properties": [
+      {
+       "name": "produit",
+       "type": "string",
+       "value": "artisanat.bois"
+      },
+      {
+       "name": "quantite",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "outil",
+       "type": "string",
+       "value": "outil:hache"
+      },
+      {
+       "name": "stock",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "repousse_heures",
+       "type": "int",
+       "value": 24
+      },
+      {
+       "name": "action",
+       "type": "string",
+       "value": "Couper"
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "height": 32,
+     "name": "Branches mortes",
+     "rotation": 0,
+     "type": "ressource",
+     "visible": true,
+     "width": 32,
+     "x": 96,
+     "y": 832,
+     "properties": [
+      {
+       "name": "produit",
+       "type": "string",
+       "value": "artisanat.bois"
+      },
+      {
+       "name": "quantite",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "stock",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "repousse_heures",
+       "type": "int",
+       "value": 6
+      },
+      {
+       "name": "action",
+       "type": "string",
+       "value": "Ramasser"
+      },
+      {
+       "name": "icone",
+       "type": "string",
+       "value": "🌿"
+      }
+     ]
+    },
+    {
+     "id": 19,
+     "height": 32,
+     "name": "Éboulis",
+     "rotation": 0,
+     "type": "ressource",
+     "visible": true,
+     "width": 32,
+     "x": 64,
+     "y": 608,
+     "properties": [
+      {
+       "name": "produit",
+       "type": "string",
+       "value": "artisanat.pierre"
+      },
+      {
+       "name": "quantite",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "stock",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "repousse_heures",
+       "type": "int",
+       "value": 8
+      },
+      {
+       "name": "action",
+       "type": "string",
+       "value": "Ramasser"
+      },
+      {
+       "name": "icone",
+       "type": "string",
+       "value": "🪨"
+      }
+     ]
+    },
+    {
+     "id": 20,
+     "height": 32,
+     "name": "Rocher",
+     "rotation": 0,
+     "type": "ressource",
+     "visible": true,
+     "width": 32,
+     "x": 1152,
+     "y": 832,
+     "properties": [
+      {
+       "name": "produit",
+       "type": "string",
+       "value": "artisanat.pierre"
+      },
+      {
+       "name": "quantite",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "outil",
+       "type": "string",
+       "value": "outil:pioche"
+      },
+      {
+       "name": "stock",
+       "type": "int",
+       "value": 4
+      },
+      {
+       "name": "repousse_heures",
+       "type": "int",
+       "value": 24
+      },
+      {
+       "name": "action",
+       "type": "string",
+       "value": "Miner"
+      },
+      {
+       "name": "icone",
+       "type": "string",
+       "value": "🪨"
+      }
+     ]
+    },
+    {
+     "id": 21,
+     "height": 224,
+     "name": "Étang",
+     "rotation": 0,
+     "type": "ressource",
+     "visible": true,
+     "width": 288,
+     "x": 832,
+     "y": 96,
+     "properties": [
+      {
+       "name": "produit",
+       "type": "string",
+       "value": "artisanat.poisson"
+      },
+      {
+       "name": "quantite",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "outil",
+       "type": "string",
+       "value": "outil:peche"
+      },
+      {
+       "name": "stock",
+       "type": "int",
+       "value": 5
+      },
+      {
+       "name": "repousse_heures",
+       "type": "int",
+       "value": 12
+      },
+      {
+       "name": "action",
+       "type": "string",
+       "value": "Pêcher"
+      }
+     ]
+    },
+    {
+     "id": 22,
+     "height": 32,
+     "name": "Établi communal",
+     "rotation": 0,
+     "type": "poste",
+     "visible": true,
+     "width": 32,
+     "x": 480,
+     "y": 544,
+     "properties": [
+      {
+       "name": "tag",
+       "type": "string",
+       "value": "poste:etabli"
+      },
+      {
+       "name": "icone",
+       "type": "string",
+       "value": "🛠️"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -2736,7 +3065,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 15,
+ "nextobjectid": 23,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

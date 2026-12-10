@@ -82,6 +82,36 @@ Dans `config.json` (l'administration prendra le relais à l'étape 8) :
 Un objet d'un module désactivé reste dans les sacs et les coffres (affiché « objet
 inconnu », inutilisable) et redevient normal quand le module est réactivé.
 
+## recettes.json
+
+```json
+{
+  "recettes": [
+    {"id": "planches", "nom": "Scier des planches", "resultat": "artisanat.planche", "quantite": 2,
+     "ingredients": [{"objet": "artisanat.bois", "quantite": 1}], "poste": "poste:etabli"},
+    {"id": "cloture", "nom": "Clôture", "resultat": "base.cloture", "quantite": 2,
+     "ingredients": [{"tag": "materiau:bois", "quantite": 2}]},
+    {"id": "chaise", "nom": "Chaise", "resultat": "base.chaise",
+     "ingredients": [{"objet": "artisanat.planche", "quantite": 3}],
+     "outils": ["outil:hache"], "poste": "poste:etabli"}
+  ]
+}
+```
+
+| Champ | Rôle |
+|---|---|
+| `id` | Court ; la recette s'appelle ensuite `<module>.<id>` |
+| `nom` | Affiché dans le panneau Artisanat |
+| `resultat`, `quantite` | Objet fabriqué (de n'importe quel module actif) et nombre (1 par défaut) |
+| `ingredients` | Consommés. Chacun : soit `objet` (identifiant précis), soit `tag` (n'importe quel objet qui le porte) ; `quantite` (1 par défaut) |
+| `outils` | Tags d'objets à avoir dans le sac ou équipés ; non consommés |
+| `poste` | Tag d'un poste de travail à une case au plus : objet posé (un établi chez soi) ou objet Tiled `poste` (établi communal) |
+
+Les recettes s'affichent dans l'ordre du fichier. Une recette qui utilise l'objet d'un
+module absent est écartée avec un avertissement (visible avec `-verifier-cartes`). La
+fabrication est atomique : s'il manque un ingrédient ou la place pour le résultat,
+rien ne change.
+
 ## Règles d'indépendance
 
 - Un module **n'appelle jamais** un autre module : il publie (`jeu.emettre`) et écoute
@@ -134,7 +164,7 @@ commande, condition), pas au chargement du script.
 | `periode` | `periode` : nuit, aube, jour, crépuscule |
 | `joueur_entre` | `entite`, `nom`, `compte` |
 | `joueur_sort` | `entite`, `nom` |
-| `action` | `entite`, `action` (examiner, ouvrir, parler, franchir), `cible` |
+| `action` | `entite`, `action` (examiner, ouvrir, parler, franchir, recolter, travailler…), `cible` |
 | `objet_utilise` | `entite`, `objet`, `tags` |
 | `objet_jete` | `entite`, `objet`, `quantite` |
 | `coffre_ouvert` | `entite`, `carte`, `coffre` |
@@ -143,6 +173,8 @@ commande, condition), pas au chargement du script.
 | `location_terminee` | `entite`, `propriete`, `raison` |
 | `objet_pose`, `objet_ramasse` | `entite`, `objet`, `propriete` |
 | `acte_etabli` | `numero`, `type` (acte_propriete, bail), `propriete` |
+| `ressource_recoltee` | `entite`, `objet`, `quantite`, `ressource` (nom de l'objet Tiled) |
+| `objet_fabrique` | `entite`, `recette`, `objet`, `quantite` |
 
 Les modules peuvent publier leurs propres événements (par exemple `cloches`).
 

@@ -150,8 +150,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 2 | Cartes Tiled, types perso, collisions, chemins | terminé (PR #2) |
 | 3 | Protocole + client Phaser | terminé (PR #3 et #4) |
 | 4 | Actions + événements | terminé (PR #5) |
-| 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (branche `etape-5d-notaire-actes`) |
-| 6 | Équipement, crafting, récolte, élevage, alchimie | à faire |
+| 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
+| 6 | Équipement, crafting, récolte, élevage, alchimie | en cours : 6a récolte et artisanat (branche `etape-6a-recolte-artisanat`) ; à venir : 6b ferme et élevage, 6c équipement, alchimie et effets temporaires |
 | 7 | Combat, magie, économie, immobilier, société | à faire |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
 | 9 | Mode créateur en jeu | à faire |
@@ -378,6 +378,29 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Protocole **v6** (`saisie` dans `dialogue`, `ref` dans les cases). Client : champ de
   saisie dans les dialogues, bouton « Lire » des documents, apparence du notaire.
 
+### Étape 6a — ce qui existe (récolte et artisanat)
+
+- **Ressources** : classe Tiled `ressource` (produit, quantité, tag d'outil, stock,
+  repousse en heures de jeu, verbe du bouton, icône). État dans `core.ressource`, créé à
+  la première récolte et remis à neuf à la lecture une fois l'heure de repousse passée
+  (pas de système qui tourne). L'outil se cherche par tag dans le sac ou l'équipement.
+- **Postes de travail** : classe Tiled `poste` (poste public, par exemple l'établi
+  communal) ou objet posé portant le tag (un établi chez soi), à une case au plus.
+  Action « Travailler » qui ouvre le panneau Artisanat.
+- **Recettes** déclarées par les modules (`recettes.json`, chargées après tous les
+  objets) : ingrédients par objet ou par tag, outils (tags, non consommés), poste.
+  Fabrication **atomique** sur une copie du sac (ingrédients + place pour le résultat),
+  sinon rien ne change. Recette dont un objet manque (module absent) : écartée avec un
+  avertissement.
+- Bus : `ressource_recoltee`, `objet_fabrique`. Protocole **v7** (`fabriquer`,
+  `recettes` envoyées quand elles changent, avec ce qui manque).
+- Module de démonstration `artisanat` : bois, pierre, planche, poisson, établi, canne à
+  pêche ; 8 recettes (planches, établi, canne, hache, pioche, chaise, clôture, cabane).
+  Village : arbres (hache), branches mortes et éboulis (à la main), rocher (pioche),
+  étang (canne à pêche), établi communal près du notaire.
+- Client : panneau Artisanat (touche F, bouton 🔨), filtre « Réalisables », icônes des
+  ressources et postes sur la carte.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -490,5 +513,15 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - 2026-12-10 — Étape 5d : achat et location chez un PNJ notaire qui établit des actes
   officiels ; location de son bien à un autre joueur ; le registre fait foi, la copie
   papier n'est qu'une référence (pas de falsification possible).
+- 2026-12-10 — Étape 6 découpée : 6a récolte et artisanat, 6b ferme et élevage, 6c
+  équipement, alchimie et effets temporaires.
+- 2026-12-10 — Recettes et ressources désignent outils, postes et ingrédients par
+  **tags** (« n'importe quel bois », « une hache ») : un module peut ajouter une hache en
+  fer sans toucher aux recettes existantes.
+- 2026-12-10 — Repousse des ressources calculée à la lecture (heure de jeu stockée), pas
+  par un système à chaque tick ; l'état d'une ressource n'existe qu'après sa première
+  récolte.
+- 2026-12-10 — Postes de travail publics (objet Tiled `poste`) en plus des établis
+  posés : un joueur sans propriété peut fabriquer au village.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

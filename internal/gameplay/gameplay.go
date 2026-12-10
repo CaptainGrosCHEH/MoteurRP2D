@@ -67,6 +67,7 @@ type Engine struct {
 	startMoney int
 	placement  map[string][]string
 	viaNotary  bool
+	now        int64 // temps de jeu (ms) du tick en cours
 }
 
 type player struct {
@@ -83,6 +84,7 @@ type player struct {
 	lastInventory string
 	lastContainer string
 	lastCatalog   any // catalogue déjà envoyé
+	lastRecipes   string
 }
 
 // New crée le moteur.
@@ -179,6 +181,14 @@ func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
 				label = "la porte"
 			}
 			list = append(list, protocol.Action{ID: ActionPass, Libelle: "Franchir « " + label + " »", Cible: target})
+		case tilemap.ClassResource:
+			label := resourceLabel(o)
+			if e.exhausted(w, m, o) {
+				label += " (épuisé)"
+			}
+			list = append(list, protocol.Action{ID: ActionHarvest, Libelle: label, Cible: target})
+		case tilemap.ClassStation:
+			list = append(list, protocol.Action{ID: ActionWork, Libelle: "Travailler à « " + label + " »", Cible: target})
 		}
 	}
 	ecs.Each2(w, func(other ecs.EntityID, d *core.Dialogue, op *core.Position) {
@@ -217,6 +227,7 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 	if p == nil || p.run != nil {
 		return
 	}
+	e.now = ctx.Clock.GameTimeMs()
 	allowed := false
 	for _, a := range e.Available(ctx.World, id) {
 		if a.ID == action && a.Cible == target {
@@ -256,6 +267,8 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 			e.openChest(ctx, id, m, o)
 		case ActionPass:
 			e.passDoor(ctx, id, o)
+		case ActionHarvest:
+			e.harvest(ctx, id, m, o)
 		}
 	}
 	e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
@@ -489,6 +502,7 @@ func (e *Engine) show(p *player, out *events.Output, err error, name string) {
 func (e *Engine) System() sim.System {
 	return sim.SystemFunc{SystemName: "jeu.declencheurs", Fn: func(ctx *sim.Context) {
 		w := ctx.World
+		e.now = ctx.Clock.GameTimeMs()
 		for _, id := range sortedPlayers(e.players) {
 			p := e.players[id]
 			pos := ecs.Get[core.Position](w, id)
@@ -517,6 +531,7 @@ func (e *Engine) System() sim.System {
 			}
 			e.sendActions(w, id, p)
 			e.sendInventory(w, id, p)
+			e.sendRecipes(w, id, p)
 		}
 	}}
 }

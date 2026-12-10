@@ -5,7 +5,7 @@
 package protocol
 
 // Version est incrémentée à chaque changement incompatible.
-const Version = 6
+const Version = 7
 
 // Types de messages du client vers le serveur.
 const (
@@ -19,6 +19,7 @@ const (
 	TypeDeplacer          = "deplacer"
 	TypeMarcher           = "marcher"
 	TypePing              = "ping"
+	TypeFabriquer         = "fabriquer"
 )
 
 // Types de messages du serveur vers le client.
@@ -37,6 +38,7 @@ const (
 	TypeConteneur      = "conteneur"
 	TypeConteneurFerme = "conteneur_ferme"
 	TypePong           = "pong"
+	TypeRecettes       = "recettes"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -73,6 +75,8 @@ type ClientMessage struct {
 	Vers        int    `json:"vers,omitempty"`
 	Emplacement string `json:"emplacement,omitempty"`
 	Quantite    int    `json:"quantite,omitempty"`
+	// fabriquer : identifiant de la recette (« module.recette »)
+	Recette string `json:"recette,omitempty"`
 }
 
 // Personnage : un personnage du compte (écran de choix).
@@ -248,4 +252,38 @@ type Conteneur struct {
 // ConteneurFerme : le coffre n'est plus ouvert (fermé, ou trop loin).
 type ConteneurFerme struct {
 	Type string `json:"type"`
+}
+
+// Recettes : recettes connues et ce qu'il manque pour chacune, envoyées
+// quand elles changent (sac, poste de travail à portée…).
+type Recettes struct {
+	Type  string    `json:"type"`
+	Liste []Recette `json:"liste"`
+}
+
+// Recette : une recette vue par le joueur.
+type Recette struct {
+	ID          string        `json:"id"`
+	Nom         string        `json:"nom"`
+	Resultat    string        `json:"resultat"` // objet fabriqué
+	Quantite    int           `json:"quantite"`
+	Ingredients []Ingredient  `json:"ingredients"`
+	Outils      []BesoinOutil `json:"outils"`
+	Poste       string        `json:"poste,omitempty"` // tag du poste de travail nécessaire
+	PosteOK     bool          `json:"poste_ok"`
+	Possible    bool          `json:"possible"` // tout y est, y compris la place dans le sac
+}
+
+// Ingredient : un objet précis, ou n'importe quel objet portant un tag.
+type Ingredient struct {
+	Objet    string `json:"objet,omitempty"`
+	Tag      string `json:"tag,omitempty"`
+	Quantite int    `json:"quantite"`
+	Possede  int    `json:"possede"`
+}
+
+// BesoinOutil : un outil nécessaire (non consommé), désigné par un tag.
+type BesoinOutil struct {
+	Tag string `json:"tag"`
+	OK  bool   `json:"ok"`
 }

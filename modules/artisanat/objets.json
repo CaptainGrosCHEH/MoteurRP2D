@@ -1,0 +1,10 @@
+{
+  "objets": [
+    {"id": "bois", "nom": "Bois", "icone": "🪵", "description": "Une bûche fraîchement coupée.", "tags": ["materiau:bois", "combustible"], "pile_max": 50},
+    {"id": "pierre", "nom": "Pierre", "icone": "🪨", "description": "Une pierre taillable.", "tags": ["materiau:pierre"], "pile_max": 50},
+    {"id": "planche", "nom": "Planche", "icone": "🟫", "description": "Bien droite, prête à l'emploi.", "tags": ["materiau:bois"], "pile_max": 50},
+    {"id": "poisson", "nom": "Poisson", "icone": "🐟", "description": "Il frétille encore.", "tags": ["nourriture", "poisson"], "pile_max": 20, "consommable": true},
+    {"id": "etabli", "nom": "Établi", "icone": "🛠️", "description": "Un plan de travail solide. Posé chez vous, il sert aux recettes d'artisanat.", "tags": ["meuble", "poste:etabli"], "posable": true},
+    {"id": "canne_peche", "nom": "Canne à pêche", "icone": "🎣", "description": "Pour pêcher dans l'étang.", "tags": ["outil:peche"], "emplacement": "main_droite"}
+  ]
+}

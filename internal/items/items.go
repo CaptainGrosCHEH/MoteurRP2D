@@ -323,3 +323,37 @@ func (c *Catalog) HasTag(inv *core.Inventaire, eq *core.Equipement, tag string) 
 
 // NewInventory crée un inventaire vide de n cases.
 func NewInventory(n int) core.Inventaire { return core.Inventaire{Cases: make([]core.Pile, n)} }
+
+// CountTag renvoie le nombre d'exemplaires portant le tag (documents
+// exclus).
+func (c *Catalog) CountTag(inv *core.Inventaire, tag string) int {
+	n := 0
+	for _, p := range inv.Cases {
+		if d, ok := c.Get(p.Objet); ok && !p.Vide() && p.Ref == 0 && d.HasTag(tag) {
+			n += p.Quantite
+		}
+	}
+	return n
+}
+
+// RemoveTag retire qty exemplaires d'objets portant le tag (tout ou rien),
+// en vidant d'abord les dernières cases. Les documents ne sont jamais pris.
+func (c *Catalog) RemoveTag(inv *core.Inventaire, tag string, qty int) bool {
+	if qty <= 0 || c.CountTag(inv, tag) < qty {
+		return false
+	}
+	for i := len(inv.Cases) - 1; i >= 0 && qty > 0; i-- {
+		p := &inv.Cases[i]
+		d, ok := c.Get(p.Objet)
+		if !ok || p.Vide() || p.Ref != 0 || !d.HasTag(tag) {
+			continue
+		}
+		k := min(qty, p.Quantite)
+		p.Quantite -= k
+		qty -= k
+		if p.Quantite == 0 {
+			*p = core.Pile{}
+		}
+	}
+	return true
+}

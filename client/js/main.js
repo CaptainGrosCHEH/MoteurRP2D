@@ -5,6 +5,7 @@ import { Connexion } from "./net.js";
 import { SceneMonde } from "./monde.js";
 import { ACTIONS, Touches, TOUCHE_ECHAP, nomTouche } from "./touches.js";
 import { Inventaire } from "./inventaire.js";
+import { Artisanat } from "./artisanat.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -31,6 +32,7 @@ let heure = null;
 let derniereErreurFatale = "";
 let actionsPossibles = []; // dernier message « actions »
 const inventaire = new Inventaire((msg) => connexion?.send(msg));
+const artisanat = new Artisanat((msg) => connexion?.send(msg), inventaire);
 scene.iconeObjet = (id) => inventaire.def(id).icone || "▪";
 
 // Mode « poser » : le prochain clic sur la carte choisit la case.
@@ -134,6 +136,10 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
     rafraichirPanneau();
     if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
+  c.on("recettes", (msg) => {
+    artisanat.definir(msg.liste);
+    if (panneauOuvert === "artisanat") rafraichirPanneau();
+  });
   c.on("conteneur", (msg) => {
     inventaire.coffre = msg;
     PANNEAUX.coffre.titre = `Coffre « ${msg.nom} »`;
@@ -223,6 +229,8 @@ function afficherActions(liste) {
 
 function agir(a) {
   connexion?.send({ type: "action", action: a.id, cible: a.cible });
+  // Travailler à un établi : ouvre le panneau Artisanat.
+  if (a.id === "travailler" && panneauOuvert !== "artisanat") ouvrirPanneau("artisanat");
 }
 
 function afficherDialogue(msg) {
@@ -288,6 +296,7 @@ const PANNEAUX = {
   personnage: { titre: "Personnage", remplir: rafraichirPersonnage },
   inventaire: { titre: "Inventaire", remplir: (c) => inventaire.remplirInventaire(c) },
   coffre: { titre: "Coffre", remplir: (c) => inventaire.remplirCoffre(c) },
+  artisanat: { titre: "Artisanat", remplir: (c) => artisanat.remplir(c) },
   options: { titre: "Options", remplir: remplirOptions },
   aide: { titre: "Aide", remplir: remplirAide },
 };
@@ -305,7 +314,7 @@ function ouvrirPanneau(id) {
 
 // Redessine le panneau ouvert (après une mise à jour reçue du serveur).
 function rafraichirPanneau() {
-  if (panneauOuvert === "inventaire" || panneauOuvert === "coffre") {
+  if (panneauOuvert === "inventaire" || panneauOuvert === "coffre" || panneauOuvert === "artisanat") {
     PANNEAUX[panneauOuvert].remplir($("panneau-contenu"));
   }
 }
@@ -376,6 +385,8 @@ function remplirAide(c) {
     <p>Cliquer (ou toucher) une case pour y aller.${tactile ? " Utiliser le joystick en bas à gauche pour marcher." : ""}</p>
     <h3>Agir</h3>
     <p>Près d'un panneau, d'un coffre, d'une porte ou d'un villageois, des boutons apparaissent en bas de l'écran. ${touches.raccourci("interagir")} déclenche le premier. Dans un dialogue : ${touches.raccourci("interagir")}, Entrée ou un clic pour continuer, 1 à 9 pour choisir.</p>
+    <h3>Récolter et fabriquer</h3>
+    <p>Près d'un arbre, d'un rocher ou de l'étang, un bouton permet de récolter (certaines ressources demandent un outil : hache, pioche, canne à pêche). Une ressource épuisée repousse avec le temps. Le panneau Artisanat (${touches.raccourci("artisanat")}) liste les recettes et ce qu'il vous manque ; certaines se font près d'un établi.</p>
     <h3>Touches</h3>
     <table>${lignes}<tr><td>Fermer le panneau / Options</td><td>Échap</td></tr></table>
     <p class="note">Les touches se règlent dans Options.</p>`;
@@ -443,6 +454,7 @@ function executer(action) {
       break;
     case "personnage":
     case "inventaire":
+    case "artisanat":
     case "options":
     case "aide":
       ouvrirPanneau(action);

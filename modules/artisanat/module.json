@@ -1,0 +1,11 @@
+{
+  "id": "artisanat",
+  "nom": "Artisanat",
+  "version": "1.0.0",
+  "description": "Matériaux (bois, pierre, planches), établi, canne à pêche et recettes de base (meubles, clôtures, outils).",
+  "requires": [],
+  "optional": ["base"],
+  "reglages": {
+    "annoncer_fabrication": {"type": "booleen", "defaut": false, "description": "prévenir tout le monde quand quelqu'un fabrique une cabane"}
+  }
+}
