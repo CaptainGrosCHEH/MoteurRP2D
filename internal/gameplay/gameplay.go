@@ -91,7 +91,8 @@ type player struct {
 	lastRecipes   string
 	lastCharacter string
 	lastResources string
-	attackWait    float64 // secondes avant de pouvoir frapper de nouveau
+	attackWait    float64            // secondes avant de pouvoir frapper de nouveau
+	spellWait     map[string]float64 // secondes avant de relancer chaque sort
 }
 
 // New crée le moteur.

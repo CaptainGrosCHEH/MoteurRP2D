@@ -1,0 +1,5 @@
+{
+  "effets": [
+    {"id": "protection", "nom": "Protection", "icone": "🔮", "description": "Les coups vous atteignent moins.", "duree_minutes": 60, "bonus": {"defense": 3}}
+  ]
+}

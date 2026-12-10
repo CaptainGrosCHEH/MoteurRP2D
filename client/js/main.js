@@ -33,6 +33,64 @@ let derniereErreurFatale = "";
 let actionsPossibles = []; // dernier message « actions »
 let fiche = null; // dernier message « personnage » (vie, caractéristiques, effets)
 
+// --- Sorts : barre en bas à droite, touches 1 à 5 ---
+
+const recharges = new Map(); // sort → { fin, duree } (ms, horloge du navigateur)
+let sortsAffiches = "";
+
+function lancerSort(n) {
+  const id = fiche?.sorts?.[n];
+  if (id) connexion?.send({ type: "lancer", sort: id });
+}
+
+function afficherSorts() {
+  const zone = $("sorts");
+  const connus = fiche?.sorts ?? [];
+  const cle = JSON.stringify([connus, fiche?.mana, [...inventaire.sorts?.keys?.() ?? []].length]);
+  if (cle === sortsAffiches) return;
+  sortsAffiches = cle;
+  zone.replaceChildren();
+  connus.slice(0, 5).forEach((id, i) => {
+    const s = inventaire.sort(id);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.sort = id;
+    b.title = `${s.nom} — ${inventaire.texteSort(s)}${s.description ? "\n" + s.description : ""}`;
+    b.textContent = s.icone;
+    b.classList.toggle("trop-cher", (fiche?.mana ?? 0) < s.mana);
+    const cout = document.createElement("span");
+    cout.className = "cout";
+    cout.textContent = s.mana;
+    const k = document.createElement("kbd");
+    k.textContent = touches.raccourci(`sort${i + 1}`) === "—" ? "" : touches.raccourci(`sort${i + 1}`);
+    const voile = document.createElement("span");
+    voile.className = "recharge";
+    b.append(cout, k, voile);
+    b.addEventListener("click", () => lancerSort(i));
+    zone.append(b);
+  });
+  zone.hidden = connus.length === 0;
+  animerRecharges();
+}
+
+// Voile de recharge qui descend sur les boutons de sorts.
+let animation = null;
+function animerRecharges() {
+  if (animation) return;
+  const pas = () => {
+    const maintenant = performance.now();
+    let encore = false;
+    for (const b of $("sorts").querySelectorAll("button")) {
+      const r = recharges.get(b.dataset.sort);
+      const reste = r ? Math.max(0, r.fin - maintenant) : 0;
+      b.querySelector(".recharge").style.height = `${r ? (100 * reste) / r.duree : 0}%`;
+      if (reste > 0) encore = true;
+    }
+    animation = encore ? requestAnimationFrame(pas) : null;
+  };
+  animation = requestAnimationFrame(pas);
+}
+
 // Vie et effets en cours, dans le bandeau en haut à gauche.
 function afficherVie() {
   if (!fiche) return;
@@ -40,6 +98,9 @@ function afficherVie() {
   $("hud-vie-barre").style.width = `${Math.round(part * 100)}%`;
   $("hud-vie-barre").classList.toggle("faible", part < 0.3);
   $("hud-vie-texte").textContent = `${fiche.vie} / ${fiche.vie_max}`;
+  $("hud-mana").hidden = !fiche.sorts?.length;
+  $("hud-mana-barre").style.width = `${Math.round(Math.max(0, Math.min(1, fiche.mana / Math.max(fiche.mana_max, 1))) * 100)}%`;
+  $("hud-mana-texte").textContent = `${fiche.mana} / ${fiche.mana_max}`;
   const zone = $("hud-effets");
   zone.replaceChildren();
   for (const a of fiche.effets) {
@@ -148,7 +209,8 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   c.on("fin_dialogue", fermerDialogue);
   c.on("notification", (msg) => afficherMessage(msg.texte, "info"));
   c.on("objets", (msg) => {
-    inventaire.definirCatalogue(msg.liste, msg.effets ?? []);
+    inventaire.definirCatalogue(msg.liste, msg.effets ?? [], msg.sorts ?? []);
+    afficherSorts();
     rafraichirPanneau();
   });
   c.on("inventaire", (msg) => {
@@ -160,10 +222,15 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   c.on("personnage", (msg) => {
     fiche = msg;
     afficherVie();
+    afficherSorts();
     if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
   c.on("ressources", (msg) => scene.appliquerRessources(msg));
   c.on("combat", (msg) => scene.afficherCoup(msg));
+  c.on("sort_lance", (msg) => {
+    recharges.set(msg.sort, { fin: performance.now() + msg.recharge_s * 1000, duree: msg.recharge_s * 1000 });
+    animerRecharges();
+  });
   c.on("recettes", (msg) => {
     artisanat.definir(msg.liste);
     if (panneauOuvert === "artisanat") rafraichirPanneau();
@@ -390,6 +457,8 @@ function rafraichirPersonnage(c = $("panneau-contenu")) {
     </table>
     <h3>Caractéristiques</h3>
     <table id="p-carac"></table>
+    <h3>Sorts connus</h3>
+    <ul class="liste-biens" id="p-sorts"></ul>
     <h3>Effets en cours</h3>
     <ul class="liste-biens" id="p-effets"></ul>
     <h3>Biens</h3>
@@ -408,6 +477,15 @@ function rafraichirPersonnage(c = $("panneau-contenu")) {
     for (const [k, v] of Object.entries(fiche.caracteristiques).sort()) {
       if (k === "vie_max") continue;
       ligne(nomCarac(k), k === "vitesse" ? `${Math.round(v * 100)} %` : `${Math.round(v * 10) / 10}`);
+    }
+    const ls = c.querySelector("#p-sorts");
+    if (!fiche.sorts?.length) ls.innerHTML = "<li>Aucun : les parchemins s'achètent chez le mage.</li>";
+    for (const id of fiche.sorts ?? []) {
+      const s = inventaire.sort(id);
+      const li = document.createElement("li");
+      li.textContent = `${s.icone} ${s.nom} — ${inventaire.texteSort(s)}`;
+      li.title = s.description ?? "";
+      ls.append(li);
     }
     const fx = c.querySelector("#p-effets");
     if (fiche.effets.length === 0) fx.innerHTML = "<li>Aucun.</li>";
@@ -450,6 +528,8 @@ function remplirAide(c) {
     <p>Près d'un arbre, d'un rocher ou de l'étang, un bouton permet de récolter (certaines ressources demandent un outil : hache, pioche, canne à pêche). Une ressource épuisée repousse avec le temps. Sur votre terrain agricole, semez des graines (arrosez-les chaque jour) et installez des animaux (nourrissez-les pour qu'ils produisent). Le panneau Artisanat (${touches.raccourci("artisanat")}) liste les recettes et ce qu'il vous manque ; certaines se font près d'un établi ou d'un alambic.</p>
     <h3>Combat</h3>
     <p>Lapins, loups et sangliers vivent autour du village. Près d'une bête, « Attaquer » (ou ${touches.raccourci("interagir")}) porte un coup ; la force (arme) augmente les dégâts, la défense (armure) les réduit. Loups et sangliers attaquent d'eux-mêmes si l'on s'approche. Si votre vie tombe à zéro, vous vous réveillez au village en perdant un peu d'argent. Le butin va directement dans votre sac.</p>
+    <h3>Magie</h3>
+    <p>Les parchemins (échoppe du mage, près de la place) apprennent des sorts : utilisez-les depuis le sac. Vos sorts apparaissent en bas à droite ; touches 1 à 5. Une boule de feu vise la bête la plus proche à portée. Le mana (jauge bleue) revient avec le temps ou avec une potion de mana ; le bâton de mage renforce vos sorts.</p>
     <h3>Vie, équipement et potions</h3>
     <p>Votre vie s'affiche en haut à gauche, avec les effets en cours (potion, poison…). Les objets équipés améliorent vos caractéristiques (panneau Personnage). La nourriture et les potions soignent ; certaines potions ne se reprennent qu'après un temps de recharge. Attention aux champignons crus !</p>
     <h3>Touches</h3>
@@ -516,6 +596,13 @@ function executer(action) {
       } else if (actionsPossibles.length > 0) {
         agir(actionsPossibles[0]);
       }
+      break;
+    case "sort1":
+    case "sort2":
+    case "sort3":
+    case "sort4":
+    case "sort5":
+      lancerSort(Number(action.slice(4)) - 1);
       break;
     case "artisanat":
       artisanat.verifierPoste();

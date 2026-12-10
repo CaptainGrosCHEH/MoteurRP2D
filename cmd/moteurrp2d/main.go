@@ -466,8 +466,8 @@ func printMaps(cfg config.Config, out io.Writer) error {
 	for _, m := range mods.Modules() {
 		ids = append(ids, m.ID)
 	}
-	fmt.Fprintf(out, "Modules actifs : %s ; %d objet(s), %d recette(s), %d culture(s), %d animal(aux), %d monstre(s)\n", strings.Join(ids, ", "),
-		len(mods.Catalog().All()), len(mods.Recipes()), len(mods.Crops()), len(mods.Animals()), len(mods.Monsters()))
+	fmt.Fprintf(out, "Modules actifs : %s ; %d objet(s), %d recette(s), %d culture(s), %d animal(aux), %d monstre(s), %d sort(s)\n", strings.Join(ids, ", "),
+		len(mods.Catalog().All()), len(mods.Recipes()), len(mods.Crops()), len(mods.Animals()), len(mods.Monsters()), len(mods.Spells()))
 	for _, name := range atlas.Names() {
 		m, _ := atlas.Get(name)
 		fmt.Fprintf(out, "\n%s — %d×%d cases de %d×%d px, %d cases bloquées\n",

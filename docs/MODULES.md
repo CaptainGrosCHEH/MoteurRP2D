@@ -83,9 +83,12 @@ Dans `config.json` (l'administration prendra le relais à l'étape 8) :
 | `effet` | Effet temporaire lancé quand on l'utilise (`alchimie.rapidite`) |
 | `guerit` | Tags des effets retirés quand on l'utilise (`["poison"]`) |
 | `recharge_minutes` | Minutes de jeu avant de pouvoir réutiliser un objet du même type |
+| `mana` | Mana rendu quand on l'utilise |
+| `apprend` | Sort appris quand on l'utilise (`magie.boule_feu`) ; l'objet n'est pas consommé si le sort est déjà connu. Un tag `parchemin` fait afficher « Lire ». |
 
 Caractéristiques connues du cœur : `vie_max`, `vitesse` (multiplie la vitesse de
-marche), `recolte` (objets en plus à chaque récolte). Les autres (`force`, `defense`,
+marche), `recolte` (objets en plus à chaque récolte), `mana_max`, `mana_regen` (par
+heure de jeu), `magie` (dégâts en plus des sorts). Les autres (`force`, `defense`,
 `magie`…) sont libres : affichées, et utilisées par le combat plus tard.
 
 Un objet d'un module désactivé reste dans les sacs et les coffres (affiché « objet
@@ -137,6 +140,27 @@ rien ne change.
 `duree_minutes` : en minutes de jeu. `bonus` : comme pour les objets. `par_heure` : seule
 `vie` est reconnue (positive : régénération, négative : poison). `tags` : pour `guerit`.
 Un effet déjà actif qu'on relance repart pour toute sa durée (pas de cumul).
+
+## sorts.json
+
+```json
+{
+  "sorts": [
+    {"id": "boule_feu", "nom": "Boule de feu", "icone": "🔥", "mana": 10, "recharge_s": 2,
+     "cible": "monstre", "portee": 5, "degats": 8},
+    {"id": "soin", "nom": "Soin", "icone": "💚", "mana": 15, "recharge_s": 4, "cible": "soi", "soin": 25}
+  ]
+}
+```
+
+| Champ | Rôle |
+|---|---|
+| `mana`, `recharge_s` | Coût ; secondes (réelles) avant de relancer (1 par défaut) |
+| `cible` | `monstre` : le plus proche à `portee` cases (5 par défaut), qui subit `degats` + magie ± 20 % − défense ; `soi` : le lanceur |
+| `soin`, `effet`, `guerit` | Pour un sort sur soi : vie rendue, effet temporaire (effets.json), tags d'effets retirés |
+
+Un sort s'apprend en utilisant un objet dont `apprend` le désigne (parchemin). Les cinq
+premiers sorts connus vont dans la barre de sorts (touches 1 à 5).
 
 ## monstres.json
 
@@ -263,6 +287,8 @@ commande, condition), pas au chargement du script.
 | `animal_nourri` | `entite`, `animal`, `objet` |
 | `production_collectee` | `entite`, `animal`, `objet`, `quantite` |
 | `effet_debut` | `entite`, `effet` |
+| `sort_appris` | `entite`, `sort` |
+| `sort_lance` | `entite`, `sort`, `cible` (monstre visé, 0 pour soi) |
 | `monstre_tue` | `entite` (vainqueur), `monstre`, `carte` |
 | `joueur_mort` | `entite`, `par` (nom du monstre), `perte` (pièces) |
 | `effet_fin` | `entite`, `effet`, `raison` (fin, gueri) |

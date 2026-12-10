@@ -1,0 +1,6 @@
+{
+  "recettes": [
+    {"id": "potion_mana", "nom": "Potion de mana", "resultat": "magie.potion_mana",
+     "ingredients": [{"objet": "alchimie.herbe", "quantite": 1}, {"objet": "alchimie.champignon", "quantite": 1}], "poste": "poste:alambic"}
+  ]
+}

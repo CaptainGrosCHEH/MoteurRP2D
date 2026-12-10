@@ -52,6 +52,7 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `dialogue_suite` | `choix` | Continuer après un message, ou choisir une option (numéro à partir de 0). |
 | `objet` | `operation`, `case`, `vers`, `emplacement`, `quantite` | Opérations : `utiliser` (case du sac ; pour un document : le lire), `equiper` (case), `desequiper` (emplacement), `jeter` (case, quantite ; tout par défaut), `ranger` (case → vers, dans le sac), `prendre` (case du coffre ouvert → sac), `deposer` (case du sac → coffre ouvert), `poser` (case du sac → case `x`, `y` de la carte, voisine du personnage, sur un bien dont il est propriétaire ou locataire), `fermer_conteneur`. |
 | `fabriquer` | `recette` | Fabriquer la recette (identifiant reçu dans `recettes`). En cas d'impossibilité, le serveur répond par une `notification` qui dit ce qui manque. |
+| `lancer` | `sort` | Lancer un sort connu (voir `sorts` dans `personnage`). Refusé en silence pendant sa recharge ; notification si le mana manque ou si aucune cible n'est à portée. |
 | `ping` | `n` | Le serveur répond `pong` avec le même `n`. |
 
 ## Serveur → client
@@ -64,12 +65,13 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`, `vie` (en %, seulement si blessé)}] |
 | `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, attaquer, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat, sur les recettes du poste `poste` donné dans l'action), `libelle`, `cible`}] |
 | `dialogue` | `nom` (qui parle, facultatif), `texte`, `choix` (liste vide pour un simple message), `saisie` {`min`, `max`} (facultatif : le joueur tape un nombre, renvoyé dans `choix` de `dialogue_suite`) |
-| `combat` | `source`, `cible`, `degats`, `mort` : un coup porté sur la carte (affichage des dégâts) |
+| `combat` | `source`, `cible`, `degats`, `mort`, `soin`, `icone` (sort) : un coup porté ou un sort lancé sur la carte |
+| `sort_lance` | `sort`, `recharge_s` : le sort est parti ; le client affiche sa recharge |
 | `ressources` | `carte`, `epuisees` [numéros des objets Tiled `ressource` épuisés] — à l'arrivée sur une carte et quand la liste change |
 | `fin_dialogue` | — |
 | `notification` | `texte` : message court à afficher quelques secondes (envoyé par exemple par un module) |
-| `objets` | `liste` [{`id`, `nom`, `description`, `icone`, `tags`, `pile_max`, `emplacement`, `utilisable`, `posable`, `bonus`, `soin`, `effet`, `guerit`, `recharge_minutes`}], `effets` [{`id`, `nom`, `icone`, `description`, `duree_minutes`, `bonus`, `par_heure`}] : catalogue (à la connexion et après un rechargement des modules) |
-| `personnage` | `vie`, `vie_max`, `caracteristiques` {nom: valeur}, `effets` [{`id`, `reste_minutes`}] — envoyé quand il change |
+| `objets` | `liste` [{`id`, `nom`, `description`, `icone`, `tags`, `pile_max`, `emplacement`, `utilisable`, `posable`, `bonus`, `soin`, `effet`, `guerit`, `recharge_minutes`, `mana`, `apprend`}], `effets` [{`id`, `nom`, `icone`, `description`, `duree_minutes`, `bonus`, `par_heure`}], `sorts` [{`id`, `nom`, `icone`, `description`, `mana`, `recharge_s`, `cible`, `portee`, `degats`, `soin`, `effet`, `guerit`}] : catalogue (à la connexion et après un rechargement des modules) |
+| `personnage` | `vie`, `vie_max`, `mana`, `mana_max`, `caracteristiques` {nom: valeur}, `effets` [{`id`, `reste_minutes`}], `sorts` (identifiants des sorts connus) — envoyé quand il change |
 | `inventaire` | `sac` [{`objet`, `quantite`, `ref`} ou {} pour une case vide ; `ref` : numéro d'acte pour une copie de document], `equipement` {emplacement: {`objet`, `quantite`}}, `emplacements` (liste), `solde` (pièces), `proprietes` [{`nom`, `type`, `role`, `loyer`}] — envoyé quand il change |
 | `recettes` | `liste` [{`id`, `nom`, `resultat`, `quantite`, `ingredients` [{`objet` ou `tag`, `quantite`, `possede`}], `outils` [{`tag`, `ok`}], `poste` (tag, facultatif), `poste_ok`, `possible`}] — envoyé quand il change (sac, poste à portée…) |
 | `conteneur` | `cible`, `nom`, `cases` : coffre ouvert (à l'ouverture et quand il change) |

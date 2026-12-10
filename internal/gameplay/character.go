@@ -26,6 +26,7 @@ const (
 // donne pas.
 var DefaultBaseStats = map[string]float64{
 	items.StatLifeMax: 100, items.StatSpeed: 1, "force": 0, "defense": 0, items.StatHarvest: 0,
+	items.StatManaMax: 50, items.StatManaRegen: 60, items.StatMagic: 0,
 }
 
 // SetCharacters règle les caractéristiques de base et la vitesse de marche
@@ -81,6 +82,12 @@ func (e *Engine) ensureCharacter(w *ecs.World, id ecs.EntityID) {
 	}
 	if !ecs.Has[core.Effets](w, id) {
 		ecs.Add(w, id, core.Effets{})
+	}
+	if !ecs.Has[core.Mana](w, id) {
+		ecs.Add(w, id, core.Mana{Points: e.Stats(w, id)[items.StatManaMax]})
+	}
+	if !ecs.Has[core.Grimoire](w, id) {
+		ecs.Add(w, id, core.Grimoire{})
 	}
 }
 
@@ -153,6 +160,17 @@ func (e *Engine) useEffects(ctx *sim.Context, id ecs.EntityID, d *items.Def) (st
 		r.Fin[d.ID] = now + int64(d.Recharge)*clock.MsPerMinute
 	}
 	var parts []string
+	if d.Apprend != "" {
+		msg, err := e.learn(ctx, id, d.Apprend)
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, msg)
+	}
+	if d.Mana > 0 {
+		e.restoreMana(w, id, float64(d.Mana))
+		parts = append(parts, fmt.Sprintf("+%d mana", d.Mana))
+	}
 	if d.Soin != 0 {
 		e.heal(w, id, float64(d.Soin))
 		if d.Soin > 0 {
@@ -234,6 +252,10 @@ func (e *Engine) EffectsSystem() sim.System {
 				v.Max = st[items.StatLifeMax]
 				v.Points = math.Min(v.Points, v.Max)
 			}
+			if m := ecs.Get[core.Mana](w, id); m != nil {
+				m.Max = st[items.StatManaMax]
+				m.Points = math.Min(m.Points+st[items.StatManaRegen]*dh, m.Max)
+			}
 		})
 	}}
 }
@@ -245,6 +267,14 @@ func (e *Engine) characterMessage(w *ecs.World, id ecs.EntityID) protocol.EtatPe
 		Caracteristiques: st, Effets: []protocol.EffetActif{}}
 	if v := ecs.Get[core.Vie](w, id); v != nil {
 		msg.Vie = int(math.Ceil(v.Points))
+	}
+	msg.ManaMax = int(math.Round(st[items.StatManaMax]))
+	msg.Sorts = []string{}
+	if m := ecs.Get[core.Mana](w, id); m != nil {
+		msg.Mana = int(math.Floor(m.Points))
+	}
+	if g := ecs.Get[core.Grimoire](w, id); g != nil {
+		msg.Sorts = append(msg.Sorts, g.Sorts...)
 	}
 	if fx := ecs.Get[core.Effets](w, id); fx != nil {
 		for _, a := range fx.Actifs {

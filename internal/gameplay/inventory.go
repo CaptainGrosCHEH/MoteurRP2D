@@ -67,13 +67,19 @@ func (e *Engine) ensureInventory(w *ecs.World, id ecs.EntityID) {
 
 // catalogMessage : le catalogue, pour le client.
 func (e *Engine) catalogMessage() protocol.Objets {
-	msg := protocol.Objets{Type: protocol.TypeObjets, Liste: []protocol.DefObjet{}, Effets: []protocol.DefEffet{}}
+	msg := protocol.Objets{Type: protocol.TypeObjets, Liste: []protocol.DefObjet{}, Effets: []protocol.DefEffet{}, Sorts: []protocol.DefSort{}}
 	for _, d := range e.catalog().All() {
 		msg.Liste = append(msg.Liste, protocol.DefObjet{ID: d.ID, Nom: d.Nom, Description: d.Description,
 			Icone: d.Icone, Tags: d.Tags, PileMax: d.PileMax, Emplacement: d.Emplacement, Utilisable: d.Utilisable,
-			Posable: d.Posable, Bonus: d.Bonus, Soin: d.Soin, Effet: d.Effet, Guerit: d.Guerit, Recharge: d.Recharge})
+			Posable: d.Posable, Bonus: d.Bonus, Soin: d.Soin, Effet: d.Effet, Guerit: d.Guerit, Recharge: d.Recharge,
+			Mana: d.Mana, Apprend: d.Apprend})
 	}
 	if e.mods != nil {
+		for _, s := range e.mods.Spells() {
+			msg.Sorts = append(msg.Sorts, protocol.DefSort{ID: s.ID, Nom: s.Nom, Icone: s.Icone, Description: s.Description,
+				Mana: s.Mana, Recharge: s.Cooldown(), Cible: s.Cible, Portee: s.Range(), Degats: s.Degats, Soin: s.Soin,
+				Effet: s.Effet, Guerit: s.Guerit})
+		}
 		for _, x := range e.mods.Effects() {
 			msg.Effets = append(msg.Effets, protocol.DefEffet{ID: x.ID, Nom: x.Nom, Icone: x.Icone,
 				Description: x.Description, Minutes: x.Minutes, Bonus: x.Bonus, ParHeure: x.ParHeure})

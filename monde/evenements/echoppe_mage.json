@@ -1,0 +1,37 @@
+{
+  "commandes": [
+    {"message": "Bienvenue dans mon échoppe. La magie s'apprend dans les parchemins… et se paie.", "nom": "Mage"},
+    {"choix": "Que désirez-vous ?", "nom": "Mage", "options": [
+      {"texte": "Parchemin : Boule de feu (40 pièces)", "commandes": [
+        {"payer": {"montant": 40, "motif": "parchemin de boule de feu"}},
+        {"donner": {"objet": "magie.parchemin_boule_feu"}},
+        {"message": "Lisez-le depuis votre sac pour apprendre le sort.", "nom": "Mage"}
+      ]},
+      {"texte": "Parchemin : Soin (40 pièces)", "commandes": [
+        {"payer": {"montant": 40, "motif": "parchemin de soin"}},
+        {"donner": {"objet": "magie.parchemin_soin"}}
+      ]},
+      {"texte": "Parchemin : Purification (30 pièces)", "commandes": [
+        {"payer": {"montant": 30, "motif": "parchemin de purification"}},
+        {"donner": {"objet": "magie.parchemin_purification"}}
+      ]},
+      {"texte": "Parchemin : Protection (60 pièces)", "commandes": [
+        {"payer": {"montant": 60, "motif": "parchemin de protection"}},
+        {"donner": {"objet": "magie.parchemin_protection"}}
+      ]},
+      {"texte": "Parchemin : Éclair (90 pièces)", "commandes": [
+        {"payer": {"montant": 90, "motif": "parchemin d'éclair"}},
+        {"donner": {"objet": "magie.parchemin_eclair"}}
+      ]},
+      {"texte": "Potion de mana (15 pièces)", "commandes": [
+        {"payer": {"montant": 15, "motif": "potion de mana"}},
+        {"donner": {"objet": "magie.potion_mana"}}
+      ]},
+      {"texte": "Bâton de mage (80 pièces)", "commandes": [
+        {"payer": {"montant": 80, "motif": "bâton de mage"}},
+        {"donner": {"objet": "magie.baton"}}
+      ]},
+      {"texte": "Rien, merci"}
+    ]}
+  ]
+}

@@ -285,6 +285,13 @@ func (e *Engine) MonsterSystem() sim.System {
 		dt := ctx.Step.RealSeconds
 		for _, p := range e.players {
 			p.attackWait = math.Max(0, p.attackWait-dt)
+			for k, v := range p.spellWait {
+				if v -= dt; v <= 0 {
+					delete(p.spellWait, k)
+				} else {
+					p.spellWait[k] = v
+				}
+			}
 		}
 
 		// Apparitions.

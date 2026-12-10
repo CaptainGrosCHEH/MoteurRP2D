@@ -103,6 +103,11 @@ func (s *Server) apply(ctx *sim.Context, c command) {
 			game.Answer(ctx, sess.entity, c.x)
 		}
 		return
+	case cmdCast:
+		if game != nil {
+			game.Cast(ctx, sess.entity, c.target)
+		}
+		return
 	case cmdCraft:
 		if game != nil {
 			game.Craft(ctx, sess.entity, c.target)

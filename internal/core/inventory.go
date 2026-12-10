@@ -48,6 +48,19 @@ type Vie struct {
 	Max    float64 `json:"max,omitempty"` // maximum actuel (recalculé), pour l'affichage
 }
 
+// Mana : énergie magique d'un personnage (maximum : caractéristique
+// mana_max).
+type Mana struct {
+	Points float64 `json:"points"`
+	Max    float64 `json:"max,omitempty"`
+}
+
+// Grimoire : sorts connus, dans l'ordre où ils ont été appris (ordre de la
+// barre de sorts).
+type Grimoire struct {
+	Sorts []string `json:"sorts,omitempty"`
+}
+
 // Effets : effets temporaires actifs (potion, poison…).
 type Effets struct {
 	Actifs []EffetActif `json:"actifs,omitempty"`
