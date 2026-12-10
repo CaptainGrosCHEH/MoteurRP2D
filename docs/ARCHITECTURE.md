@@ -149,8 +149,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 1 | Cœur Go : horloge, boucle, ECS, SQLite | terminé (PR #1) |
 | 2 | Cartes Tiled, types perso, collisions, chemins | terminé (PR #2) |
 | 3 | Protocole + client Phaser | terminé (PR #3 et #4) |
-| 4 | Actions + événements | terminé (branche `etape-4-actions-evenements`) |
-| 5 | Inventaires, monnaie, propriété, chargeur de modules | à faire |
+| 4 | Actions + événements | terminé (PR #5) |
+| 5 | Inventaires, monnaie, propriété, chargeur de modules | en cours : 5a chargeur de modules terminé (branche `etape-5a-modules`) ; 5b objets et inventaires, 5c monnaie et propriété à faire |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | à faire |
 | 7 | Combat, magie, économie, immobilier, société | à faire |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
@@ -274,7 +274,31 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   parlent (mémoire du personnage, compteur commun au monde, autre réplique la nuit),
   dalle gravée (contact), accueil dans la maison (automatique, une fois).
 
-### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 4)
+### Étape 5a — ce qui existe
+
+- `internal/bus` : **bus d'événements** synchrone, dans la boucle (ordre reproductible),
+  abonnés protégés (un abonné qui plante n'arrête rien), cascades limitées. Événements
+  du cœur : `nouveau_jour`, `nouvelle_heure`, `periode`, `joueur_entre`, `joueur_sort`,
+  `action`.
+- `internal/modules` + [`docs/MODULES.md`](MODULES.md) : **chargeur de modules**
+  (`modules/<id>/module.json` + `*.lua`) ; dépendances `requires` / `optional`, ordre de
+  chargement, cycles détectés ; réglages typés (défaut dans le manifeste, valeur dans la
+  configuration) ; **un interpréteur Lua isolé par module** (gopher-lua), sans accès aux
+  fichiers ni au système, appels limités à 0,2 s ; API `jeu.*` ; données propres au
+  module (`core.donnees_modules`, conservées quand le module est désactivé).
+- Activation par la configuration (`modules.actifs`) ; **rechargement à chaud** sur SIGHUP
+  (`systemctl reload`) : modules et événements, tout ou rien.
+- Événements : commande `{"lua": "module.nom"}` et condition `{"lua": …}` ; une
+  référence à un module absent est un avertissement (commande sautée, condition fausse),
+  pour que le serveur démarre avec n'importe quelle combinaison de modules.
+- Protocole : message `notification` ; client : notifications empilées.
+- Modules d'exemple : `accueil` (visites, bienvenue, annonce aux autres joueurs, commande
+  et condition pour le registre de la maison) et `cloches` (heures, aube, crépuscule,
+  événement `cloches`, dépendance optionnelle à `accueil`).
+- Test d'architecture : chaque module du dépôt seul, et tous ensemble, se chargent avec
+  les événements du dépôt sans erreur.
+
+### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5a)
 
 - Météo et saisons (avec les modules de nature / météo).
 - Effets temporaires (buffs, poisons, recharges) : étape 4 ou 5.
@@ -356,5 +380,14 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   tout prêts pour le téléphone).
 - 2026-12-10 — Les portes se franchissent au contact ; un état d'événement en cours n'est
   pas sauvegardé (un redémarrage pendant un dialogue l'abandonne).
+- 2026-12-10 — Étape 5 découpée en trois PR : 5a chargeur de modules, 5b objets et
+  inventaires, 5c monnaie, transactions et propriété.
+- 2026-12-10 — Un interpréteur Lua par module (isolation, désactivation propre) ; pas
+  d'accès fichiers/système ; délai maximal par appel.
+- 2026-12-10 — Activation des modules par `config.json` en attendant l'administration ;
+  rechargement à chaud par SIGHUP.
+- 2026-12-10 — Données des modules : un composant unique `core.donnees_modules` rangé par
+  identifiant de module (chaque module ne voit que les siennes).
+- 2026-12-10 — Référence à un module absent dans un événement = avertissement, pas erreur.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

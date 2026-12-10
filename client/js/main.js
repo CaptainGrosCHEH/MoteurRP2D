@@ -45,13 +45,15 @@ function montrer(ecran) {
   }
 }
 
-let minuterieMessage = 0;
-function afficherMessage(texte) {
-  const m = $("message");
+// Messages courts empilés (au plus 4 à la fois), effacés après 5 secondes.
+function afficherMessage(texte, sorte = "erreur") {
+  const zone = $("messages");
+  const m = document.createElement("div");
+  m.className = `message ${sorte}`;
   m.textContent = texte;
-  m.hidden = false;
-  clearTimeout(minuterieMessage);
-  minuterieMessage = setTimeout(() => (m.hidden = true), 4000);
+  zone.append(m);
+  while (zone.children.length > 4) zone.firstElementChild.remove();
+  setTimeout(() => m.remove(), 5000);
 }
 
 const deux = (n) => String(n).padStart(2, "0");
@@ -94,6 +96,7 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   c.on("actions", (msg) => afficherActions(msg.liste));
   c.on("dialogue", afficherDialogue);
   c.on("fin_dialogue", fermerDialogue);
+  c.on("notification", (msg) => afficherMessage(msg.texte, "info"));
   c.on("erreur", (msg) => {
     if (msg.fatale) derniereErreurFatale = msg.message;
     else if (!$("ecran-personnages").hidden) $("erreur-personnages").textContent = msg.message;

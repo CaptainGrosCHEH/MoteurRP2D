@@ -72,3 +72,8 @@ func WorldMemory(w *ecs.World) *Memoire {
 	}
 	return MemoryOf(w, id)
 }
+
+// DonneesModules : données propres à chaque module, rangées sous
+// l'identifiant du module (un module ne voit que les siennes). Elles restent
+// en place quand le module est désactivé.
+type DonneesModules map[string]map[string]any

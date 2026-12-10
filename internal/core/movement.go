@@ -75,6 +75,7 @@ func Register(w *ecs.World) error {
 		ecs.Register[Memoire](w, "core.memoire"),
 		ecs.Register[MondeGlobal](w, "core.monde"),
 		ecs.Register[Dialogue](w, "core.dialogue"),
+		ecs.Register[DonneesModules](w, "core.donnees_modules"),
 	} {
 		if err != nil {
 			return err

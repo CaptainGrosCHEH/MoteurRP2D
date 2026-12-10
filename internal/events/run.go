@@ -16,6 +16,11 @@ type Env interface {
 	Text(s string) string
 	// Teleport déplace le personnage vers une destination.
 	Teleport(d Destination) error
+	// LuaCommand exécute une commande de module ; un texte renvoyé est
+	// affiché comme un message.
+	LuaCommand(name string, args map[string]any) (string, error)
+	// LuaCondition évalue une condition de module.
+	LuaCondition(name string, args map[string]any) (bool, error)
 }
 
 // Output est ce que le joueur doit voir : un message ou un choix.
@@ -135,6 +140,14 @@ func (r *Run) advance(env Env) (*Output, error) {
 				r.frames = nil
 				return nil, err
 			}
+		case "lua":
+			// Une commande de module absent ou en erreur est sautée (journalisée
+			// par l'environnement) : l'événement continue.
+			text, _ := env.LuaCommand(c.Lua, c.Args)
+			if text != "" {
+				r.pending = &Command{Message: text}
+				return r.output(env), nil
+			}
 		}
 	}
 	r.frames = nil
@@ -163,6 +176,9 @@ func (r *Run) test(c *Condition, env Env) bool {
 		return true
 	case c.Periode != "":
 		return env.Period() == c.Periode
+	case c.Lua != "":
+		ok, err := env.LuaCondition(c.Lua, c.Args)
+		return err == nil && ok
 	}
 	return false
 }

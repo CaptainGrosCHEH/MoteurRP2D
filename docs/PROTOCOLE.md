@@ -63,6 +63,7 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir), `libelle`, `cible`}] |
 | `dialogue` | `nom` (qui parle, facultatif), `texte`, `choix` (liste vide pour un simple message) |
 | `fin_dialogue` | — |
+| `notification` | `texte` : message court à afficher quelques secondes (envoyé par exemple par un module) |
 | `erreur` | `message`, `fatale` (le serveur ferme ensuite la connexion) |
 | `pong` | `n` |
 

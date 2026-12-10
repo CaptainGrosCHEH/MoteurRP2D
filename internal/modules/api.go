@@ -1,0 +1,303 @@
+package modules
+
+import (
+	"fmt"
+	"math"
+	"slices"
+
+	lua "github.com/yuin/gopher-lua"
+
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
+)
+
+// installAPI crée la table globale « jeu » du module. Les fonctions qui
+// touchent au monde ne sont utilisables que pendant un appel venu de la
+// boucle (abonnement, commande, condition), pas au chargement du script.
+func installAPI(mod *Module, subs *[]pendingSub) {
+	L := mod.L
+	jeu := L.NewTable()
+	set := func(name string, fn lua.LGFunction) { L.SetField(jeu, name, L.NewFunction(fn)) }
+
+	world := func() *ecs.World {
+		if mod.ctx == nil {
+			L.RaiseError("le monde n'est accessible que pendant un événement (pas au chargement du script)")
+		}
+		return mod.ctx.World
+	}
+	entity := func(n int) ecs.EntityID {
+		v := L.CheckNumber(n)
+		if v < 0 || v != lua.LNumber(math.Trunc(float64(v))) {
+			L.ArgError(n, "identifiant d'entité attendu")
+		}
+		return ecs.EntityID(v)
+	}
+
+	// jeu.on(nom, fonction(donnees)) : s'abonner à un événement du bus.
+	set("on", func(L *lua.LState) int {
+		*subs = append(*subs, pendingSub{mod: mod, name: L.CheckString(1), fn: L.CheckFunction(2)})
+		return 0
+	})
+	// jeu.emettre(nom, table) : publier un événement sur le bus.
+	set("emettre", func(L *lua.LState) int {
+		name := L.CheckString(1)
+		data := bus.Data{}
+		if t, ok := L.Get(2).(*lua.LTable); ok {
+			if m, ok := fromLua(t).(map[string]any); ok {
+				data = m
+			}
+		}
+		if mod.ctx == nil {
+			L.RaiseError("jeu.emettre n'est utilisable que pendant un événement")
+		}
+		data["source"] = mod.ID
+		mod.mgr.bus.Publish(mod.ctx, name, data)
+		return 0
+	})
+	// jeu.commande(nom, fonction(entite, args)) : commande utilisable dans
+	// les événements sous le nom « module.nom ». Si elle renvoie un texte,
+	// il est affiché.
+	set("commande", func(L *lua.LState) int {
+		name := mod.ID + "." + L.CheckString(1)
+		mod.mgr.commands[name] = luaFn{mod, L.CheckFunction(2)}
+		return 0
+	})
+	// jeu.condition(nom, fonction(entite, args) -> booléen).
+	set("condition", func(L *lua.LState) int {
+		name := mod.ID + "." + L.CheckString(1)
+		mod.mgr.conditions[name] = luaFn{mod, L.CheckFunction(2)}
+		return 0
+	})
+	// jeu.journal(texte) ; print écrit aussi dans le journal.
+	logFn := func(L *lua.LState) int {
+		var parts []any
+		for i := 1; i <= L.GetTop(); i++ {
+			parts = append(parts, L.Get(i).String())
+		}
+		mod.mgr.log.Info("module : "+fmt.Sprint(parts...), "module", mod.ID)
+		return 0
+	}
+	set("journal", logFn)
+	L.SetGlobal("print", L.NewFunction(logFn))
+	// jeu.reglage(cle).
+	set("reglage", func(L *lua.LState) int {
+		k := L.CheckString(1)
+		v, ok := mod.settings[k]
+		if !ok {
+			L.ArgError(1, fmt.Sprintf("réglage %q inconnu", k))
+		}
+		L.Push(toLua(L, v))
+		return 1
+	})
+	// jeu.heure() -> {jour, heure, minute, periode, lumiere}.
+	set("heure", func(L *lua.LState) int {
+		world()
+		c := mod.ctx.Clock
+		h, mn := c.TimeOfDay()
+		L.Push(toLua(L, map[string]any{"jour": float64(c.Day()), "heure": float64(h), "minute": float64(mn),
+			"periode": c.Period().String(), "lumiere": c.Light()}))
+		return 1
+	})
+	// jeu.nom(entite).
+	set("nom", func(L *lua.LState) int {
+		L.Push(lua.LString(core.NameOf(world(), entity(1))))
+		return 1
+	})
+	// jeu.position(entite) -> {carte, x, y} ou nil.
+	set("position", func(L *lua.LState) int {
+		p := ecs.Get[core.Position](world(), entity(1))
+		if p == nil {
+			L.Push(lua.LNil)
+			return 1
+		}
+		L.Push(toLua(L, map[string]any{"carte": p.Carte, "x": p.X, "y": p.Y}))
+		return 1
+	})
+	// jeu.joueurs() -> liste des personnages en jeu.
+	set("joueurs", func(L *lua.LState) int {
+		w := world()
+		t := L.NewTable()
+		ecs.Each2(w, func(id ecs.EntityID, _ *core.Joueur, _ *core.Connecte) { t.Append(lua.LNumber(id)) })
+		L.Push(t)
+		return 1
+	})
+	// jeu.notifier(entite, texte) ; jeu.annoncer(texte) à tous les joueurs.
+	set("notifier", func(L *lua.LState) int {
+		world()
+		if n := mod.mgr.notifier; n != nil {
+			n.Notify(entity(1), L.CheckString(2))
+		}
+		return 0
+	})
+	set("annoncer", func(L *lua.LState) int {
+		world()
+		if n := mod.mgr.notifier; n != nil {
+			n.Broadcast(L.CheckString(1))
+		}
+		return 0
+	})
+	// jeu.interrupteur(entite, nom [, valeur]) ; entite = 0 pour le monde.
+	memory := func(id ecs.EntityID) *core.Memoire {
+		w := world()
+		if id == 0 {
+			return core.WorldMemory(w)
+		}
+		if !w.Alive(id) {
+			L.ArgError(1, "entité inexistante")
+		}
+		return core.MemoryOf(w, id)
+	}
+	set("interrupteur", func(L *lua.LState) int {
+		m := memory(entity(1))
+		name := L.CheckString(2)
+		if L.GetTop() >= 3 {
+			m.SetSwitch(name, lua.LVAsBool(L.Get(3)))
+			return 0
+		}
+		L.Push(lua.LBool(m.Switch(name)))
+		return 1
+	})
+	// jeu.variable(entite, nom [, valeur]) ; entite = 0 pour le monde.
+	set("variable", func(L *lua.LState) int {
+		m := memory(entity(1))
+		name := L.CheckString(2)
+		if L.GetTop() >= 3 {
+			m.SetVar(name, int(L.CheckNumber(3)))
+			return 0
+		}
+		L.Push(lua.LNumber(m.Var(name)))
+		return 1
+	})
+	// jeu.donnee(entite, cle [, valeur]) : donnée propre à ce module,
+	// sauvegardée avec le monde (nombre, texte, booléen ou table simple ;
+	// nil efface). entite = 0 pour une donnée globale du module.
+	set("donnee", func(L *lua.LState) int {
+		w := world()
+		id := entity(1)
+		key := L.CheckString(2)
+		if id == 0 {
+			var g ecs.EntityID
+			ecs.Each(w, func(e ecs.EntityID, _ *core.MondeGlobal) {
+				if g == 0 {
+					g = e
+				}
+			})
+			if g == 0 {
+				core.WorldMemory(w) // crée l'entité du monde
+				ecs.Each(w, func(e ecs.EntityID, _ *core.MondeGlobal) { g = e })
+			}
+			id = g
+		}
+		if !w.Alive(id) {
+			L.ArgError(1, "entité inexistante")
+		}
+		d := ecs.Get[core.DonneesModules](w, id)
+		if L.GetTop() < 3 {
+			if d == nil || (*d)[mod.ID] == nil {
+				L.Push(lua.LNil)
+			} else {
+				L.Push(toLua(L, (*d)[mod.ID][key]))
+			}
+			return 1
+		}
+		if d == nil {
+			ecs.Add(w, id, core.DonneesModules{})
+			d = ecs.Get[core.DonneesModules](w, id)
+		}
+		v := L.Get(3)
+		if v == lua.LNil {
+			if (*d)[mod.ID] != nil {
+				delete((*d)[mod.ID], key)
+				if len((*d)[mod.ID]) == 0 {
+					delete(*d, mod.ID)
+				}
+			}
+			return 0
+		}
+		if (*d)[mod.ID] == nil {
+			(*d)[mod.ID] = map[string]any{}
+		}
+		(*d)[mod.ID][key] = fromLua(v)
+		return 0
+	})
+	// jeu.module : identifiant du module ; jeu.actif(id) : un autre module
+	// est-il actif ? (pour les dépendances optionnelles).
+	L.SetField(jeu, "module", lua.LString(mod.ID))
+	set("actif", func(L *lua.LState) int {
+		id := L.CheckString(1)
+		on := slices.ContainsFunc(mod.mgr.modules, func(m *Module) bool { return m.ID == id })
+		L.Push(lua.LBool(on || id == mod.ID))
+		return 1
+	})
+	L.SetGlobal("jeu", jeu)
+}
+
+// toLua convertit une valeur Go simple en valeur Lua.
+func toLua(L *lua.LState, v any) lua.LValue {
+	switch x := v.(type) {
+	case nil:
+		return lua.LNil
+	case bool:
+		return lua.LBool(x)
+	case string:
+		return lua.LString(x)
+	case float64:
+		return lua.LNumber(x)
+	case int:
+		return lua.LNumber(x)
+	case int64:
+		return lua.LNumber(x)
+	case uint64:
+		return lua.LNumber(x)
+	case ecs.EntityID:
+		return lua.LNumber(x)
+	case []any:
+		t := L.NewTable()
+		for _, e := range x {
+			t.Append(toLua(L, e))
+		}
+		return t
+	case map[string]any:
+		t := L.NewTable()
+		for k, e := range x {
+			t.RawSetString(k, toLua(L, e))
+		}
+		return t
+	case bus.Data:
+		return toLua(L, map[string]any(x))
+	}
+	return lua.LString(fmt.Sprint(v))
+}
+
+// fromLua convertit une valeur Lua en valeur Go simple (les tables à clés
+// 1..n deviennent des listes, les autres des objets ; les fonctions sont
+// ignorées).
+func fromLua(v lua.LValue) any {
+	switch x := v.(type) {
+	case lua.LBool:
+		return bool(x)
+	case lua.LString:
+		return string(x)
+	case lua.LNumber:
+		return float64(x)
+	case *lua.LTable:
+		if n := x.Len(); n > 0 {
+			list := make([]any, 0, n)
+			for i := 1; i <= n; i++ {
+				list = append(list, fromLua(x.RawGetInt(i)))
+			}
+			return list
+		}
+		m := map[string]any{}
+		x.ForEach(func(k, val lua.LValue) {
+			if ks, ok := k.(lua.LString); ok {
+				if g := fromLua(val); g != nil {
+					m[string(ks)] = g
+				}
+			}
+		})
+		return m
+	}
+	return nil
+}

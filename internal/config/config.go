@@ -20,8 +20,12 @@ type Config struct {
 	Cartes      Cartes      `json:"cartes"`
 	Reseau      Reseau      `json:"reseau"`
 	Comptes     Comptes     `json:"comptes"`
+	Modules     Modules     `json:"modules"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
+	// source : fichier lu (vide pour les valeurs par défaut).
+	source string
+
 	// MondeDeTest : peuple un monde neuf avec quelques entités de
 	// démonstration et active leurs systèmes.
 	MondeDeTest bool `json:"monde_de_test"`
@@ -50,6 +54,17 @@ type Cartes struct {
 	// CarteDepart et PointDepart : où apparaissent les nouveaux personnages.
 	CarteDepart string `json:"carte_depart"`
 	PointDepart string `json:"point_depart"`
+}
+
+// Modules : modules de gameplay (activation par la configuration en
+// attendant l'administration, étape 8).
+type Modules struct {
+	// Dossier des modules (un sous-dossier par module).
+	Dossier string `json:"dossier"`
+	// Actifs : identifiants des modules à charger.
+	Actifs []string `json:"actifs"`
+	// Reglages : réglages par module, par exemple {"cloches": {"heure_debut": 7}}.
+	Reglages map[string]map[string]any `json:"reglages"`
 }
 
 // Comptes règle les comptes des joueurs (sera modifiable depuis
@@ -106,6 +121,7 @@ func Default() Config {
 		Cartes:  Cartes{Dossier: "monde/cartes", Evenements: "monde/evenements", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
 		Reseau:  Reseau{Adresse: ":8080", EnvoiTousLesTicks: 1, VitesseJoueur: 4},
 		Comptes: Comptes{InscriptionLibre: true, PersonnagesMax: 3},
+		Modules: Modules{Dossier: "modules", Actifs: []string{"accueil", "cloches"}},
 		Persistance: Persistance{
 			Chemin:                "data/monde.db",
 			IntervalleSauvegardeS: 30,
@@ -131,8 +147,13 @@ func Load(path string) (Config, error) {
 	if err := cfg.Validate(); err != nil {
 		return cfg, fmt.Errorf("%s : %w", path, err)
 	}
+	cfg.source = path
 	return cfg, nil
 }
+
+// SourcePath renvoie le fichier d'où vient la configuration (vide pour les
+// valeurs par défaut).
+func (c Config) SourcePath() string { return c.source }
 
 // IsNotExist indique si l'erreur vient d'un fichier absent.
 func IsNotExist(err error) bool { return errors.Is(err, fs.ErrNotExist) }
@@ -177,6 +198,9 @@ func (c Config) Validate() error {
 	}
 	if c.Comptes.PersonnagesMax < 1 || c.Comptes.PersonnagesMax > 20 {
 		return errors.New("comptes.personnages_max doit être entre 1 et 20")
+	}
+	if strings.TrimSpace(c.Modules.Dossier) == "" {
+		return errors.New("modules.dossier est vide")
 	}
 	if strings.TrimSpace(c.Persistance.Chemin) == "" {
 		return errors.New("persistance.chemin est vide")

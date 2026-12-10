@@ -1,0 +1,12 @@
+{
+  "id": "cloches",
+  "nom": "Cloches du village",
+  "version": "1.0.0",
+  "description": "Les cloches sonnent les heures pendant la journée ; l'aube et le crépuscule sont annoncés.",
+  "requires": [],
+  "optional": ["accueil"],
+  "reglages": {
+    "heure_debut": {"type": "nombre", "defaut": 7, "description": "première heure sonnée"},
+    "heure_fin": {"type": "nombre", "defaut": 21, "description": "dernière heure sonnée"}
+  }
+}

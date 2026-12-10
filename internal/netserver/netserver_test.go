@@ -55,7 +55,7 @@ func newHarness(t *testing.T) *harness {
 	}
 	t.Cleanup(func() { store.Close() })
 	acc := accounts.New(store, true).WithIterations(1000)
-	lib, err := events.LoadDir("../../monde/evenements", atlas)
+	lib, err := events.LoadDir("../../monde/evenements", atlas, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

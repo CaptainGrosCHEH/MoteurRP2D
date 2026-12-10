@@ -22,15 +22,16 @@ const (
 
 // Types de messages du serveur vers le client.
 const (
-	TypeCompte      = "compte"
-	TypeBienvenue   = "bienvenue"
-	TypeCarte       = "carte"
-	TypeEtat        = "etat"
-	TypeErreur      = "erreur"
-	TypeActions     = "actions"
-	TypeDialogue    = "dialogue"
-	TypeFinDialogue = "fin_dialogue"
-	TypePong        = "pong"
+	TypeCompte       = "compte"
+	TypeBienvenue    = "bienvenue"
+	TypeCarte        = "carte"
+	TypeEtat         = "etat"
+	TypeErreur       = "erreur"
+	TypeActions      = "actions"
+	TypeDialogue     = "dialogue"
+	TypeFinDialogue  = "fin_dialogue"
+	TypeNotification = "notification"
+	TypePong         = "pong"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -159,4 +160,11 @@ type Dialogue struct {
 // FinDialogue : l'événement est terminé, fermer la boîte de dialogue.
 type FinDialogue struct {
 	Type string `json:"type"`
+}
+
+// Notification : court message affiché quelques secondes (sans bloquer le
+// joueur), envoyé par exemple par un module.
+type Notification struct {
+	Type  string `json:"type"`
+	Texte string `json:"texte"`
 }

@@ -75,6 +75,11 @@ type Command struct {
 
 	// teleporter : vers un point d'une carte.
 	Teleporter *Destination `json:"teleporter,omitempty"`
+
+	// lua : commande fournie par un module (« module.nom »), avec ses
+	// arguments. Si elle renvoie un texte, il est affiché comme un message.
+	Lua  string         `json:"lua,omitempty"`
+	Args map[string]any `json:"args,omitempty"`
 }
 
 // Option d'un choix.
@@ -96,6 +101,16 @@ type Condition struct {
 	Portee   string `json:"portee,omitempty"`
 	// Periode : "nuit", "aube", "jour" ou "crépuscule".
 	Periode string `json:"periode,omitempty"`
+	// Lua : condition fournie par un module (« module.nom »), avec ses arguments.
+	Lua  string         `json:"lua,omitempty"`
+	Args map[string]any `json:"args,omitempty"`
+}
+
+// LuaRegistry dit quelles commandes et conditions Lua existent (modules
+// actifs) ; nil = aucune.
+type LuaRegistry interface {
+	HasCommand(name string) bool
+	HasCondition(name string) bool
 }
 
 // Destination d'une téléportation.
@@ -125,6 +140,9 @@ func (c *Command) Kind() string {
 	if c.Teleporter != nil {
 		kinds = append(kinds, "teleporter")
 	}
+	if c.Lua != "" {
+		kinds = append(kinds, "lua")
+	}
 	if len(kinds) != 1 {
 		return ""
 	}
@@ -134,6 +152,10 @@ func (c *Command) Kind() string {
 // Library est l'ensemble des événements, par nom.
 type Library struct {
 	events map[string]*Event
+	// Warnings : commandes ou conditions Lua de modules absents ou
+	// désactivés (non bloquant : la commande sera sautée, la condition
+	// sera fausse).
+	Warnings []string
 }
 
 // Get renvoie un événement.
@@ -170,7 +192,7 @@ func NewLibrary(evs ...*Event) *Library {
 // « evenement » vers un événement existant, téléportations vers un point
 // existant. Toutes les erreurs sont rassemblées. Un dossier absent donne
 // une bibliothèque vide.
-func LoadDir(dir string, atlas *tilemap.Atlas) (*Library, error) {
+func LoadDir(dir string, atlas *tilemap.Atlas, reg LuaRegistry) (*Library, error) {
 	l := &Library{events: map[string]*Event{}}
 	var errs []error
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
@@ -197,7 +219,11 @@ func LoadDir(dir string, atlas *tilemap.Atlas) (*Library, error) {
 	}
 	for _, name := range l.Names() {
 		ev := l.events[name]
-		for _, e := range validate(ev.Commandes, atlas, "") {
+		for _, e := range validate(ev.Commandes, atlas, reg, "") {
+			if w, ok := e.(warning); ok {
+				l.Warnings = append(l.Warnings, fmt.Sprintf("événement %s, %v", ev.Path, w.error))
+				continue
+			}
 			errs = append(errs, fmt.Errorf("événement %s, %w", ev.Path, e))
 		}
 	}
@@ -239,7 +265,7 @@ func loadFile(path string) (*Event, error) {
 
 // validate vérifie une liste de commandes ; where situe la commande dans
 // les messages (« commande 2 > alors > commande 1 »).
-func validate(cmds []Command, atlas *tilemap.Atlas, where string) []error {
+func validate(cmds []Command, atlas *tilemap.Atlas, reg LuaRegistry, where string) []error {
 	var errs []error
 	for i := range cmds {
 		c := &cmds[i]
@@ -249,7 +275,7 @@ func validate(cmds []Command, atlas *tilemap.Atlas, where string) []error {
 		}
 		kind := c.Kind()
 		if kind == "" {
-			fail("une commande doit avoir exactement un de : message, choix, si, interrupteur, variable, teleporter")
+			fail("une commande doit avoir exactement un de : message, choix, si, interrupteur, variable, teleporter, lua")
 			continue
 		}
 		if c.Portee != "" && c.Portee != ScopeCharacter && c.Portee != ScopeWorld {
@@ -264,14 +290,22 @@ func validate(cmds []Command, atlas *tilemap.Atlas, where string) []error {
 				if o.Texte == "" {
 					fail("option %d sans texte", j+1)
 				}
-				errs = append(errs, validate(o.Commandes, atlas, fmt.Sprintf("%s > option %d > ", loc, j+1))...)
+				errs = append(errs, validate(o.Commandes, atlas, reg, fmt.Sprintf("%s > option %d > ", loc, j+1))...)
 			}
 		case "si":
-			if err := validateCondition(c.Si); err != nil {
-				fail("%v", err)
+			if err := validateCondition(c.Si, reg); err != nil {
+				if w, ok := err.(warning); ok {
+					errs = append(errs, warning{fmt.Errorf("%s : %w", loc, w.error)})
+				} else {
+					fail("%v", err)
+				}
 			}
-			errs = append(errs, validate(c.Alors, atlas, loc+" > alors > ")...)
-			errs = append(errs, validate(c.Sinon, atlas, loc+" > sinon > ")...)
+			errs = append(errs, validate(c.Alors, atlas, reg, loc+" > alors > ")...)
+			errs = append(errs, validate(c.Sinon, atlas, reg, loc+" > sinon > ")...)
+		case "lua":
+			if reg == nil || !reg.HasCommand(c.Lua) {
+				errs = append(errs, warning{fmt.Errorf("%s : commande Lua %q inconnue (module absent ou désactivé) : elle sera sautée", loc, c.Lua)})
+			}
 		case "variable":
 			if (c.Fixer == nil) == (c.Ajouter == nil) {
 				fail("une variable demande « fixer » ou « ajouter » (un seul)")
@@ -290,12 +324,20 @@ func validate(cmds []Command, atlas *tilemap.Atlas, where string) []error {
 		if kind != "si" && (len(c.Alors) > 0 || len(c.Sinon) > 0) {
 			fail("« alors » ou « sinon » sans « si »")
 		}
+		if kind != "lua" && c.Args != nil {
+			fail("« args » sans « lua »")
+		}
 	}
 	return errs
 }
 
-func validateCondition(c *Condition) error {
+func validateCondition(c *Condition, reg LuaRegistry) error {
 	n := 0
+	luaMissing := false
+	if c.Lua != "" {
+		n++
+		luaMissing = reg == nil || !reg.HasCondition(c.Lua)
+	}
 	if c.Interrupteur != "" {
 		n++
 	}
@@ -312,10 +354,16 @@ func validateCondition(c *Condition) error {
 		}
 	}
 	if n != 1 {
-		return errors.New("une condition porte sur exactement un critère : interrupteur, variable ou periode")
+		return errors.New("une condition porte sur exactement un critère : interrupteur, variable, periode ou lua")
 	}
 	if c.Portee != "" && c.Portee != ScopeCharacter && c.Portee != ScopeWorld {
 		return fmt.Errorf("portee %q inconnue", c.Portee)
 	}
+	if luaMissing {
+		return warning{fmt.Errorf("condition Lua %q inconnue (module absent ou désactivé) : elle sera fausse", c.Lua)}
+	}
 	return nil
 }
+
+// warning : problème non bloquant.
+type warning struct{ error }
