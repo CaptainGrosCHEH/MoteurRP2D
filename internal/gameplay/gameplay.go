@@ -88,6 +88,7 @@ type player struct {
 	lastCatalog   any // catalogue déjà envoyé
 	lastRecipes   string
 	lastCharacter string
+	lastResources string
 }
 
 // New crée le moteur.
@@ -192,7 +193,7 @@ func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
 			}
 			list = append(list, protocol.Action{ID: ActionHarvest, Libelle: label, Cible: target})
 		case tilemap.ClassStation:
-			list = append(list, protocol.Action{ID: ActionWork, Libelle: "Travailler à « " + label + " »", Cible: target})
+			list = append(list, protocol.Action{ID: ActionWork, Libelle: "Travailler à « " + label + " »", Cible: target, Poste: o.Str("tag")})
 		}
 	}
 	ecs.Each2(w, func(other ecs.EntityID, d *core.Dialogue, op *core.Position) {
@@ -202,6 +203,7 @@ func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
 		list = append(list, protocol.Action{ID: ActionTalk, Libelle: "Parler à " + core.NameOf(w, other),
 			Cible: "entite:" + strconv.FormatUint(uint64(other), 10)})
 	})
+	list = append(list, e.placedStations(w, id, pos)...)
 	list = append(list, e.farmActions(w, id, pos)...)
 	return append(list, e.propertyActions(w, id, pos)...)
 }
@@ -538,6 +540,7 @@ func (e *Engine) System() sim.System {
 			e.sendInventory(w, id, p)
 			e.sendRecipes(w, id, p)
 			e.sendCharacter(w, id, p)
+			e.sendResources(w, p, pos.Carte)
 		}
 	}}
 }

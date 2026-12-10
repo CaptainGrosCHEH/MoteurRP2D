@@ -8,6 +8,20 @@ export class Artisanat {
     this.inventaire = inventaire; // pour les noms et icônes des objets
     this.recettes = [];
     this.filtre = "toutes"; // ou "possibles"
+    this.poste = null; // tag du poste choisi (« poste:etabli »), ou null : à la main
+  }
+
+  // Postes à portée (d'après les recettes), plus le poste choisi.
+  postesProches() {
+    const tags = new Set(this.recettes.filter((r) => r.poste && r.poste_ok).map((r) => r.poste));
+    if (this.poste) tags.add(this.poste);
+    return [...tags];
+  }
+
+  // À l'ouverture par la touche : garder le poste choisi s'il est encore à
+  // portée, sinon revenir aux recettes à la main.
+  verifierPoste() {
+    if (this.poste && !this.recettes.some((r) => r.poste === this.poste && r.poste_ok)) this.poste = null;
   }
 
   definir(liste) {
@@ -35,6 +49,20 @@ export class Artisanat {
       c.innerHTML = "<p>Aucune recette connue : aucun module d'artisanat n'est actif.</p>";
       return;
     }
+    // Onglets : à la main, puis chaque poste à portée.
+    const onglets = document.createElement("div");
+    onglets.className = "boutons filtres onglets";
+    for (const tag of [null, ...this.postesProches()]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "secondaire";
+      b.textContent = tag ? `${this.nomTag(tag).icone} ${this.nomTag(tag).nom}` : "✋ À la main";
+      b.classList.toggle("actif", this.poste === tag);
+      b.addEventListener("click", () => { this.poste = tag; this.remplir(c); });
+      onglets.append(b);
+    }
+    c.append(onglets);
+
     const filtres = document.createElement("div");
     filtres.className = "boutons filtres";
     for (const [id, libelle] of [["toutes", "Toutes"], ["possibles", "Réalisables"]]) {
@@ -48,10 +76,17 @@ export class Artisanat {
     }
     c.append(filtres);
 
-    const liste = this.recettes.filter((r) => this.filtre === "toutes" || r.possible);
+    const liste = this.recettes.filter((r) => (r.poste || null) === this.poste && (this.filtre === "toutes" || r.possible));
     if (liste.length === 0) {
       const p = document.createElement("p");
-      p.textContent = "Rien de réalisable pour l'instant : récoltez des matériaux ou approchez-vous d'un établi.";
+      p.textContent = this.filtre === "toutes" ? "Aucune recette ici."
+        : "Rien de réalisable pour l'instant : il vous manque des matériaux.";
+      c.append(p);
+    }
+    if (!this.poste) {
+      const p = document.createElement("p");
+      p.className = "note";
+      p.textContent = "D'autres recettes se font à un établi ou un alambic : approchez-vous-en et choisissez « Travailler ».";
       c.append(p);
     }
     for (const r of liste) {

@@ -151,7 +151,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 3 | Protocole + client Phaser | terminé (PR #3 et #4) |
 | 4 | Actions + événements | terminé (PR #5) |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
-| 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (branche `etape-6c-equipement-alchimie`) |
+| 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (branche `etape-6d-postes-ressources-epuisees`) |
 | 7 | Combat, magie, économie, immobilier, société | à faire |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
 | 9 | Mode créateur en jeu | à faire |
@@ -456,6 +456,16 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   effets dans le panneau Personnage, ce que fait chaque objet dans l'inventaire et
   l'équipement. Sur smartphone, le bandeau passe sous la barre de menu.
 
+### Étape 6d — retouches demandées après la 6c
+
+- Panneau Artisanat par **poste** : « Travailler » à un établi ou un alambic n'affiche
+  que les recettes de ce poste (le tag du poste est envoyé dans l'action) ; onglets
+  « À la main » et un par poste à portée. Les établis et alambics posés par les joueurs
+  proposent aussi « Travailler ».
+- **Ressources épuisées visibles** : propriétés Tiled `icone_epuisee` et
+  `masquer_epuisee` (vrai par défaut : l'icône et le décor sous l'objet disparaissent).
+  Message `ressources` (objets épuisés de la carte). Arbres du village : souche 🪵.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -590,5 +600,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   (vie minimale 1). Effets non cumulables : les relancer prolonge.
 - 2026-12-10 — L'alchimie n'est pas un système à part : ce sont des recettes à un
   poste « alambic » qui produisent des objets à effet.
+- 2026-12-10 — Une ressource épuisée garde ses collisions (le décor est seulement caché
+  chez le client) : les collisions dynamiques viendront avec les objets bloquants.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

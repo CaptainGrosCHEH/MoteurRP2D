@@ -62,8 +62,9 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `bienvenue` | `entite` (mon personnage), `nom` |
 | `carte` | `nom`, `url` (carte au format Tiled JSON, tilesets intégrés, images sous `/monde/…`) |
 | `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`}] |
-| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat), `libelle`, `cible`}] |
+| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat, sur les recettes du poste `poste` donné dans l'action), `libelle`, `cible`}] |
 | `dialogue` | `nom` (qui parle, facultatif), `texte`, `choix` (liste vide pour un simple message), `saisie` {`min`, `max`} (facultatif : le joueur tape un nombre, renvoyé dans `choix` de `dialogue_suite`) |
+| `ressources` | `carte`, `epuisees` [numéros des objets Tiled `ressource` épuisés] — à l'arrivée sur une carte et quand la liste change |
 | `fin_dialogue` | — |
 | `notification` | `texte` : message court à afficher quelques secondes (envoyé par exemple par un module) |
 | `objets` | `liste` [{`id`, `nom`, `description`, `icone`, `tags`, `pile_max`, `emplacement`, `utilisable`, `posable`, `bonus`, `soin`, `effet`, `guerit`, `recharge_minutes`}], `effets` [{`id`, `nom`, `icone`, `description`, `duree_minutes`, `bonus`, `par_heure`}] : catalogue (à la connexion et après un rechargement des modules) |

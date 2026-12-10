@@ -236,6 +236,16 @@
                     "name": "icone",
                     "type": "string",
                     "value": ""
+                },
+                {
+                    "name": "icone_epuisee",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "masquer_epuisee",
+                    "type": "bool",
+                    "value": true
                 }
             ],
             "name": "ressource",

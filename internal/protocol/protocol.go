@@ -40,6 +40,7 @@ const (
 	TypePong           = "pong"
 	TypeRecettes       = "recettes"
 	TypePersonnage     = "personnage"
+	TypeRessources     = "ressources"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -159,6 +160,9 @@ type Action struct {
 	ID      string `json:"id"`      // examiner, ouvrir, parler, franchir…
 	Libelle string `json:"libelle"` // texte du bouton
 	Cible   string `json:"cible"`   // à renvoyer tel quel dans « action »
+	// Poste : pour « travailler », tag du poste (le client n'affiche que
+	// les recettes de ce poste).
+	Poste string `json:"poste,omitempty"`
 }
 
 // Actions : liste des actions possibles, envoyée quand elle change.
@@ -322,4 +326,12 @@ type EtatPersonnage struct {
 type EffetActif struct {
 	ID           string `json:"id"`
 	ResteMinutes int    `json:"reste_minutes"` // minutes de jeu
+}
+
+// Ressources : ressources épuisées de la carte du joueur (numéros des objets
+// Tiled), envoyées à l'arrivée sur une carte et quand elles changent.
+type Ressources struct {
+	Type     string `json:"type"`
+	Carte    string `json:"carte"`
+	Epuisees []int  `json:"epuisees"`
 }
