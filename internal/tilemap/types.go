@@ -133,6 +133,8 @@ var Classes = []ClassDef{
 			{Name: "repousse_heures", Type: "int", Default: 24, Help: "heures de jeu pour se reconstituer une fois épuisée"},
 			{Name: "action", Type: "string", Default: "Récolter", Help: "verbe du bouton : Couper, Miner, Pêcher…"},
 			{Name: "icone", Type: "string", Default: "", Help: "emoji affiché sur la carte (facultatif)"},
+			{Name: "icone_epuisee", Type: "string", Default: "", Help: "emoji affiché quand la ressource est épuisée (souche, pierre brisée…), facultatif"},
+			{Name: "masquer_epuisee", Type: "bool", Default: true, Help: "épuisée : cacher l'icône et le décor sous l'objet (l'arbre disparaît) ; les collisions ne changent pas"},
 		},
 	},
 	{

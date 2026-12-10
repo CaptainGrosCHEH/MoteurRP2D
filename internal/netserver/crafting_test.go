@@ -1,6 +1,7 @@
 package netserver_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -54,6 +55,23 @@ func (c *client) recipe(id string, cond func(r map[string]any) bool) map[string]
 	return nil
 }
 
+// resources attend un message « ressources » dont la liste vérifie cond.
+func (c *client) resources(cond func(ep []any) bool) {
+	c.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	m, seen := c.latest[protocol.TypeRessources]
+	for time.Now().Before(deadline) {
+		if !seen {
+			m = c.next(protocol.TypeRessources)
+		}
+		seen = false
+		if m["carte"] == "village" && cond(m["epuisees"].([]any)) {
+			return
+		}
+	}
+	c.t.Fatalf("ressources jamais conformes : %v", m)
+}
+
 func count(sac []any, item string) float64 {
 	n := 0.0
 	for i := range sac {
@@ -81,6 +99,7 @@ func TestHarvestAndCraft(t *testing.T) {
 	c.notification("+1 Bois")
 	act(gameplay.ActionHarvest, "(épuisé)")
 	c.notification("épuisé")
+	c.resources(func(ep []any) bool { return slices.Contains(ep, any(18.0)) }) // Branches mortes : objet n° 18
 	c.inv(func(sac []any, _ map[string]any) bool { return count(sac, "artisanat.bois") == 2 })
 
 	// Repousse : on avance l'heure de repousse.
@@ -89,6 +108,7 @@ func TestHarvestAndCraft(t *testing.T) {
 	h.mu.Unlock()
 	c.walkTo(me, 2, 25)
 	c.actionsWith(gameplay.ActionHarvest, "Ramasser « Branches mortes »")
+	c.resources(func(ep []any) bool { return !slices.Contains(ep, any(18.0)) })
 
 	// Chêne : il faut une hache.
 	c.walkTo(me, 5, 21)
@@ -118,6 +138,11 @@ func TestHarvestAndCraft(t *testing.T) {
 	c.notification("poste")
 	c.walkTo(me, 15, 16)
 	c.actionsWith(gameplay.ActionWork, "Établi communal")
+	for _, a := range c.latest[protocol.TypeActions]["liste"].([]any) {
+		if am := a.(map[string]any); am["id"] == gameplay.ActionWork && am["poste"] != "poste:etabli" {
+			t.Fatalf("poste de l'action : %v", am)
+		}
+	}
 	c.recipe("artisanat.planches", func(r map[string]any) bool { return r["possible"] == true })
 	c.send(protocol.ClientMessage{Type: protocol.TypeFabriquer, Recette: "artisanat.planches"})
 	c.inv(func(sac []any, _ map[string]any) bool {

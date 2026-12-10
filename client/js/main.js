@@ -162,6 +162,7 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
     afficherVie();
     if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
+  c.on("ressources", (msg) => scene.appliquerRessources(msg));
   c.on("recettes", (msg) => {
     artisanat.definir(msg.liste);
     if (panneauOuvert === "artisanat") rafraichirPanneau();
@@ -256,7 +257,11 @@ function afficherActions(liste) {
 function agir(a) {
   connexion?.send({ type: "action", action: a.id, cible: a.cible });
   // Travailler à un établi : ouvre le panneau Artisanat.
-  if (a.id === "travailler" && panneauOuvert !== "artisanat") ouvrirPanneau("artisanat");
+  if (a.id === "travailler") {
+    artisanat.poste = a.poste || null;
+    if (panneauOuvert === "artisanat") rafraichirPanneau();
+    else ouvrirPanneau("artisanat");
+  }
 }
 
 function afficherDialogue(msg) {
@@ -509,9 +514,12 @@ function executer(action) {
         agir(actionsPossibles[0]);
       }
       break;
+    case "artisanat":
+      artisanat.verifierPoste();
+      ouvrirPanneau(action);
+      break;
     case "personnage":
     case "inventaire":
-    case "artisanat":
     case "options":
     case "aide":
       ouvrirPanneau(action);

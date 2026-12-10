@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -113,11 +114,15 @@ func ClientJSON(m *Map, resourcesDir, urlPrefix string) ([]byte, error) {
 					// Seul le type d'une propriété est utile à l'affichage (couleur
 					// du contour) ; le reste n'est connu que du serveur.
 					var keep []any
-					shown := map[string]string{ClassProperty: "type", ClassResource: "icone", ClassStation: "icone"}
-					if name, ok := shown[fmt.Sprint(obj["type"])]; ok {
+					shown := map[string][]string{
+						ClassProperty: {"type"},
+						ClassResource: {"icone", "icone_epuisee", "masquer_epuisee"},
+						ClassStation:  {"icone"},
+					}
+					if names, ok := shown[fmt.Sprint(obj["type"])]; ok {
 						props, _ := obj["properties"].([]any)
 						for _, p := range props {
-							if pm, ok := p.(map[string]any); ok && pm["name"] == name {
+							if pm, ok := p.(map[string]any); ok && slices.Contains(names, fmt.Sprint(pm["name"])) {
 								keep = append(keep, pm)
 							}
 						}

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
@@ -66,6 +68,52 @@ func resourceLabel(o *tilemap.Object) string {
 		verb = "Récolter"
 	}
 	return verb + " « " + o.Name + " »"
+}
+
+// sendResources envoie les ressources épuisées de la carte du joueur quand
+// la liste change.
+func (e *Engine) sendResources(w *ecs.World, p *player, carte string) {
+	msg := protocol.Ressources{Type: protocol.TypeRessources, Carte: carte, Epuisees: []int{}}
+	if m, ok := e.atlas.Get(carte); ok {
+		for _, o := range m.ObjectsOf(tilemap.ClassResource) {
+			if e.exhausted(w, m, o) {
+				msg.Epuisees = append(msg.Epuisees, o.ID)
+			}
+		}
+	}
+	if b, _ := json.Marshal(msg); string(b) != p.lastResources {
+		p.lastResources = string(b)
+		p.out.Send(msg)
+	}
+}
+
+// stationTag : tag de poste porté par un objet (« poste:etabli »), ou vide.
+func stationTag(d *items.Def) string {
+	for _, t := range d.Tags {
+		if strings.HasPrefix(t, "poste:") {
+			return t
+		}
+	}
+	return ""
+}
+
+// placedStations : « Travailler » près d'un poste posé par un joueur.
+func (e *Engine) placedStations(w *ecs.World, id ecs.EntityID, pos *core.Position) []protocol.Action {
+	var list []protocol.Action
+	here, cat := pos.Cell(), e.catalog()
+	ecs.Each2(w, func(oid ecs.EntityID, op *core.ObjetPose, opos *core.Position) {
+		c := opos.Cell()
+		if opos.Carte != pos.Carte || max(abs(c.X-here.X), abs(c.Y-here.Y)) > 1 {
+			return
+		}
+		if d, ok := cat.Get(op.Objet); ok {
+			if tag := stationTag(d); tag != "" {
+				list = append(list, protocol.Action{ID: ActionWork, Libelle: "Travailler à « " + d.Nom + " »",
+					Cible: "entite:" + strconv.FormatUint(uint64(oid), 10), Poste: tag})
+			}
+		}
+	})
+	return list
 }
 
 // harvest : le joueur récolte la ressource (à portée, vérifié par Act).

@@ -168,14 +168,18 @@ export class SceneMonde extends Phaser.Scene {
     this.etiquettesProprietes = [];
     const tilemap = this.make.tilemap({ key: cle });
     const jeux = tilemap.tilesets.map((ts) => tilemap.addTilesetImage(ts.name, images.get(ts.name)));
+    const couches = [];
     tilemap.layers.forEach((donnees, i) => {
       const couche = tilemap.createLayer(donnees.name, jeux);
       if (!couche) return;
+      couches.push(couche);
       couche.setDepth(-1000 + i);
       if (!donnees.visible || donnees.name.toLowerCase() === "collisions") couche.setVisible(false);
     });
-    this.carte = { nom, tilemap, tw: tilemap.tileWidth, th: tilemap.tileHeight };
+    this.carte = { nom, tilemap, couches, tw: tilemap.tileWidth, th: tilemap.tileHeight };
+    this.ressources = new Map();
     this.dessinerProprietes(cle);
+    if (this.dernieresRessources) this.appliquerRessources(this.dernieresRessources);
     const cam = this.cameras.main;
     cam.setBounds(0, 0, tilemap.widthInPixels, tilemap.heightInPixels);
     this.placerMiniCarte();
@@ -194,11 +198,24 @@ export class SceneMonde extends Phaser.Scene {
       for (const o of couche.objects ?? []) {
         // Ressources et postes de travail : leur icône (emoji), s'il y en a une.
         if (o.type === "ressource" || o.type === "poste") {
-          const icone = o.properties?.find?.((p) => p.name === "icone")?.value;
-          if (icone) {
-            const t = this.add.text(o.x + o.width / 2, o.y + o.height / 2, icone, { fontSize: "20px" })
+          const prop = (n, defaut) => o.properties?.find?.((p) => p.name === n)?.value ?? defaut;
+          const texte = (emoji) => {
+            const t = this.add.text(o.x + o.width / 2, o.y + o.height / 2, emoji, { fontSize: "20px" })
               .setOrigin(0.5).setResolution(2).setDepth(-8);
             this.etiquettesProprietes = [...(this.etiquettesProprietes ?? []), t];
+            return t;
+          };
+          const icone = prop("icone", "") ? texte(prop("icone", "")) : null;
+          if (o.type === "ressource") {
+            // État épuisé : icône de remplacement (souche…), et l'icône et le
+            // décor sous l'objet cachés si masquer_epuisee (vrai par défaut).
+            const autre = prop("icone_epuisee", "") ? texte(prop("icone_epuisee", "")).setVisible(false) : null;
+            const cases = [];
+            const tw = this.carte.tw, th = this.carte.th;
+            for (let y = Math.floor(o.y / th); y < Math.ceil((o.y + o.height) / th); y++) {
+              for (let x = Math.floor(o.x / tw); x < Math.ceil((o.x + o.width) / tw); x++) cases.push([x, y]);
+            }
+            this.ressources.set(o.id, { icone, autre, cases, masquer: prop("masquer_epuisee", true), epuisee: false });
           }
           continue;
         }
@@ -213,6 +230,28 @@ export class SceneMonde extends Phaser.Scene {
       }
     }
     this.contours = g;
+  }
+
+  // Ressources épuisées (message « ressources »).
+  appliquerRessources(msg) {
+    this.dernieresRessources = msg;
+    if (!this.carte || msg.carte !== this.carte.nom) return;
+    const epuisees = new Set(msg.epuisees);
+    for (const [id, r] of this.ressources) {
+      const ep = epuisees.has(id);
+      if (ep === r.epuisee) continue;
+      r.epuisee = ep;
+      r.autre?.setVisible(ep);
+      if (!r.masquer) continue;
+      r.icone?.setVisible(!ep);
+      // Décor (tous les calques sauf le premier, le sol) sous la ressource.
+      for (const couche of this.carte.couches.slice(1)) {
+        for (const [x, y] of r.cases) {
+          const tuile = couche.getTileAt(x, y);
+          if (tuile) tuile.setVisible(!ep);
+        }
+      }
+    }
   }
 
   // Met à jour les entités (message « etat »).

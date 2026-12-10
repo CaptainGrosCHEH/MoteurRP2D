@@ -2767,6 +2767,11 @@
        "name": "action",
        "type": "string",
        "value": "Couper"
+      },
+      {
+       "name": "icone_epuisee",
+       "type": "string",
+       "value": "🪵"
       }
      ]
     },
@@ -2810,6 +2815,11 @@
        "name": "action",
        "type": "string",
        "value": "Couper"
+      },
+      {
+       "name": "icone_epuisee",
+       "type": "string",
+       "value": "🪵"
       }
      ]
     },
@@ -2853,6 +2863,11 @@
        "name": "action",
        "type": "string",
        "value": "Couper"
+      },
+      {
+       "name": "icone_epuisee",
+       "type": "string",
+       "value": "🪵"
       }
      ]
     },
@@ -3030,6 +3045,11 @@
        "name": "action",
        "type": "string",
        "value": "Pêcher"
+      },
+      {
+       "name": "masquer_epuisee",
+       "type": "bool",
+       "value": false
       }
      ]
     },
