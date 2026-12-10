@@ -1,0 +1,57 @@
+{
+ "columns": 8,
+ "image": "base.png",
+ "imageheight": 32,
+ "imagewidth": 256,
+ "margin": 0,
+ "name": "base",
+ "spacing": 0,
+ "tilecount": 8,
+ "tiledversion": "1.11.2",
+ "tileheight": 32,
+ "tilewidth": 32,
+ "type": "tileset",
+ "version": "1.10",
+ "tiles": [
+  {
+   "id": 2,
+   "properties": [
+    {
+     "name": "bloquant",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "properties": [
+    {
+     "name": "bloquant",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "properties": [
+    {
+     "name": "bloquant",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "properties": [
+    {
+     "name": "bloquant",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  }
+ ]
+}
