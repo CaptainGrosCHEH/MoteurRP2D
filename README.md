@@ -20,6 +20,7 @@ bonne version). Aucun compilateur C n'est nécessaire.
 go build -o moteurrp2d ./cmd/moteurrp2d
 cp config.exemple.json config.json   # facultatif : sans fichier, valeurs par défaut
 ./moteurrp2d                          # Ctrl+C pour arrêter (sauvegarde finale)
+                                      # puis ouvrir http://<adresse-du-serveur>:8080
 ./moteurrp2d -etat                    # affiche le monde sauvegardé, même serveur lancé
 ./moteurrp2d -verifier-cartes         # vérifie les cartes Tiled
 ./moteurrp2d -config autre.json       # autre fichier de configuration
@@ -50,6 +51,13 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `monde.duree_transition_minutes` | 60 | Durée de l'aube et du crépuscule (minutes de jeu) |
 | `monde.heure_depart` | 8 | Heure de jeu d'un monde neuf |
 | `cartes.dossier` | `monde/cartes` | Cartes Tiled (.tmj) |
+| `cartes.ressources` | `monde` | Dossier servi aux navigateurs (images des tilesets) |
+| `cartes.carte_depart` / `point_depart` | `village` / `depart` | Apparition des nouveaux personnages |
+| `reseau.adresse` | `:8080` | Port du client web et du WebSocket de jeu (vide : désactivé) |
+| `reseau.inscription_libre` | `true` | Un nom libre crée le compte à la première connexion |
+| `reseau.dossier_client` | vide | Servir le client depuis ce dossier au lieu de la copie intégrée |
+| `reseau.envoi_tous_les_ticks` | 1 | Fréquence d'envoi de l'état aux joueurs |
+| `reseau.vitesse_joueur` | 4 | Cases par seconde |
 | `persistance.chemin` | `data/monde.db` | Fichier SQLite |
 | `persistance.intervalle_sauvegarde_s` | 30 | Sauvegarde automatique (0 : seulement à l'arrêt) |
 | `journal.niveau` | `info` | `debug`, `info`, `warn`, `error` |
@@ -63,6 +71,10 @@ Une clé inconnue (faute de frappe) empêche le démarrage, avec un message clai
 
 Voir [docs/CARTES.md](docs/CARTES.md) pour dessiner les cartes dans Tiled.
 
+## Protocole
+
+Voir [docs/PROTOCOLE.md](docs/PROTOCOLE.md).
+
 ## Organisation du code
 
 ```
@@ -71,7 +83,11 @@ internal/clock/          horloge : tick fixe, temps accéléré, jour/nuit
 internal/ecs/            entités, composants, instantanés
 internal/sim/            boucle de simulation, systèmes, sauvegarde périodique
 internal/tilemap/        cartes Tiled, types personnalisés, collisions, recherche de chemin
-internal/core/           composants du cœur (position, trajet) et déplacement
+internal/core/           composants du cœur (position, trajet, nom, joueur…) et déplacement
+internal/accounts/       comptes des joueurs
+internal/protocol/       messages du protocole de jeu
+internal/netserver/      entrée publique : HTTP, WebSocket, échanges avec la boucle
+client/                  client web Phaser (intégré à l'exécutable)
 internal/persistence/    interface de sauvegarde (+ sqlitestore/ pour SQLite)
 internal/config/         fichier de configuration
 internal/logging/        journaux

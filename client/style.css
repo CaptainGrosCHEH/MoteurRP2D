@@ -1,0 +1,75 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #111;
+  color: #eee;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+
+#jeu { position: fixed; inset: 0; }
+#jeu canvas { display: block; }
+
+#hud {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+#hud-heure { font-weight: 600; }
+#hud-aide { color: #aaa; font-size: 12px; }
+
+#message {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  background: rgba(120, 30, 30, 0.9);
+  border-radius: 6px;
+}
+
+#connexion {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(340px, 90vw);
+  padding: 24px;
+  background: #1d2330;
+  border: 1px solid #3a4457;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#connexion[hidden] { display: none; }
+#connexion h1 { margin: 0 0 4px; font-size: 22px; text-align: center; }
+#connexion label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+#connexion input {
+  padding: 8px 10px;
+  font-size: 16px;
+  border: 1px solid #4a556b;
+  border-radius: 6px;
+  background: #11151d;
+  color: #eee;
+}
+#connexion button {
+  padding: 10px;
+  font-size: 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #3d7be0;
+  color: white;
+  cursor: pointer;
+}
+#connexion button:disabled { opacity: 0.6; cursor: wait; }
+#connexion .note { margin: 0; font-size: 12px; color: #9aa; text-align: center; }
+#erreur { margin: 0; min-height: 1.2em; color: #ff8a80; font-size: 14px; text-align: center; }

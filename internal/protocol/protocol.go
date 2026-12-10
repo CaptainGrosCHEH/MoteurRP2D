@@ -1,0 +1,100 @@
+// Package protocol décrit les messages échangés entre le serveur et les
+// joueurs (humains ou bots) sur le WebSocket de jeu. Un message est un objet
+// JSON dont le champ « type » indique la nature. La description lisible est
+// dans docs/PROTOCOLE.md ; ce fichier fait foi.
+package protocol
+
+// Version est incrémentée à chaque changement incompatible.
+const Version = 1
+
+// Types de messages du client vers le serveur.
+const (
+	TypeConnexion = "connexion"
+	TypeDeplacer  = "deplacer"
+	TypeMarcher   = "marcher"
+	TypePing      = "ping"
+)
+
+// Types de messages du serveur vers le client.
+const (
+	TypeBienvenue = "bienvenue"
+	TypeCarte     = "carte"
+	TypeEtat      = "etat"
+	TypeErreur    = "erreur"
+	TypePong      = "pong"
+)
+
+// ClientMessage regroupe tous les champs possibles d'un message client ;
+// seuls ceux du type concerné sont lus.
+type ClientMessage struct {
+	Type string `json:"type"`
+	// connexion
+	Nom        string `json:"nom,omitempty"`
+	MotDePasse string `json:"mot_de_passe,omitempty"`
+	// deplacer : case de destination
+	X int `json:"x,omitempty"`
+	Y int `json:"y,omitempty"`
+	// marcher : direction, composantes -1, 0 ou 1 ; (0, 0) = arrêt
+	DX int `json:"dx,omitempty"`
+	DY int `json:"dy,omitempty"`
+	// ping
+	N int `json:"n,omitempty"`
+}
+
+// Bienvenue : connexion acceptée.
+type Bienvenue struct {
+	Type             string `json:"type"`
+	VersionProtocole int    `json:"version_protocole"`
+	Entite           uint64 `json:"entite"` // identifiant du personnage du joueur
+	Nom              string `json:"nom"`
+	Nouveau          bool   `json:"nouveau"` // compte créé à l'instant
+}
+
+// Carte : le joueur est (ou vient d'arriver) sur cette carte.
+type Carte struct {
+	Type string `json:"type"`
+	Nom  string `json:"nom"`
+	URL  string `json:"url"` // carte au format Tiled JSON, prête pour le client
+}
+
+// Heure de jeu.
+type Heure struct {
+	Jour    int64   `json:"jour"`
+	Heure   int     `json:"heure"`
+	Minute  int     `json:"minute"`
+	Periode string  `json:"periode"`
+	Lumiere float64 `json:"lumiere"` // 0 (nuit) à 1 (jour)
+}
+
+// Entite : une entité visible.
+type Entite struct {
+	ID       uint64  `json:"id"`
+	Nom      string  `json:"nom,omitempty"`
+	Sprite   string  `json:"sprite"`
+	Variante int     `json:"variante,omitempty"`
+	X        float64 `json:"x"` // en cases ; centre d'une case = n + 0,5
+	Y        float64 `json:"y"`
+	Joueur   bool    `json:"joueur,omitempty"`
+}
+
+// Etat : ce que le joueur voit, envoyé régulièrement (état complet de sa
+// carte, pas des différences).
+type Etat struct {
+	Type    string   `json:"type"`
+	Tick    uint64   `json:"tick"`
+	Heure   Heure    `json:"heure"`
+	Entites []Entite `json:"entites"`
+}
+
+// Erreur : message à afficher ; si Fatale, le serveur ferme la connexion.
+type Erreur struct {
+	Type    string `json:"type"`
+	Message string `json:"message"`
+	Fatale  bool   `json:"fatale,omitempty"`
+}
+
+// Pong répond à un ping.
+type Pong struct {
+	Type string `json:"type"`
+	N    int    `json:"n"`
+}
