@@ -21,7 +21,7 @@ func (c *client) walkTo(me float64, x, y int) {
 			return
 		}
 	}
-	c.t.Fatalf("(%d ; %d) jamais atteinte", x, y)
+	c.t.Fatalf("(%d ; %d) jamais atteinte (position %v)", x, y, find(c.latest[protocol.TypeEtat]["entites"].([]any), me))
 }
 
 func (c *client) notification(contains string) {

@@ -62,7 +62,7 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `bienvenue` | `entite` (mon personnage), `nom` |
 | `carte` | `nom`, `url` (carte au format Tiled JSON, tilesets intégrés, images sous `/monde/…`) |
 | `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`}] |
-| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, recolter, travailler — `travailler` : le client ouvre aussi son panneau Artisanat), `libelle`, `cible`}] |
+| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat), `libelle`, `cible`}] |
 | `dialogue` | `nom` (qui parle, facultatif), `texte`, `choix` (liste vide pour un simple message), `saisie` {`min`, `max`} (facultatif : le joueur tape un nombre, renvoyé dans `choix` de `dialogue_suite`) |
 | `fin_dialogue` | — |
 | `notification` | `texte` : message court à afficher quelques secondes (envoyé par exemple par un module) |
@@ -75,7 +75,8 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `pong` | `n` |
 
 Un objet posé apparaît dans `etat` avec `sprite` = `objet:<identifiant>` (le client
-l'affiche avec l'icône du catalogue).
+l'affiche avec l'icône du catalogue) ; une culture ou un animal avec `sprite` =
+`icone:<emoji>` (l'emoji change quand la culture pousse).
 
 Les positions `x`, `y` sont en cases (le centre de la case 3 est 3,5). `etat` contient
 toutes les entités visibles de la carte du joueur (pas des différences).

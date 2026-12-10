@@ -6,6 +6,13 @@ const NOMS_EMPLACEMENTS = {
   pieds: "Pieds", main_droite: "Main droite", main_gauche: "Main gauche", anneau: "Anneau",
 };
 
+// Verbe du bouton « Poser » selon l'objet (graine, animal…).
+export function verbePose(d) {
+  if (d.tags?.includes("graine")) return "Semer";
+  if (d.tags?.includes("elevage")) return "Installer";
+  return "Poser";
+}
+
 export class Inventaire {
   constructor(envoyer) {
     this.envoyer = envoyer; // fonction(message)
@@ -132,7 +139,7 @@ export class Inventaire {
       bouton(lire ? "Lire" : "Utiliser", () => this.envoyer({ type: "objet", operation: "utiliser", case: i }));
     }
     if (d.emplacement) bouton("Équiper", () => this.envoyer({ type: "objet", operation: "equiper", case: i }));
-    if (d.posable) bouton("Poser", () => this.surPoser?.(i, d));
+    if (d.posable) bouton(verbePose(d), () => this.surPoser?.(i, d));
     bouton("Déplacer", () => {
       this.deplacement = true;
       this.remplirInventaire(c);

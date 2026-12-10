@@ -379,6 +379,8 @@ func (e *Engine) endLease(ctx *sim.Context, pid ecs.EntityID, reason string) (ba
 			left++
 		}
 	}
+	b, l := e.releaseFarm(w, pid, tenant, bag)
+	back, left = back+b, left+l
 	ctx.RequestSave()
 	e.publish(ctx, EventLeaseEnded, bus.Data{"entite": uint64(tenant), "propriete": p.Nom, "raison": reason})
 	return back, left
@@ -474,18 +476,16 @@ func (e *Engine) place(ctx *sim.Context, id ecs.EntityID, slot, x, y int) error 
 	if !e.allowed(d, prop.Type) {
 		return fmt.Errorf("« %s » ne se pose pas sur un %s", d.Nom, propertyLabels[prop.Type])
 	}
-	taken := false
-	ecs.Each2(w, func(_ ecs.EntityID, _ *core.ObjetPose, op *core.Position) {
-		if op.Carte == pos.Carte && op.Cell() == c {
-			taken = true
-		}
-	})
-	if taken {
+	if cellTaken(w, pos.Carte, c) {
 		return errors.New("il y a déjà un objet sur cette case")
 	}
 	bag.Cases[slot].Quantite--
 	if bag.Cases[slot].Quantite == 0 {
 		bag.Cases[slot] = core.Pile{}
+	}
+	if e.plantOrInstall(ctx, id, pid, d, pos.Carte, c) {
+		ctx.RequestSave()
+		return nil
 	}
 	oid := w.NewEntity()
 	ecs.Add(w, oid, core.At(pos.Carte, c))

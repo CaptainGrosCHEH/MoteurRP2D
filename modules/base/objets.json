@@ -120,9 +120,10 @@
       "id": "graines",
       "nom": "Graines",
       "icone": "🌱",
-      "description": "À semer sur un terrain agricole (les cultures viendront à l'étape 6).",
+      "description": "À semer sur un terrain agricole : des fleurs y pousseront (module ferme).",
       "tags": [
-        "agricole"
+        "agricole",
+        "graine"
       ],
       "pile_max": 50,
       "posable": true
