@@ -324,6 +324,16 @@
        "name": "verrouille",
        "type": "bool",
        "value": true
+      },
+      {
+       "name": "cle",
+       "type": "string",
+       "value": "cle:maison"
+      },
+      {
+       "name": "contenu",
+       "type": "string",
+       "value": "base.chapeau, base.hache, base.pioche"
       }
      ]
     },

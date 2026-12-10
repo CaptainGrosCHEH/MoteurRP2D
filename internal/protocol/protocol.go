@@ -5,7 +5,7 @@
 package protocol
 
 // Version est incrémentée à chaque changement incompatible.
-const Version = 3
+const Version = 4
 
 // Types de messages du client vers le serveur.
 const (
@@ -15,6 +15,7 @@ const (
 	TypeChangerPersonnage = "changer_personnage"
 	TypeAction            = "action"
 	TypeDialogueSuite     = "dialogue_suite"
+	TypeObjet             = "objet"
 	TypeDeplacer          = "deplacer"
 	TypeMarcher           = "marcher"
 	TypePing              = "ping"
@@ -22,16 +23,20 @@ const (
 
 // Types de messages du serveur vers le client.
 const (
-	TypeCompte       = "compte"
-	TypeBienvenue    = "bienvenue"
-	TypeCarte        = "carte"
-	TypeEtat         = "etat"
-	TypeErreur       = "erreur"
-	TypeActions      = "actions"
-	TypeDialogue     = "dialogue"
-	TypeFinDialogue  = "fin_dialogue"
-	TypeNotification = "notification"
-	TypePong         = "pong"
+	TypeCompte         = "compte"
+	TypeBienvenue      = "bienvenue"
+	TypeCarte          = "carte"
+	TypeEtat           = "etat"
+	TypeErreur         = "erreur"
+	TypeActions        = "actions"
+	TypeDialogue       = "dialogue"
+	TypeFinDialogue    = "fin_dialogue"
+	TypeNotification   = "notification"
+	TypeObjets         = "objets"
+	TypeInventaire     = "inventaire"
+	TypeConteneur      = "conteneur"
+	TypeConteneurFerme = "conteneur_ferme"
+	TypePong           = "pong"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -59,6 +64,14 @@ type ClientMessage struct {
 	// dialogue_suite : numéro de l'option choisie (à partir de 0) ; ignoré
 	// pour un simple message
 	Choix int `json:"choix,omitempty"`
+	// objet : opération sur les objets (utiliser, equiper, desequiper,
+	// jeter, ranger, prendre, deposer, fermer_conteneur), case concernée,
+	// case de destination (ranger), emplacement (desequiper), quantité (jeter)
+	Operation   string `json:"operation,omitempty"`
+	Case        int    `json:"case,omitempty"`
+	Vers        int    `json:"vers,omitempty"`
+	Emplacement string `json:"emplacement,omitempty"`
+	Quantite    int    `json:"quantite,omitempty"`
 }
 
 // Personnage : un personnage du compte (écran de choix).
@@ -167,4 +180,50 @@ type FinDialogue struct {
 type Notification struct {
 	Type  string `json:"type"`
 	Texte string `json:"texte"`
+}
+
+// DefObjet : définition d'un objet (catalogue envoyé au client).
+type DefObjet struct {
+	ID          string   `json:"id"`
+	Nom         string   `json:"nom"`
+	Description string   `json:"description,omitempty"`
+	Icone       string   `json:"icone,omitempty"`
+	Tags        []string `json:"tags,omitempty"`
+	PileMax     int      `json:"pile_max"`
+	Emplacement string   `json:"emplacement,omitempty"`
+	Utilisable  bool     `json:"utilisable,omitempty"`
+}
+
+// Objets : catalogue des objets (à la connexion et après un rechargement).
+type Objets struct {
+	Type  string     `json:"type"`
+	Liste []DefObjet `json:"liste"`
+}
+
+// Pile : contenu d'une case (vide : objet absent).
+type Pile struct {
+	Objet    string `json:"objet,omitempty"`
+	Quantite int    `json:"quantite,omitempty"`
+}
+
+// Inventaire : sac et équipement du personnage, envoyés quand ils changent.
+type Inventaire struct {
+	Type         string          `json:"type"`
+	Sac          []Pile          `json:"sac"`
+	Equipement   map[string]Pile `json:"equipement"`
+	Emplacements []string        `json:"emplacements"` // emplacements d'équipement, dans l'ordre d'affichage
+}
+
+// Conteneur : contenu du coffre ouvert, envoyé à l'ouverture et quand il
+// change.
+type Conteneur struct {
+	Type  string `json:"type"`
+	Cible string `json:"cible"`
+	Nom   string `json:"nom"`
+	Cases []Pile `json:"cases"`
+}
+
+// ConteneurFerme : le coffre n'est plus ouvert (fermé, ou trop loin).
+type ConteneurFerme struct {
+	Type string `json:"type"`
 }

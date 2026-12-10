@@ -187,12 +187,40 @@ kbd:empty { display: none; }
   grid-template-columns: repeat(6, 1fr);
   gap: 4px;
 }
-.grille-inventaire div {
+.case {
+  position: relative;
   aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
   border: 1px solid var(--bord);
   border-radius: 4px;
   background: #11151d;
+  font-size: 24px;
+  line-height: 1;
 }
+.case.vide { cursor: default; }
+.case:not(.vide):hover { border-color: var(--accent); }
+.case.choisie { border: 2px solid #e8c987; }
+.case .qte {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+}
+.detail-objet {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--bord);
+  border-radius: 6px;
+  background: #171d29;
+}
+.detail-objet p { margin: 4px 0; }
+.equipement { display: flex; flex-direction: column; gap: 4px; }
+.ligne-equipement { display: grid; grid-template-columns: 40px 110px 1fr; align-items: center; gap: 8px; }
+.ligne-equipement .case { width: 40px; font-size: 20px; }
+.nom-objet { color: var(--discret); }
 
 #zoom {
   position: absolute;

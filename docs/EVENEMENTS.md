@@ -31,6 +31,9 @@ Chaque commande est un objet avec **un seul** des champs suivants :
 | `interrupteur` | `{"interrupteur": "porte_ouverte", "valeur": true}` | Fixe un interrupteur (oui / non ; `valeur` vaut vrai par défaut). |
 | `variable` | `{"variable": "or", "ajouter": 10}` ou `{"variable": "or", "fixer": 0}` | Change une variable (nombre entier). |
 | `teleporter` | `{"teleporter": {"carte": "maison", "point": "entree"}}` | Envoie le joueur sur un point d'une carte. |
+| `donner` | `{"donner": {"objet": "base.pomme", "quantite": 3}}` | Met des objets dans le sac (message si le sac est plein). |
+| `retirer` | `{"retirer": {"objet": "base.cle_maison"}}` | Retire des objets du sac (seulement s'il y en a assez). |
+| `lua` | `{"lua": "accueil.visites", "args": {…}}` | Commande fournie par un module (voir [MODULES.md](MODULES.md)). |
 
 ## Les conditions
 
@@ -41,6 +44,9 @@ Une condition porte sur **un seul** critère :
 {"interrupteur": "porte_ouverte", "vaut": false}  // vrai s'il est non
 {"variable": "or", "min": 10}                     // egal, min, max (bornes comprises)
 {"periode": "nuit"}                               // nuit, aube, jour, crépuscule
+{"objet": "base.pomme", "min": 3}                 // au moins 3 pommes dans le sac (min 1 par défaut)
+{"tag": "cle:maison"}                             // un objet avec ce tag (sac ou équipement)
+{"lua": "accueil.habitue", "args": {"min": 3}}    // condition fournie par un module
 ```
 
 ## Personnage ou monde

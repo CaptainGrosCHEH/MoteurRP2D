@@ -2530,7 +2530,14 @@
      "visible": true,
      "width": 32,
      "x": 704,
-     "y": 416
+     "y": 416,
+     "properties": [
+      {
+       "name": "contenu",
+       "type": "string",
+       "value": "base.pomme:5, base.pain:2, base.cle_maison"
+      }
+     ]
     },
     {
      "height": 32,

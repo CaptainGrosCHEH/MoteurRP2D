@@ -76,6 +76,10 @@ type Command struct {
 	// teleporter : vers un point d'une carte.
 	Teleporter *Destination `json:"teleporter,omitempty"`
 
+	// donner / retirer : objets du sac du personnage.
+	Donner  *ItemQty `json:"donner,omitempty"`
+	Retirer *ItemQty `json:"retirer,omitempty"`
+
 	// lua : commande fournie par un module (« module.nom »), avec ses
 	// arguments. Si elle renvoie un texte, il est affiché comme un message.
 	Lua  string         `json:"lua,omitempty"`
@@ -101,16 +105,31 @@ type Condition struct {
 	Portee   string `json:"portee,omitempty"`
 	// Periode : "nuit", "aube", "jour" ou "crépuscule".
 	Periode string `json:"periode,omitempty"`
+	// Objet : le personnage a au moins Min (1 par défaut) exemplaires de
+	// cet objet dans son sac.
+	Objet string `json:"objet,omitempty"`
+	// Tag : le personnage a un objet portant ce tag (sac ou équipement).
+	Tag string `json:"tag,omitempty"`
 	// Lua : condition fournie par un module (« module.nom »), avec ses arguments.
 	Lua  string         `json:"lua,omitempty"`
 	Args map[string]any `json:"args,omitempty"`
 }
 
-// LuaRegistry dit quelles commandes et conditions Lua existent (modules
-// actifs) ; nil = aucune.
+// ItemQty : un objet et une quantité (1 par défaut).
+type ItemQty struct {
+	Objet    string `json:"objet"`
+	Quantite int    `json:"quantite,omitempty"`
+}
+
+// Qty renvoie la quantité (1 si non précisée).
+func (q *ItemQty) Qty() int { return max(q.Quantite, 1) }
+
+// LuaRegistry dit quelles commandes et conditions Lua, et quels objets,
+// existent (modules actifs) ; nil = aucun.
 type LuaRegistry interface {
 	HasCommand(name string) bool
 	HasCondition(name string) bool
+	HasItem(id string) bool
 }
 
 // Destination d'une téléportation.
@@ -142,6 +161,12 @@ func (c *Command) Kind() string {
 	}
 	if c.Lua != "" {
 		kinds = append(kinds, "lua")
+	}
+	if c.Donner != nil {
+		kinds = append(kinds, "donner")
+	}
+	if c.Retirer != nil {
+		kinds = append(kinds, "retirer")
 	}
 	if len(kinds) != 1 {
 		return ""
@@ -275,7 +300,7 @@ func validate(cmds []Command, atlas *tilemap.Atlas, reg LuaRegistry, where strin
 		}
 		kind := c.Kind()
 		if kind == "" {
-			fail("une commande doit avoir exactement un de : message, choix, si, interrupteur, variable, teleporter, lua")
+			fail("une commande doit avoir exactement un de : message, choix, si, interrupteur, variable, teleporter, donner, retirer, lua")
 			continue
 		}
 		if c.Portee != "" && c.Portee != ScopeCharacter && c.Portee != ScopeWorld {
@@ -302,6 +327,17 @@ func validate(cmds []Command, atlas *tilemap.Atlas, reg LuaRegistry, where strin
 			}
 			errs = append(errs, validate(c.Alors, atlas, reg, loc+" > alors > ")...)
 			errs = append(errs, validate(c.Sinon, atlas, reg, loc+" > sinon > ")...)
+		case "donner", "retirer":
+			q := c.Donner
+			if q == nil {
+				q = c.Retirer
+			}
+			if q.Quantite < 0 {
+				fail("quantité négative")
+			}
+			if reg == nil || !reg.HasItem(q.Objet) {
+				errs = append(errs, warning{fmt.Errorf("%s : objet %q inconnu (module absent ou désactivé) : la commande sera sautée", loc, q.Objet)})
+			}
 		case "lua":
 			if reg == nil || !reg.HasCommand(c.Lua) {
 				errs = append(errs, warning{fmt.Errorf("%s : commande Lua %q inconnue (module absent ou désactivé) : elle sera sautée", loc, c.Lua)})
@@ -333,6 +369,15 @@ func validate(cmds []Command, atlas *tilemap.Atlas, reg LuaRegistry, where strin
 
 func validateCondition(c *Condition, reg LuaRegistry) error {
 	n := 0
+	if c.Objet != "" {
+		n++
+		if c.Egal != nil || c.Max != nil {
+			return errors.New("une condition sur objet n'accepte que « min »")
+		}
+	}
+	if c.Tag != "" {
+		n++
+	}
 	luaMissing := false
 	if c.Lua != "" {
 		n++
@@ -354,10 +399,13 @@ func validateCondition(c *Condition, reg LuaRegistry) error {
 		}
 	}
 	if n != 1 {
-		return errors.New("une condition porte sur exactement un critère : interrupteur, variable, periode ou lua")
+		return errors.New("une condition porte sur exactement un critère : interrupteur, variable, periode, objet, tag ou lua")
 	}
 	if c.Portee != "" && c.Portee != ScopeCharacter && c.Portee != ScopeWorld {
 		return fmt.Errorf("portee %q inconnue", c.Portee)
+	}
+	if c.Objet != "" && (reg == nil || !reg.HasItem(c.Objet)) {
+		return warning{fmt.Errorf("objet %q inconnu (module absent ou désactivé) : la condition sera fausse", c.Objet)}
 	}
 	if luaMissing {
 		return warning{fmt.Errorf("condition Lua %q inconnue (module absent ou désactivé) : elle sera fausse", c.Lua)}

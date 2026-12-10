@@ -7,6 +7,7 @@ interpréteur Lua, isolé des autres.
 ```
 modules/<id>/
   module.json   identité, dépendances, réglages
+  objets.json   objets déclarés par le module (facultatif)
   hooks.lua     réactions aux événements du monde (tous les .lua sont chargés,
                 par ordre alphabétique)
 ```
@@ -54,6 +55,32 @@ Dans `config.json` (l'administration prendra le relais à l'étape 8) :
 - `optional` : modules utilisés **s'ils sont actifs** (`jeu.actif("accueil")`).
 - `reglages` : types `nombre`, `texte`, `booleen`.
 
+## objets.json
+
+```json
+{
+  "objets": [
+    {"id": "pomme", "nom": "Pomme", "icone": "🍎", "description": "Croquante.",
+     "tags": ["nourriture", "fruit"], "pile_max": 20, "consommable": true},
+    {"id": "hache", "nom": "Hache", "icone": "🪓",
+     "tags": ["outil:hache"], "emplacement": "main_droite"}
+  ]
+}
+```
+
+| Champ | Rôle |
+|---|---|
+| `id` | Court ; l'objet s'appelle ensuite `<module>.<id>` (ici `base.pomme`) |
+| `nom`, `description`, `icone` | Affichage (l'icône est un emoji en attendant les graphismes) |
+| `tags` | Ce que l'objet **est** : `nourriture`, `outil:hache`, `cle:maison`… Les règles s'appuient sur les tags, pas sur les identifiants. |
+| `pile_max` | Nombre par case (1 par défaut : non empilable) |
+| `emplacement` | S'équipe : `tete`, `cou`, `torse`, `mains`, `jambes`, `pieds`, `main_droite`, `main_gauche`, `anneau` |
+| `utilisable` | Propose « Utiliser » (publie `objet_utilise`) |
+| `consommable` | Utilisable, et disparaît quand on l'utilise |
+
+Un objet d'un module désactivé reste dans les sacs et les coffres (affiché « objet
+inconnu », inutilisable) et redevient normal quand le module est réactivé.
+
 ## Règles d'indépendance
 
 - Un module **n'appelle jamais** un autre module : il publie (`jeu.emettre`) et écoute
@@ -79,6 +106,11 @@ Dans `config.json` (l'administration prendra le relais à l'étape 8) :
 | `jeu.variable(entite, nom [, valeur])` | Variable du personnage (`0` = du monde) |
 | `jeu.donnee(entite, cle [, valeur])` | Donnée propre au module (`0` = globale ; `nil` efface) |
 | `jeu.actif(id)` | Un autre module est-il actif ? |
+| `jeu.objet(id)` | Définition d'un objet (`{id, nom, tags, …}`) ou `nil` |
+| `jeu.donner(entite, objet, n)` | Ajoute au sac ; renvoie le nombre qui n'a pas tenu |
+| `jeu.retirer(entite, objet, n)` | Retire du sac (tout ou rien) ; renvoie vrai si fait |
+| `jeu.compter(entite, objet)` | Nombre d'exemplaires dans le sac |
+| `jeu.a_tag(entite, tag)` | Le sac ou l'équipement contient un objet portant ce tag |
 | `jeu.journal(…)`, `print(…)` | Écrire dans le journal du serveur |
 | `jeu.module` | Identifiant du module |
 
@@ -95,6 +127,9 @@ commande, condition), pas au chargement du script.
 | `joueur_entre` | `entite`, `nom`, `compte` |
 | `joueur_sort` | `entite`, `nom` |
 | `action` | `entite`, `action` (examiner, ouvrir, parler, franchir), `cible` |
+| `objet_utilise` | `entite`, `objet`, `tags` |
+| `objet_jete` | `entite`, `objet`, `quantite` |
+| `coffre_ouvert` | `entite`, `carte`, `coffre` |
 
 Les modules peuvent publier leurs propres événements (par exemple `cloches`).
 

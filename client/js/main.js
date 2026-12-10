@@ -4,6 +4,7 @@
 import { Connexion } from "./net.js";
 import { SceneMonde } from "./monde.js";
 import { ACTIONS, Touches, TOUCHE_ECHAP, nomTouche } from "./touches.js";
+import { Inventaire } from "./inventaire.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,6 +30,7 @@ let moi = null; // { entite, nom }
 let heure = null;
 let derniereErreurFatale = "";
 let actionsPossibles = []; // dernier message « actions »
+const inventaire = new Inventaire((msg) => connexion?.send(msg));
 let dialogueOuvert = null; // dernier message « dialogue », ou null
 
 // --- Écrans ---
@@ -97,6 +99,24 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   c.on("dialogue", afficherDialogue);
   c.on("fin_dialogue", fermerDialogue);
   c.on("notification", (msg) => afficherMessage(msg.texte, "info"));
+  c.on("objets", (msg) => {
+    inventaire.definirCatalogue(msg.liste);
+    rafraichirPanneau();
+  });
+  c.on("inventaire", (msg) => {
+    inventaire.definir(msg);
+    rafraichirPanneau();
+  });
+  c.on("conteneur", (msg) => {
+    inventaire.coffre = msg;
+    PANNEAUX.coffre.titre = `Coffre « ${msg.nom} »`;
+    if (panneauOuvert === "coffre") rafraichirPanneau();
+    else ouvrirPanneau("coffre");
+  });
+  c.on("conteneur_ferme", () => {
+    inventaire.coffre = null;
+    if (panneauOuvert === "coffre") fermerPanneau(false);
+  });
   c.on("erreur", (msg) => {
     if (msg.fatale) derniereErreurFatale = msg.message;
     else if (!$("ecran-personnages").hidden) $("erreur-personnages").textContent = msg.message;
@@ -222,18 +242,15 @@ let captureTouche = null; // { id, emplacement, bouton } pendant un réglage
 
 const PANNEAUX = {
   personnage: { titre: "Personnage", remplir: rafraichirPersonnage },
-  inventaire: {
-    titre: "Inventaire",
-    remplir(c) {
-      c.innerHTML = `<p>L'inventaire arrive à l'étape 5.</p><div class="grille-inventaire">${"<div></div>".repeat(24)}</div>`;
-    },
-  },
+  inventaire: { titre: "Inventaire", remplir: (c) => inventaire.remplirInventaire(c) },
+  coffre: { titre: "Coffre", remplir: (c) => inventaire.remplirCoffre(c) },
   options: { titre: "Options", remplir: remplirOptions },
   aide: { titre: "Aide", remplir: remplirAide },
 };
 
 function ouvrirPanneau(id) {
   if (panneauOuvert === id) return fermerPanneau();
+  if (panneauOuvert) fermerPanneau();
   panneauOuvert = id;
   captureTouche = null;
   $("panneau-titre").textContent = PANNEAUX[id].titre;
@@ -242,13 +259,29 @@ function ouvrirPanneau(id) {
   majBoutonsMenu();
 }
 
-function fermerPanneau() {
+// Redessine le panneau ouvert (après une mise à jour reçue du serveur).
+function rafraichirPanneau() {
+  if (panneauOuvert === "inventaire" || panneauOuvert === "coffre") {
+    PANNEAUX[panneauOuvert].remplir($("panneau-contenu"));
+  }
+}
+
+function fermerPanneau(prevenirServeur = true) {
+  // Fermer la fenêtre du coffre ferme le coffre côté serveur.
+  if (panneauOuvert === "coffre" && prevenirServeur && inventaire.coffre) {
+    connexion?.send({ type: "objet", operation: "fermer_conteneur" });
+    inventaire.coffre = null;
+  }
+  if (panneauOuvert === "inventaire") {
+    inventaire.selection = null;
+    inventaire.deplacement = false;
+  }
   panneauOuvert = null;
   captureTouche = null;
   $("panneau").hidden = true;
   majBoutonsMenu();
 }
-$("panneau-fermer").addEventListener("click", fermerPanneau);
+$("panneau-fermer").addEventListener("click", () => fermerPanneau());
 
 function majBoutonsMenu() {
   for (const b of document.querySelectorAll("#menu button")) {

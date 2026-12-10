@@ -1,0 +1,9 @@
+{
+  "id": "base",
+  "nom": "Objets de base",
+  "version": "1.0.0",
+  "description": "Quelques objets de démonstration (nourriture, outils, vêtement, clé) et leur usage.",
+  "requires": [],
+  "optional": [],
+  "reglages": {}
+}

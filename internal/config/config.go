@@ -21,6 +21,7 @@ type Config struct {
 	Reseau      Reseau      `json:"reseau"`
 	Comptes     Comptes     `json:"comptes"`
 	Modules     Modules     `json:"modules"`
+	Inventaires Inventaires `json:"inventaires"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
 	// source : fichier lu (vide pour les valeurs par défaut).
@@ -65,6 +66,12 @@ type Modules struct {
 	Actifs []string `json:"actifs"`
 	// Reglages : réglages par module, par exemple {"cloches": {"heure_debut": 7}}.
 	Reglages map[string]map[string]any `json:"reglages"`
+}
+
+// Inventaires : tailles des sacs et des coffres (en cases).
+type Inventaires struct {
+	TailleSac    int `json:"taille_sac"`
+	TailleCoffre int `json:"taille_coffre"`
 }
 
 // Comptes règle les comptes des joueurs (sera modifiable depuis
@@ -118,10 +125,11 @@ func Default() Config {
 			DureeTransitionMinutes: 60,
 			HeureDepart:            8,
 		},
-		Cartes:  Cartes{Dossier: "monde/cartes", Evenements: "monde/evenements", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
-		Reseau:  Reseau{Adresse: ":8080", EnvoiTousLesTicks: 1, VitesseJoueur: 4},
-		Comptes: Comptes{InscriptionLibre: true, PersonnagesMax: 3},
-		Modules: Modules{Dossier: "modules", Actifs: []string{"accueil", "cloches"}},
+		Cartes:      Cartes{Dossier: "monde/cartes", Evenements: "monde/evenements", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
+		Reseau:      Reseau{Adresse: ":8080", EnvoiTousLesTicks: 1, VitesseJoueur: 4},
+		Comptes:     Comptes{InscriptionLibre: true, PersonnagesMax: 3},
+		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches"}},
+		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12},
 		Persistance: Persistance{
 			Chemin:                "data/monde.db",
 			IntervalleSauvegardeS: 30,
@@ -198,6 +206,9 @@ func (c Config) Validate() error {
 	}
 	if c.Comptes.PersonnagesMax < 1 || c.Comptes.PersonnagesMax > 20 {
 		return errors.New("comptes.personnages_max doit être entre 1 et 20")
+	}
+	if c.Inventaires.TailleSac < 1 || c.Inventaires.TailleSac > 200 || c.Inventaires.TailleCoffre < 1 || c.Inventaires.TailleCoffre > 200 {
+		return errors.New("inventaires.taille_sac et taille_coffre doivent être entre 1 et 200")
 	}
 	if strings.TrimSpace(c.Modules.Dossier) == "" {
 		return errors.New("modules.dossier est vide")
