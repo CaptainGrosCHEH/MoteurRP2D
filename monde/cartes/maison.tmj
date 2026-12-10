@@ -355,6 +355,35 @@
      "width": 0,
      "x": 32,
      "y": 32
+    },
+    {
+     "height": 32,
+     "name": "accueil",
+     "rotation": 0,
+     "type": "evenement",
+     "visible": true,
+     "width": 32,
+     "x": 32,
+     "y": 224,
+     "properties": [
+      {
+       "name": "declencheur",
+       "propertytype": "declencheur",
+       "type": "string",
+       "value": "automatique"
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "maison_accueil"
+      },
+      {
+       "name": "une_fois",
+       "type": "bool",
+       "value": true
+      }
+     ],
+     "id": 5
     }
    ],
    "opacity": 1,
@@ -365,7 +394,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 5,
+ "nextobjectid": 6,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

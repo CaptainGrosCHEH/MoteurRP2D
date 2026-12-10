@@ -51,6 +51,7 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `monde.duree_transition_minutes` | 60 | Durée de l'aube et du crépuscule (minutes de jeu) |
 | `monde.heure_depart` | 8 | Heure de jeu d'un monde neuf |
 | `cartes.dossier` | `monde/cartes` | Cartes Tiled (.tmj) |
+| `cartes.evenements` | `monde/evenements` | Événements (.json) |
 | `cartes.ressources` | `monde` | Dossier servi aux navigateurs (images des tilesets) |
 | `cartes.carte_depart` / `point_depart` | `village` / `depart` | Apparition des nouveaux personnages |
 | `reseau.adresse` | `:8080` | Port du client web et du WebSocket de jeu (vide : désactivé) |
@@ -70,7 +71,8 @@ Une clé inconnue (faute de frappe) empêche le démarrage, avec un message clai
 
 ## Cartes
 
-Voir [docs/CARTES.md](docs/CARTES.md) pour dessiner les cartes dans Tiled.
+Voir [docs/CARTES.md](docs/CARTES.md) pour dessiner les cartes dans Tiled, et
+[docs/EVENEMENTS.md](docs/EVENEMENTS.md) pour écrire les événements.
 
 ## Protocole
 
@@ -87,6 +89,8 @@ internal/tilemap/        cartes Tiled, types personnalisés, collisions, recherc
 internal/core/           composants du cœur (position, trajet, nom, joueur…) et déplacement
 internal/accounts/       comptes des joueurs
 internal/protocol/       messages du protocole de jeu
+internal/events/         événements façon RPG Maker (JSON) et leur interpréteur
+internal/gameplay/       actions, déclencheurs, dialogues
 internal/netserver/      entrée publique : HTTP, WebSocket, échanges avec la boucle
 client/                  client web Phaser (intégré à l'exécutable)
 internal/persistence/    interface de sauvegarde (+ sqlitestore/ pour SQLite)

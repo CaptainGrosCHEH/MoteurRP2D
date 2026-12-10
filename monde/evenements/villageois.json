@@ -1,0 +1,16 @@
+{
+  "commandes": [
+    {"si": {"periode": "nuit"},
+     "alors": [{"message": "Il est {heure}, je devrais déjà dormir…", "nom": "{pnj}"}],
+     "sinon": [
+       {"si": {"interrupteur": "salue_village"},
+        "alors": [{"message": "Re-bonjour, {joueur} !", "nom": "{pnj}"}],
+        "sinon": [
+          {"message": "Bonjour, étranger ! On m'appelle {pnj}.", "nom": "{pnj}"},
+          {"interrupteur": "salue_village", "valeur": true}
+        ]}
+     ]},
+    {"variable": "conversations", "ajouter": 1, "portee": "monde"},
+    {"message": "Les villageois ont déjà bavardé {monde:conversations} fois aujourd'hui.", "nom": "{pnj}"}
+  ]
+}

@@ -5,9 +5,6 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"time"
-
-	"github.com/coder/websocket"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
@@ -94,6 +91,22 @@ func (s *Server) apply(ctx *sim.Context, c command) {
 	if sess.entity == 0 || s.online[sess.entity] != sess {
 		return
 	}
+	game := s.cfg.Game
+	switch c.kind {
+	case cmdAct:
+		if game != nil {
+			game.Act(ctx, sess.entity, c.action, c.target)
+		}
+		return
+	case cmdAnswer:
+		if game != nil {
+			game.Answer(ctx, sess.entity, c.x)
+		}
+		return
+	}
+	if game != nil && game.Busy(sess.entity) {
+		return // pas de déplacement pendant un dialogue
+	}
 	w := ctx.World
 	p := ecs.Get[core.Position](w, sess.entity)
 	t := ecs.Get[core.Trajet](w, sess.entity)
@@ -139,10 +152,7 @@ func (s *Server) authenticated(ctx *sim.Context, sess *session) {
 		old.log.Info("connexion remplacée par une nouvelle")
 		s.leave(ctx, old)
 		old.send(protocol.Erreur{Type: protocol.TypeErreur, Message: "compte connecté depuis un autre endroit", Fatale: true})
-		go func() { // laisser partir le message avant de fermer
-			<-afterWrite(old)
-			old.close(websocket.StatusPolicyViolation, "connexion remplacée")
-		}()
+		old.closeAfterFlush()
 	}
 	s.byAccount[sess.key] = sess
 	s.sendAccount(ctx.World, sess)
@@ -220,25 +230,10 @@ func (s *Server) enter(ctx *sim.Context, sess *session, e ecs.EntityID) {
 	s.online[e] = sess
 	sess.entity, sess.mapName = e, ""
 	sess.send(protocol.Bienvenue{Type: protocol.TypeBienvenue, Entite: uint64(e), Nom: core.NameOf(w, e)})
+	if s.cfg.Game != nil {
+		s.cfg.Game.Join(ctx, e, player{sess})
+	}
 	sess.log.Info("personnage entré dans le monde", "entité", e, "nom", core.NameOf(w, e))
-}
-
-// afterWrite renvoie un canal fermé quand la file d'envoi est vide (ou la
-// session fermée), au plus tard après une seconde.
-func afterWrite(sess *session) <-chan struct{} {
-	ch := make(chan struct{})
-	go func() {
-		defer close(ch)
-		for i := 0; i < 50 && len(sess.out) > 0; i++ {
-			select {
-			case <-sess.done:
-				return
-			default:
-			}
-			time.Sleep(20 * time.Millisecond)
-		}
-	}()
-	return ch
 }
 
 // leave retire le personnage de la session du monde (il y reste, invisible).
@@ -249,6 +244,9 @@ func (s *Server) leave(ctx *sim.Context, sess *session) {
 		return
 	}
 	delete(s.online, e)
+	if s.cfg.Game != nil {
+		s.cfg.Game.Leave(e)
+	}
 	w := ctx.World
 	if w.Alive(e) {
 		ecs.Remove[core.Connecte](w, e)

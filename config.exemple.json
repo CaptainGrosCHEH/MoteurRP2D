@@ -9,6 +9,7 @@
   },
   "cartes": {
     "dossier": "monde/cartes",
+    "evenements": "monde/evenements",
     "ressources": "monde",
     "carte_depart": "village",
     "point_depart": "depart"

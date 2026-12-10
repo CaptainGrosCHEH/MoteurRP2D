@@ -18,6 +18,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -27,6 +28,8 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/config"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/gameplay"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/logging"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/netserver"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence/sqlitestore"
@@ -137,6 +140,15 @@ func loadMaps(cfg config.Config, log *slog.Logger) (*tilemap.Atlas, error) {
 	return atlas, nil
 }
 
+func loadEvents(cfg config.Config, atlas *tilemap.Atlas, log *slog.Logger) (*events.Library, error) {
+	lib, err := events.LoadDir(cfg.Cartes.Evenements, atlas)
+	if err != nil {
+		return nil, fmt.Errorf("événements invalides (détail avec -verifier-cartes) :\n%w", err)
+	}
+	log.Info("événements chargés", "dossier", cfg.Cartes.Evenements, "nombre", lib.Len())
+	return lib, nil
+}
+
 func serve(cfg config.Config, log *slog.Logger) error {
 	// Arrêt propre sur Ctrl+C ou sur « systemctl stop » / « pct stop ».
 	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -149,6 +161,11 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	lib, err := loadEvents(cfg, atlas, log)
+	if err != nil {
+		return err
+	}
+	game := gameplay.New(atlas, lib, log)
 
 	store, err := sqlitestore.Open(cfg.Persistance.Chemin)
 	if err != nil {
@@ -214,6 +231,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 			SendEvery:     cfg.Reseau.EnvoiTousLesTicks,
 			PlayerSpeed:   cfg.Reseau.VitesseJoueur,
 			MaxCharacters: cfg.Comptes.PersonnagesMax,
+			Game:          game,
 		}, atlas, accounts.New(store, cfg.Comptes.InscriptionLibre), log)
 		if err != nil {
 			return err
@@ -235,6 +253,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	}
 	loop.AddSystem(core.MovementSystem(atlas))
 	if net != nil {
+		loop.AddSystem(game.System())
 		loop.AddSystem(net.OutputSystem())
 	}
 	if fresh {
@@ -277,7 +296,14 @@ func printMaps(cfg config.Config, out io.Writer) error {
 		fmt.Fprintln(out, err)
 		return errors.New("cartes invalides")
 	}
-	fmt.Fprintf(out, "Dossier : %s — %d carte(s)\n", cfg.Cartes.Dossier, atlas.Len())
+	lib, err := events.LoadDir(cfg.Cartes.Evenements, atlas)
+	if err != nil {
+		fmt.Fprintln(out, "ERREURS dans les événements :")
+		fmt.Fprintln(out, err)
+		return errors.New("événements invalides")
+	}
+	fmt.Fprintf(out, "Dossier : %s — %d carte(s) ; %s — %d événement(s) : %s\n",
+		cfg.Cartes.Dossier, atlas.Len(), cfg.Cartes.Evenements, lib.Len(), strings.Join(lib.Names(), ", "))
 	for _, name := range atlas.Names() {
 		m, _ := atlas.Get(name)
 		fmt.Fprintf(out, "\n%s — %d×%d cases de %d×%d px, %d cases bloquées\n",

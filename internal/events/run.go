@@ -1,0 +1,168 @@
+package events
+
+import (
+	"errors"
+
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
+)
+
+// Env relie l'interpréteur au monde, le temps d'un appel.
+type Env interface {
+	// Memory renvoie la mémoire de la portée demandée.
+	Memory(scope string) *core.Memoire
+	// Period renvoie la période de la journée ("jour", "nuit"…).
+	Period() string
+	// Text remplace les champs {joueur}, {pnj}, {var:nom}… d'un texte.
+	Text(s string) string
+	// Teleport déplace le personnage vers une destination.
+	Teleport(d Destination) error
+}
+
+// Output est ce que le joueur doit voir : un message ou un choix.
+type Output struct {
+	Speaker string
+	Text    string
+	Choices []string // vide pour un simple message
+}
+
+type frame struct {
+	cmds []Command
+	pc   int
+}
+
+// Run est une exécution d'événement en cours pour un personnage. Elle
+// s'arrête à chaque message ou choix, en attendant la réponse du joueur.
+type Run struct {
+	Event   string
+	frames  []frame
+	pending *Command // message ou choix affiché, en attente de réponse
+}
+
+// Limite de commandes exécutées sans attendre le joueur (protection).
+const maxSteps = 10_000
+
+// ErrBadChoice : réponse invalide à un choix.
+var ErrBadChoice = errors.New("choix invalide")
+
+// Start lance un événement. Renvoie ce qu'il faut afficher, ou nil si
+// l'événement s'est terminé sans rien afficher.
+func Start(ev *Event, env Env) (*Run, *Output, error) {
+	r := &Run{Event: ev.Name, frames: []frame{{cmds: ev.Commandes}}}
+	out, err := r.advance(env)
+	return r, out, err
+}
+
+// Continue reprend après un message (choice ignoré) ou un choix (choice =
+// numéro de l'option, à partir de 0). Renvoie nil quand l'événement est
+// terminé.
+func (r *Run) Continue(env Env, choice int) (*Output, error) {
+	if r.pending == nil {
+		return nil, nil
+	}
+	c := r.pending
+	if c.Choix != "" {
+		if choice < 0 || choice >= len(c.Options) {
+			return r.output(env), ErrBadChoice
+		}
+		r.pending = nil
+		if cmds := c.Options[choice].Commandes; len(cmds) > 0 {
+			r.frames = append(r.frames, frame{cmds: cmds})
+		}
+	} else {
+		r.pending = nil
+	}
+	return r.advance(env)
+}
+
+// Done indique si l'événement est terminé.
+func (r *Run) Done() bool { return r.pending == nil && len(r.frames) == 0 }
+
+func (r *Run) output(env Env) *Output {
+	c := r.pending
+	if c == nil {
+		return nil
+	}
+	if c.Choix != "" {
+		o := &Output{Speaker: env.Text(c.Nom), Text: env.Text(c.Choix)}
+		for _, opt := range c.Options {
+			o.Choices = append(o.Choices, env.Text(opt.Texte))
+		}
+		return o
+	}
+	return &Output{Speaker: env.Text(c.Nom), Text: env.Text(c.Message)}
+}
+
+// advance exécute les commandes jusqu'au prochain message ou choix.
+func (r *Run) advance(env Env) (*Output, error) {
+	for steps := 0; steps < maxSteps; steps++ {
+		if len(r.frames) == 0 {
+			return nil, nil
+		}
+		f := &r.frames[len(r.frames)-1]
+		if f.pc >= len(f.cmds) {
+			r.frames = r.frames[:len(r.frames)-1]
+			continue
+		}
+		c := &f.cmds[f.pc]
+		f.pc++
+		switch c.Kind() {
+		case "message", "choix":
+			r.pending = c
+			return r.output(env), nil
+		case "si":
+			branch := c.Sinon
+			if r.test(c.Si, env) {
+				branch = c.Alors
+			}
+			if len(branch) > 0 {
+				r.frames = append(r.frames, frame{cmds: branch})
+			}
+		case "interrupteur":
+			v := true
+			if c.Valeur != nil {
+				v = *c.Valeur
+			}
+			env.Memory(c.Portee).SetSwitch(c.Interrupteur, v)
+		case "variable":
+			m := env.Memory(c.Portee)
+			if c.Fixer != nil {
+				m.SetVar(c.Variable, *c.Fixer)
+			} else {
+				m.SetVar(c.Variable, m.Var(c.Variable)+*c.Ajouter)
+			}
+		case "teleporter":
+			if err := env.Teleport(*c.Teleporter); err != nil {
+				r.frames = nil
+				return nil, err
+			}
+		}
+	}
+	r.frames = nil
+	return nil, errors.New("événement trop long (boucle ?)")
+}
+
+func (r *Run) test(c *Condition, env Env) bool {
+	switch {
+	case c.Interrupteur != "":
+		want := true
+		if c.Vaut != nil {
+			want = *c.Vaut
+		}
+		return env.Memory(c.Portee).Switch(c.Interrupteur) == want
+	case c.Variable != "":
+		v := env.Memory(c.Portee).Var(c.Variable)
+		if c.Egal != nil && v != *c.Egal {
+			return false
+		}
+		if c.Min != nil && v < *c.Min {
+			return false
+		}
+		if c.Max != nil && v > *c.Max {
+			return false
+		}
+		return true
+	case c.Periode != "":
+		return env.Period() == c.Periode
+	}
+	return false
+}

@@ -259,3 +259,74 @@ kbd:empty { display: none; }
 }
 
 details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; font-size: 14px; }
+
+/* --- Actions possibles (boutons contextuels) --- */
+#actions {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(640px, calc(100vw - 340px));
+}
+#actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  background: rgba(20, 26, 38, 0.85);
+  font-size: 15px;
+}
+#actions button:hover { border-color: var(--accent); }
+
+/* --- Boîte de dialogue --- */
+#dialogue {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(680px, calc(100vw - 20px));
+  padding: 14px 18px 12px;
+  background: rgba(16, 20, 30, 0.95);
+  border: 2px solid #c9a96a;
+  border-radius: 10px;
+  font-size: 16px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+#dialogue-nom { font-weight: 700; color: #e8c987; margin-bottom: 4px; }
+#dialogue-nom:empty { display: none; }
+#dialogue-choix { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+#dialogue-choix:empty { display: none; }
+#dialogue-choix button {
+  text-align: left;
+  padding: 9px 12px;
+  border: 1px solid var(--bord);
+  border-radius: 6px;
+  background: #222a3a;
+}
+#dialogue-choix button:hover, #dialogue-choix button:focus { border-color: #e8c987; outline: none; }
+#dialogue-suite {
+  display: block;
+  margin: 8px 0 0 auto;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #e8c987;
+}
+
+@media (max-width: 700px) {
+  /* Au-dessus du joystick et des boutons de zoom. */
+  #actions { max-width: calc(100vw - 20px); bottom: calc(170px + env(safe-area-inset-bottom)); }
+  #actions button { font-size: 14px; padding: 9px 12px; }
+}
+@media (pointer: coarse) {
+  #actions kbd { display: none; }
+}

@@ -99,10 +99,10 @@ var Classes = []ClassDef{
 	},
 	{
 		Name: ClassEvent, Color: "#ff00c0c0",
-		Help: "Événement façon RPG Maker (exécuté à partir de l'étape 4).",
+		Help: "Lance un événement de monde/evenements (voir docs/EVENEMENTS.md).",
 		Members: []Member{
 			{Name: "declencheur", Type: "string", Enum: "declencheur", Default: "action"},
-			{Name: "script", Type: "string", Default: ""},
+			{Name: "script", Type: "string", Default: "", Required: true, Help: "nom d'un fichier de monde/evenements, sans .json"},
 			{Name: "une_fois", Type: "bool", Default: false},
 		},
 	},

@@ -20,6 +20,8 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/gameplay"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/netserver"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence/sqlitestore"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/protocol"
@@ -42,7 +44,7 @@ type harness struct {
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	log := slog.New(slog.NewTextHandler(testLogOut, nil))
 	atlas, _, err := tilemap.LoadDir("../../monde/cartes")
 	if err != nil {
 		t.Fatal(err)
@@ -53,7 +55,13 @@ func newHarness(t *testing.T) *harness {
 	}
 	t.Cleanup(func() { store.Close() })
 	acc := accounts.New(store, true).WithIterations(1000)
+	lib, err := events.LoadDir("../../monde/evenements", atlas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	game := gameplay.New(atlas, lib, log)
 	ns, err := netserver.New(netserver.Config{
+		Game:     game,
 		StartMap: "village", StartPoint: "depart", ResourcesDir: "../../monde",
 		Client:    fstest.MapFS{"index.html": {Data: []byte("<html>client</html>")}},
 		SendEvery: 1, PlayerSpeed: 4, MaxCharacters: 2,
@@ -70,6 +78,7 @@ func newHarness(t *testing.T) *harness {
 	l := sim.New(c, w, nil, sim.Options{Log: log})
 	l.AddSystem(ns.InputSystem())
 	l.AddSystem(core.MovementSystem(atlas))
+	l.AddSystem(game.System())
 	l.AddSystem(ns.OutputSystem())
 
 	h := &harness{t: t, net: ns, loop: l, world: w, stop: make(chan struct{}), done: make(chan struct{})}
@@ -401,3 +410,135 @@ func TestHTTPRoutes(t *testing.T) {
 		t.Fatal("sortie du dossier des ressources")
 	}
 }
+
+// actionsWith attend une liste d'actions contenant l'action id et renvoie sa cible.
+func (c *client) actionsWith(id, label string) string {
+	c.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		m := c.next(protocol.TypeActions)
+		for _, a := range m["liste"].([]any) {
+			am := a.(map[string]any)
+			if am["id"] == id && strings.Contains(am["libelle"].(string), label) {
+				return am["cible"].(string)
+			}
+		}
+	}
+	c.t.Fatalf("action %s %q jamais proposée", id, label)
+	return ""
+}
+
+func (c *client) dialogue(contains string) map[string]any {
+	c.t.Helper()
+	d := c.next(protocol.TypeDialogue)
+	if !strings.Contains(d["texte"].(string), contains) {
+		c.t.Fatalf("dialogue %q, attendu %q", d["texte"], contains)
+	}
+	return d
+}
+
+func (c *client) answer(choice int) {
+	c.send(protocol.ClientMessage{Type: protocol.TypeDialogueSuite, Choix: choice})
+}
+
+func TestActionsAndEvents(t *testing.T) {
+	h := newHarness(t)
+	// Un villageois qui parle, en (21 ; 14).
+	h.mu.Lock()
+	npc := h.world.NewEntity()
+	ecs.Add(h.world, npc, core.Nom{Valeur: "Aldric"})
+	ecs.Add(h.world, npc, core.At("village", tilemap.Cell{X: 21, Y: 14}))
+	ecs.Add(h.world, npc, core.Dialogue{Evenement: "villageois"})
+	h.mu.Unlock()
+
+	c, me := h.play("Perceval", "graal123", "Perceval")
+	_ = me
+	// Au départ (20 ; 15) : le villageois est à portée, pas le panneau (19 ; 13).
+	talk := c.actionsWith(gameplay.ActionTalk, "Aldric")
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionTalk, Cible: talk})
+	d := c.dialogue("On m'appelle Aldric")
+	if d["nom"] != "Aldric" {
+		t.Fatalf("orateur : %v", d)
+	}
+	// Pendant le dialogue, impossible de bouger.
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 24, Y: 15})
+	c.answer(0)
+	c.dialogue("bavardé 1 fois")
+	c.answer(0)
+	c.next(protocol.TypeFinDialogue)
+	h.mu.Lock()
+	if p := ecs.Get[core.Position](h.world, ecs.EntityID(me)); p.X != 20.5 {
+		h.mu.Unlock()
+		t.Fatalf("déplacement pendant le dialogue : %+v", p)
+	}
+	h.mu.Unlock()
+	// Deuxième conversation : il se souvient de nous.
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionTalk, Cible: talk})
+	c.dialogue("Re-bonjour, Perceval")
+	c.answer(0)
+	c.dialogue("bavardé 2 fois")
+	c.answer(0)
+	c.next(protocol.TypeFinDialogue)
+
+	// Action hors de portée : refusée.
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionOpen, Cible: "objet:village:6"})
+	if e := c.next(protocol.TypeErreur); !strings.Contains(e["message"].(string), "impossible") {
+		t.Fatalf("%v", e)
+	}
+
+	// Aller près du panneau, l'examiner, accepter d'entrer dans la maison.
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 20, Y: 14})
+	panneau := c.actionsWith(gameplay.ActionExamine, "panneau")
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionExamine, Cible: panneau})
+	c.dialogue("Bienvenue au village")
+	c.answer(0)
+	ch := c.dialogue("Y aller ?")
+	if len(ch["choix"].([]any)) != 2 {
+		t.Fatalf("choix : %v", ch)
+	}
+	c.answer(0) // Oui
+	c.next(protocol.TypeFinDialogue)
+	// Événement automatique à l'arrivée (une seule fois), puis la carte.
+	c.dialogue("Il fait bon")
+	if m := c.next(protocol.TypeCarte); m["nom"] != "maison" {
+		t.Fatalf("carte : %v", m)
+	}
+	c.answer(0)
+	c.next(protocol.TypeFinDialogue)
+
+	// Sortir par la porte (contact) : retour au village devant la maison.
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 6, Y: 9})
+	if m := c.next(protocol.TypeCarte); m["nom"] != "village" {
+		t.Fatalf("carte : %v", m)
+	}
+	c.waitEtat(func(ents []any) bool { e := find(ents, me); return e["x"] == 10.5 && e["y"] == 10.5 })
+
+	// Revenir dans la maison : pas de second message d'accueil (une_fois).
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 10, Y: 9})
+	if m := c.next(protocol.TypeCarte); m["nom"] != "maison" {
+		t.Fatalf("carte : %v", m)
+	}
+	// Ouvrir le coffre verrouillé de la maison.
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 3, Y: 3})
+	coffre := c.actionsWith(gameplay.ActionOpen, "coffre_maison")
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionOpen, Cible: coffre})
+	c.dialogue("verrouillé")
+	c.answer(0)
+	c.next(protocol.TypeFinDialogue)
+
+	// La dalle gravée du village se déclenche au contact.
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 6, Y: 9})
+	c.next(protocol.TypeCarte)
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 26, Y: 15})
+	c.dialogue("dalle gravée")
+
+	// La mémoire du personnage est dans le monde (donc sauvegardée).
+	h.mu.Lock()
+	mem := ecs.Get[core.Memoire](h.world, ecs.EntityID(me))
+	h.mu.Unlock()
+	if mem == nil || !mem.Switch("salue_village") || mem.Var("lectures_panneau") != 1 || !mem.Switch("_fait:maison#5") {
+		t.Fatalf("mémoire : %+v", mem)
+	}
+}
+
+var testLogOut io.Writer = io.Discard

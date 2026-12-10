@@ -25,6 +25,7 @@ import (
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/gameplay"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/protocol"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/tilemap"
 )
@@ -40,6 +41,8 @@ type Config struct {
 	PlayerSpeed  float64
 	// MaxCharacters : nombre de personnages par compte.
 	MaxCharacters int
+	// Game : moteur de jeu (actions, événements) ; facultatif.
+	Game *gameplay.Engine
 }
 
 // Limites de protection.
@@ -244,6 +247,11 @@ func (ss *session) sendBytes(b []byte) {
 	}
 }
 
+// player adapte une session à gameplay.Player.
+type player struct{ s *session }
+
+func (p player) Send(v any) { p.s.send(v) }
+
 // sendNow écrit directement (hors file), pour les erreurs avant fermeture.
 func (ss *session) sendNow(v any) {
 	b, _ := json.Marshal(v)
@@ -252,12 +260,26 @@ func (ss *session) sendNow(v any) {
 	ss.conn.Write(ctx, websocket.MessageText, b)
 }
 
+// closeAfterFlush ferme la connexion une fois envoyés les messages déjà en
+// file (un message vide sert de signal au rédacteur).
+func (ss *session) closeAfterFlush() {
+	select {
+	case ss.out <- nil:
+	default:
+		ss.close(websocket.StatusPolicyViolation, "connexion remplacée")
+	}
+}
+
 func (ss *session) writer() {
 	for {
 		select {
 		case <-ss.done:
 			return
 		case b := <-ss.out:
+			if b == nil {
+				ss.close(websocket.StatusPolicyViolation, "connexion remplacée")
+				return
+			}
 			ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
 			err := ss.conn.Write(ctx, websocket.MessageText, b)
 			cancel()
@@ -332,6 +354,10 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			s.enqueue(command{kind: cmdCreate, s: sess, name: msg.Nom})
 		case protocol.TypeChangerPersonnage:
 			s.enqueue(command{kind: cmdSwitch, s: sess})
+		case protocol.TypeAction:
+			s.enqueue(command{kind: cmdAct, s: sess, action: msg.Action, target: msg.Cible})
+		case protocol.TypeDialogueSuite:
+			s.enqueue(command{kind: cmdAnswer, s: sess, x: msg.Choix})
 		case protocol.TypeDeplacer:
 			s.enqueue(command{kind: cmdMoveTo, s: sess, x: msg.X, y: msg.Y})
 		case protocol.TypeMarcher:
@@ -389,14 +415,18 @@ const (
 	cmdSwitch
 	cmdMoveTo
 	cmdWalk
+	cmdAct
+	cmdAnswer
 )
 
 type command struct {
-	kind cmdKind
-	s    *session
-	x, y int
-	id   ecs.EntityID
-	name string
+	kind   cmdKind
+	s      *session
+	x, y   int
+	id     ecs.EntityID
+	name   string
+	action string
+	target string
 }
 
 func (s *Server) enqueue(c command) {

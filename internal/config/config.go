@@ -42,6 +42,8 @@ type Monde struct {
 type Cartes struct {
 	// Dossier contenant les cartes .tmj (sous-dossiers compris).
 	Dossier string `json:"dossier"`
+	// Evenements : dossier des événements (.json).
+	Evenements string `json:"evenements"`
 	// Ressources : dossier servi aux navigateurs sous /monde/ (images des
 	// tilesets). Les images des cartes doivent s'y trouver.
 	Ressources string `json:"ressources"`
@@ -101,7 +103,7 @@ func Default() Config {
 			DureeTransitionMinutes: 60,
 			HeureDepart:            8,
 		},
-		Cartes:  Cartes{Dossier: "monde/cartes", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
+		Cartes:  Cartes{Dossier: "monde/cartes", Evenements: "monde/evenements", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
 		Reseau:  Reseau{Adresse: ":8080", EnvoiTousLesTicks: 1, VitesseJoueur: 4},
 		Comptes: Comptes{InscriptionLibre: true, PersonnagesMax: 3},
 		Persistance: Persistance{

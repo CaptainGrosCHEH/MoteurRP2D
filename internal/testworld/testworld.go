@@ -78,6 +78,7 @@ func Populate(w *ecs.World, atlas *tilemap.Atlas) int {
 				e := w.NewEntity()
 				ecs.Add(w, e, core.Nom{Valeur: prenoms[n%len(prenoms)]})
 				ecs.Add(w, e, core.Apparence{Sprite: "villageois", Variante: n})
+				ecs.Add(w, e, core.Dialogue{Evenement: "villageois"})
 				ecs.Add(w, e, core.At(m.Name, c))
 				ecs.Add(w, e, core.Trajet{Vitesse: vitesseMarche})
 				ecs.Add(w, e, Faim{Valeur: float64((10 + 30*n) % 90), ParHeure: float64(3 + n%3)})

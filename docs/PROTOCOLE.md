@@ -1,4 +1,4 @@
-# Protocole de jeu — version 2
+# Protocole de jeu — version 3
 
 Un seul protocole pour tous les joueurs, humains (client web) ou bots : le serveur ne
 fait pas la différence. Le code qui fait foi est `internal/protocol/protocol.go`.
@@ -22,8 +22,13 @@ fait pas la différence. Le code qui fait foi est `internal/protocol/protocol.go
    répond **`bienvenue`** (ou `erreur` non fatale : nom pris, maximum atteint…).
 4. Le serveur envoie **`carte`** (puis à chaque changement de carte) et **`etat`** à
    chaque tick (10 fois par seconde par défaut).
-5. Le client envoie **`deplacer`**, **`marcher`**, **`ping`** quand il veut, et
-   **`changer_personnage`** pour revenir à l'étape 2.
+5. Le serveur envoie **`actions`** quand la liste des actions possibles change (objets
+   et personnages à portée).
+6. Le client envoie **`deplacer`**, **`marcher`**, **`action`**, **`ping`** quand il veut,
+   et **`changer_personnage`** pour revenir à l'étape 2.
+7. Pendant un événement, le serveur envoie **`dialogue`** (message ou choix) ; le client
+   répond **`dialogue_suite`** ; **`fin_dialogue`** clôt l'événement. Le personnage ne
+   peut pas se déplacer pendant un dialogue.
 
 Un compte peut avoir plusieurs personnages (`comptes.personnages_max`), un seul en jeu à
 la fois. Une seconde connexion au même compte remplace la première (qui reçoit une
@@ -43,6 +48,8 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `changer_personnage` | — | Quitter le monde et revenir à la liste (`compte`). |
 | `deplacer` | `x`, `y` (case) | Aller à cette case par le plus court chemin. Ignoré si inaccessible. |
 | `marcher` | `dx`, `dy` (-1, 0 ou 1) | Marcher dans cette direction, case par case ; `0, 0` = s'arrêter (au centre de la case). |
+| `action` | `action`, `cible` | Exécuter une action reçue dans `actions` (valeurs renvoyées telles quelles). Refusée si elle n'est plus possible. |
+| `dialogue_suite` | `choix` | Continuer après un message, ou choisir une option (numéro à partir de 0). |
 | `ping` | `n` | Le serveur répond `pong` avec le même `n`. |
 
 ## Serveur → client
@@ -53,6 +60,9 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `bienvenue` | `entite` (mon personnage), `nom` |
 | `carte` | `nom`, `url` (carte au format Tiled JSON, tilesets intégrés, images sous `/monde/…`) |
 | `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`}] |
+| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir), `libelle`, `cible`}] |
+| `dialogue` | `nom` (qui parle, facultatif), `texte`, `choix` (liste vide pour un simple message) |
+| `fin_dialogue` | — |
 | `erreur` | `message`, `fatale` (le serveur ferme ensuite la connexion) |
 | `pong` | `n` |
 
@@ -63,13 +73,18 @@ toutes les entités visibles de la carte du joueur (pas des différences).
 
 ```
 → {"type":"connexion","compte":"perceval","mot_de_passe":"graal123"}
-← {"type":"compte","version_protocole":2,"compte":"perceval","nouveau":true,"personnages":[],"max":3}
+← {"type":"compte","version_protocole":3,"compte":"perceval","nouveau":true,"personnages":[],"max":3}
 → {"type":"creer_personnage","nom":"Perceval"}
 ← {"type":"bienvenue","entite":6,"nom":"Perceval"}
 ← {"type":"carte","nom":"village","url":"/api/cartes/village"}
 ← {"type":"etat","tick":812,"heure":{"jour":1,"heure":8,"minute":2,"periode":"jour","lumiere":1},
    "entites":[{"id":6,"nom":"Perceval","sprite":"joueur","x":20.5,"y":15.5,"joueur":true}, …]}
-→ {"type":"deplacer","x":24,"y":15}
+→ {"type":"deplacer","x":20,"y":14}
+← {"type":"actions","liste":[{"id":"examiner","libelle":"Examiner « panneau »","cible":"objet:village:7"}]}
+→ {"type":"action","action":"examiner","cible":"objet:village:7"}
+← {"type":"dialogue","nom":"Panneau","texte":"« Bienvenue au village ! »","choix":[]}
+→ {"type":"dialogue_suite"}
+← {"type":"fin_dialogue"}
 ```
 
 ## Routes HTTP

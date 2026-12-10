@@ -1,0 +1,5 @@
+{
+  "commandes": [
+    {"message": "Vous marchez sur une dalle gravée. On y lit : « Jour {jour}, {heure} ».", "nom": ""}
+  ]
+}

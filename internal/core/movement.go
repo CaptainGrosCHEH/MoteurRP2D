@@ -72,6 +72,9 @@ func Register(w *ecs.World) error {
 		ecs.Register[Apparence](w, "core.apparence"),
 		ecs.Register[Joueur](w, "core.joueur"),
 		ecs.Register[Connecte](w, "core.connecte"),
+		ecs.Register[Memoire](w, "core.memoire"),
+		ecs.Register[MondeGlobal](w, "core.monde"),
+		ecs.Register[Dialogue](w, "core.dialogue"),
 	} {
 		if err != nil {
 			return err
