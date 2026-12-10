@@ -6,6 +6,40 @@ const NOMS_EMPLACEMENTS = {
   pieds: "Pieds", main_droite: "Main droite", main_gauche: "Main gauche", anneau: "Anneau",
 };
 
+// Caractéristiques : noms affichés ; la vitesse est un multiplicateur
+// (affichée en %).
+export const NOMS_CARACTERISTIQUES = {
+  vie_max: "Vie max", vitesse: "Vitesse", force: "Force", defense: "Défense", recolte: "Récolte", magie: "Magie",
+};
+
+export function nomCarac(k) {
+  return NOMS_CARACTERISTIQUES[k] ?? k.replaceAll("_", " ");
+}
+
+// « +50 % vitesse », « +2 défense ».
+export function texteBonus(bonus) {
+  return Object.entries(bonus ?? {}).map(([k, v]) => {
+    const signe = v >= 0 ? "+" : "−";
+    const val = k === "vitesse" ? `${Math.round(Math.abs(v) * 100)} %` : `${Math.abs(v)}`;
+    return `${signe}${val} ${nomCarac(k).toLowerCase()}`;
+  }).join(", ");
+}
+
+export function duree(minutes) {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
+}
+
+// Ce que fait un effet : bonus et vie par heure.
+export function texteEffet(e) {
+  const parts = [];
+  if (e.bonus) parts.push(texteBonus(e.bonus));
+  const vie = e.par_heure?.vie;
+  if (vie) parts.push(`${vie > 0 ? "+" : "−"}${Math.abs(vie)} vie par heure`);
+  return parts.join(", ");
+}
+
 // Verbe du bouton « Poser » selon l'objet (graine, animal…).
 export function verbePose(d) {
   if (d.tags?.includes("graine")) return "Semer";
@@ -28,8 +62,29 @@ export class Inventaire {
     this.deplacement = false; // en attente de la case de destination
   }
 
-  definirCatalogue(liste) {
+  definirCatalogue(liste, effets = []) {
     this.catalogue = new Map(liste.map((d) => [d.id, d]));
+    this.effets = new Map(effets.map((e) => [e.id, e]));
+  }
+
+  effet(id) {
+    return this.effets?.get(id) ?? { id, nom: id, icone: "✨", duree_minutes: 0 };
+  }
+
+  // Lignes décrivant ce que fait l'objet (porté, utilisé).
+  proprietesObjet(d) {
+    const lignes = [];
+    if (d.bonus && Object.keys(d.bonus).length) lignes.push(`Porté : ${texteBonus(d.bonus)}`);
+    if (d.soin > 0) lignes.push(`Soigne ${d.soin} points de vie`);
+    if (d.soin < 0) lignes.push(`Fait perdre ${-d.soin} points de vie`);
+    if (d.effet) {
+      const e = this.effet(d.effet);
+      const quoi = texteEffet(e);
+      lignes.push(`Effet : ${e.icone ?? ""} ${e.nom} (${duree(e.duree_minutes)})${quoi ? " — " + quoi : ""}`);
+    }
+    if (d.guerit?.length) lignes.push(`Guérit : ${d.guerit.join(", ")}`);
+    if (d.recharge_minutes) lignes.push(`Recharge : ${duree(d.recharge_minutes)}`);
+    return lignes;
   }
 
   definir(msg) {
@@ -95,7 +150,13 @@ export class Inventaire {
       }
       const lib = document.createElement("span");
       lib.className = "nom-objet";
-      lib.textContent = pile?.objet ? this.def(pile.objet).nom : "—";
+      if (pile?.objet) {
+        const d = this.def(pile.objet);
+        const bonus = texteBonus(d.bonus);
+        lib.textContent = bonus ? `${d.nom} (${bonus})` : d.nom;
+      } else {
+        lib.textContent = "—";
+      }
       ligne.append(b, nom, lib);
       eq.append(ligne);
     }
@@ -122,6 +183,13 @@ export class Inventaire {
     titre.textContent = `${d.icone ?? ""} ${d.nom}${pile.ref ? ` n° ${pile.ref}` : ""}${pile.quantite > 1 ? ` × ${pile.quantite}` : ""}`;
     const desc = document.createElement("p");
     desc.textContent = d.description ?? "";
+    const effets = document.createElement("ul");
+    effets.className = "effets-objet";
+    for (const l of this.proprietesObjet(d)) {
+      const li = document.createElement("li");
+      li.textContent = l;
+      effets.append(li);
+    }
     const tags = document.createElement("p");
     tags.className = "note";
     tags.textContent = d.tags?.length ? d.tags.join(" · ") : "";
@@ -150,7 +218,7 @@ export class Inventaire {
         this.selection = null;
       }
     });
-    box.append(titre, desc, tags, boutons);
+    box.append(titre, desc, effets, tags, boutons);
     return box;
   }
 

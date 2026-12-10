@@ -40,3 +40,26 @@ var EquipmentSlots = []string{"tete", "cou", "torse", "mains", "jambes", "pieds"
 type Bourse struct {
 	Solde int `json:"solde"`
 }
+
+// Vie : points de vie d'un personnage (le maximum vient de la
+// caractéristique vie_max).
+type Vie struct {
+	Points float64 `json:"points"`
+}
+
+// Effets : effets temporaires actifs (potion, poison…).
+type Effets struct {
+	Actifs []EffetActif `json:"actifs,omitempty"`
+}
+
+// EffetActif : un effet et le temps de jeu (ms) où il prend fin.
+type EffetActif struct {
+	ID  string `json:"id"`
+	Fin int64  `json:"fin"`
+}
+
+// Recharges : objets qu'on ne peut pas encore réutiliser, par identifiant,
+// avec le temps de jeu (ms) où ils redeviennent utilisables.
+type Recharges struct {
+	Fin map[string]int64 `json:"fin,omitempty"`
+}

@@ -33,7 +33,16 @@ type Def struct {
 	Consommable bool     `json:"consommable,omitempty"` // disparaît quand on l'utilise
 	Utilisable  bool     `json:"utilisable,omitempty"`  // propose « Utiliser »
 	Posable     bool     `json:"posable,omitempty"`     // peut être posé sur une propriété
-	Module      string   `json:"module,omitempty"`
+	// Bonus : caractéristiques ajoutées tant que l'objet est équipé.
+	Bonus map[string]float64 `json:"bonus,omitempty"`
+	// Quand on l'utilise : soin immédiat (négatif : dégâts), effet
+	// temporaire (« module.effet »), effets retirés (par tag), recharge en
+	// minutes de jeu avant de pouvoir réutiliser un objet du même type.
+	Soin     int      `json:"soin,omitempty"`
+	Effet    string   `json:"effet,omitempty"`
+	Guerit   []string `json:"guerit,omitempty"`
+	Recharge int      `json:"recharge_minutes,omitempty"`
+	Module   string   `json:"module,omitempty"`
 }
 
 // HasTag indique si l'objet porte le tag.
@@ -162,7 +171,23 @@ func (c *Catalog) LoadModule(module, dir string) error {
 				errs = append(errs, fmt.Errorf("%s : tag %q invalide (minuscules, chiffres, _, séparés par « : »)", where, t))
 			}
 		}
-		if d.Consommable {
+		for k := range d.Bonus {
+			if !StatRe.MatchString(k) {
+				errs = append(errs, fmt.Errorf("%s : caractéristique %q invalide (minuscules et _)", where, k))
+			}
+		}
+		if len(d.Bonus) > 0 && d.Emplacement == "" {
+			errs = append(errs, fmt.Errorf("%s : un bonus n'a de sens que pour un objet qui s'équipe", where))
+		}
+		for _, t := range d.Guerit {
+			if !tagRe.MatchString(t) {
+				errs = append(errs, fmt.Errorf("%s : tag %q invalide dans guerit", where, t))
+			}
+		}
+		if d.Recharge < 0 {
+			errs = append(errs, fmt.Errorf("%s : recharge_minutes négative", where))
+		}
+		if d.Consommable || d.Soin != 0 || d.Effet != "" || len(d.Guerit) > 0 {
 			d.Utilisable = true
 		}
 		d.Module = module

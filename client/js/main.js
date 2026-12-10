@@ -4,7 +4,7 @@
 import { Connexion } from "./net.js";
 import { SceneMonde } from "./monde.js";
 import { ACTIONS, Touches, TOUCHE_ECHAP, nomTouche } from "./touches.js";
-import { Inventaire, verbePose } from "./inventaire.js";
+import { Inventaire, verbePose, nomCarac, texteEffet, duree } from "./inventaire.js";
 import { Artisanat } from "./artisanat.js";
 
 const $ = (id) => document.getElementById(id);
@@ -31,6 +31,25 @@ let moi = null; // { entite, nom }
 let heure = null;
 let derniereErreurFatale = "";
 let actionsPossibles = []; // dernier message « actions »
+let fiche = null; // dernier message « personnage » (vie, caractéristiques, effets)
+
+// Vie et effets en cours, dans le bandeau en haut à gauche.
+function afficherVie() {
+  if (!fiche) return;
+  const part = Math.max(0, Math.min(1, fiche.vie / fiche.vie_max));
+  $("hud-vie-barre").style.width = `${Math.round(part * 100)}%`;
+  $("hud-vie-barre").classList.toggle("faible", part < 0.3);
+  $("hud-vie-texte").textContent = `${fiche.vie} / ${fiche.vie_max}`;
+  const zone = $("hud-effets");
+  zone.replaceChildren();
+  for (const a of fiche.effets) {
+    const e = inventaire.effet(a.id);
+    const s = document.createElement("span");
+    s.textContent = e.icone || "✨";
+    s.title = `${e.nom} — encore ${duree(a.reste_minutes)}`;
+    zone.append(s);
+  }
+}
 const inventaire = new Inventaire((msg) => connexion?.send(msg));
 const artisanat = new Artisanat((msg) => connexion?.send(msg), inventaire);
 scene.iconeObjet = (id) => inventaire.def(id).icone || "▪";
@@ -129,13 +148,18 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   c.on("fin_dialogue", fermerDialogue);
   c.on("notification", (msg) => afficherMessage(msg.texte, "info"));
   c.on("objets", (msg) => {
-    inventaire.definirCatalogue(msg.liste);
+    inventaire.definirCatalogue(msg.liste, msg.effets ?? []);
     rafraichirPanneau();
   });
   c.on("inventaire", (msg) => {
     inventaire.definir(msg);
     $("hud-solde").textContent = `💰 ${msg.solde} pièces`;
     rafraichirPanneau();
+    if (panneauOuvert === "personnage") rafraichirPersonnage();
+  });
+  c.on("personnage", (msg) => {
+    fiche = msg;
+    afficherVie();
     if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
   c.on("recettes", (msg) => {
@@ -358,9 +382,38 @@ function rafraichirPersonnage(c = $("panneau-contenu")) {
       <tr><td>Heure du monde</td><td id="p-heure"></td></tr>
       <tr><td>Argent</td><td id="p-solde"></td></tr>
     </table>
+    <h3>Caractéristiques</h3>
+    <table id="p-carac"></table>
+    <h3>Effets en cours</h3>
+    <ul class="liste-biens" id="p-effets"></ul>
     <h3>Biens</h3>
-    <ul class="liste-biens" id="p-biens"></ul>
-    <p class="note">Caractéristiques et compétences viendront avec les modules.</p>`;
+    <ul class="liste-biens" id="p-biens"></ul>`;
+  const carac = c.querySelector("#p-carac");
+  if (fiche) {
+    const ligne = (a, b) => {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td"), td2 = document.createElement("td");
+      td1.textContent = a;
+      td2.textContent = b;
+      tr.append(td1, td2);
+      carac.append(tr);
+    };
+    ligne("Vie", `${fiche.vie} / ${fiche.vie_max}`);
+    for (const [k, v] of Object.entries(fiche.caracteristiques).sort()) {
+      if (k === "vie_max") continue;
+      ligne(nomCarac(k), k === "vitesse" ? `${Math.round(v * 100)} %` : `${Math.round(v * 10) / 10}`);
+    }
+    const fx = c.querySelector("#p-effets");
+    if (fiche.effets.length === 0) fx.innerHTML = "<li>Aucun.</li>";
+    for (const a of fiche.effets) {
+      const e = inventaire.effet(a.id);
+      const li = document.createElement("li");
+      const quoi = texteEffet(e);
+      li.textContent = `${e.icone ?? ""} ${e.nom} — encore ${duree(a.reste_minutes)}${quoi ? " (" + quoi + ")" : ""}`;
+      li.title = e.description ?? "";
+      fx.append(li);
+    }
+  }
   c.querySelector("#p-nom").textContent = moi?.nom ?? "";
   c.querySelector("#p-compte").textContent = compte?.compte ?? "";
   c.querySelector("#p-carte").textContent = pos?.carte ?? "";
@@ -388,7 +441,9 @@ function remplirAide(c) {
     <h3>Agir</h3>
     <p>Près d'un panneau, d'un coffre, d'une porte ou d'un villageois, des boutons apparaissent en bas de l'écran. ${touches.raccourci("interagir")} déclenche le premier. Dans un dialogue : ${touches.raccourci("interagir")}, Entrée ou un clic pour continuer, 1 à 9 pour choisir.</p>
     <h3>Récolter et fabriquer</h3>
-    <p>Près d'un arbre, d'un rocher ou de l'étang, un bouton permet de récolter (certaines ressources demandent un outil : hache, pioche, canne à pêche). Une ressource épuisée repousse avec le temps. Sur votre terrain agricole, semez des graines (arrosez-les chaque jour) et installez des animaux (nourrissez-les pour qu'ils produisent). Le panneau Artisanat (${touches.raccourci("artisanat")}) liste les recettes et ce qu'il vous manque ; certaines se font près d'un établi.</p>
+    <p>Près d'un arbre, d'un rocher ou de l'étang, un bouton permet de récolter (certaines ressources demandent un outil : hache, pioche, canne à pêche). Une ressource épuisée repousse avec le temps. Sur votre terrain agricole, semez des graines (arrosez-les chaque jour) et installez des animaux (nourrissez-les pour qu'ils produisent). Le panneau Artisanat (${touches.raccourci("artisanat")}) liste les recettes et ce qu'il vous manque ; certaines se font près d'un établi ou d'un alambic.</p>
+    <h3>Vie, équipement et potions</h3>
+    <p>Votre vie s'affiche en haut à gauche, avec les effets en cours (potion, poison…). Les objets équipés améliorent vos caractéristiques (panneau Personnage). La nourriture et les potions soignent ; certaines potions ne se reprennent qu'après un temps de recharge. Attention aux champignons crus !</p>
     <h3>Touches</h3>
     <table>${lignes}<tr><td>Fermer le panneau / Options</td><td>Échap</td></tr></table>
     <p class="note">Les touches se règlent dans Options.</p>`;

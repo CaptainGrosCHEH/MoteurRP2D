@@ -61,15 +61,16 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `comptes.inscription_libre` | `true` | Un nom de compte libre crée le compte à la première connexion |
 | `comptes.personnages_max` | 3 | Nombre de personnages par compte |
 | `modules.dossier` | `modules` | Dossier des modules |
-| `modules.actifs` | `["base", "accueil", "cloches", "artisanat", "ferme"]` | Modules chargés |
+| `modules.actifs` | `["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement"]` | Modules chargés |
 | `modules.reglages` | vide | Réglages par module |
 | `inventaires.taille_sac` / `taille_coffre` | 24 / 12 | Nombre de cases |
 | `economie.argent_depart` | 200 | Pièces données à chaque nouveau personnage |
+| `personnages.caracteristiques` | `vie_max` 100, `vitesse` 1, `force` 0, `defense` 0, `recolte` 0 | Caractéristiques de base, avant équipement et effets |
 | `proprietes.tags_autorises` | voir `config.exemple.json` | Objets posables par type de bien (`["*"]` : tous) |
 | `proprietes.via_notaire` | `true` | Achat et location chez le PNJ notaire, avec actes (sinon : boutons sur le bien) |
 | `reseau.dossier_client` | vide | Servir le client depuis ce dossier au lieu de la copie intégrée |
 | `reseau.envoi_tous_les_ticks` | 1 | Fréquence d'envoi de l'état aux joueurs |
-| `reseau.vitesse_joueur` | 4 | Cases par seconde |
+| `reseau.vitesse_joueur` | 4 | Cases par seconde (multipliées par la caractéristique `vitesse`) |
 | `persistance.chemin` | `data/monde.db` | Fichier SQLite |
 | `persistance.intervalle_sauvegarde_s` | 30 | Sauvegarde automatique (0 : seulement à l'arrêt) |
 | `journal.niveau` | `info` | `debug`, `info`, `warn`, `error` |

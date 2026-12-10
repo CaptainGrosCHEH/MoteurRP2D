@@ -255,6 +255,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 		ledger = economy.NewLedger(saved.NextTransaction)
 	}
 	game.SetEconomy(ledger, cfg.Economie.ArgentDepart)
+	game.SetCharacters(cfg.Personnages.Caracteristiques, cfg.Reseau.VitesseJoueur)
 	mods.SetLedger(ledger)
 	if fresh {
 		clockState.GameTimeMs = int64(cfg.Monde.HeureDepart * float64(clock.MsPerHour))
@@ -330,6 +331,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	loop.AddSystem(bus.ClockSystem(eventBus))
 	loop.AddSystem(game.RentSystem())
 	loop.AddSystem(game.FarmSystem())
+	loop.AddSystem(game.EffectsSystem())
 	if cfg.MondeDeTest {
 		for _, s := range testworld.Systems(atlas) {
 			loop.AddSystem(s)

@@ -3079,6 +3079,115 @@
        "value": "etal_fermiere"
       }
      ]
+    },
+    {
+     "id": 24,
+     "height": 32,
+     "name": "Herbes médicinales",
+     "rotation": 0,
+     "type": "ressource",
+     "visible": true,
+     "width": 32,
+     "x": 1184,
+     "y": 384,
+     "properties": [
+      {
+       "name": "produit",
+       "type": "string",
+       "value": "alchimie.herbe"
+      },
+      {
+       "name": "quantite",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "stock",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "repousse_heures",
+       "type": "int",
+       "value": 12
+      },
+      {
+       "name": "action",
+       "type": "string",
+       "value": "Cueillir"
+      },
+      {
+       "name": "icone",
+       "type": "string",
+       "value": "🌿"
+      }
+     ]
+    },
+    {
+     "id": 25,
+     "height": 32,
+     "name": "Champignons",
+     "rotation": 0,
+     "type": "ressource",
+     "visible": true,
+     "width": 32,
+     "x": 64,
+     "y": 896,
+     "properties": [
+      {
+       "name": "produit",
+       "type": "string",
+       "value": "alchimie.champignon"
+      },
+      {
+       "name": "quantite",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "stock",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "repousse_heures",
+       "type": "int",
+       "value": 24
+      },
+      {
+       "name": "action",
+       "type": "string",
+       "value": "Cueillir"
+      },
+      {
+       "name": "icone",
+       "type": "string",
+       "value": "🍄"
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "height": 32,
+     "name": "Alambic de l'herboriste",
+     "rotation": 0,
+     "type": "poste",
+     "visible": true,
+     "width": 32,
+     "x": 1120,
+     "y": 352,
+     "properties": [
+      {
+       "name": "tag",
+       "type": "string",
+       "value": "poste:alambic"
+      },
+      {
+       "name": "icone",
+       "type": "string",
+       "value": "⚗️"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -3089,7 +3198,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 24,
+ "nextobjectid": 27,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

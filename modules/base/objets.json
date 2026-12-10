@@ -10,7 +10,8 @@
         "fruit"
       ],
       "pile_max": 20,
-      "consommable": true
+      "consommable": true,
+      "soin": 5
     },
     {
       "id": "pain",
@@ -21,7 +22,8 @@
         "nourriture"
       ],
       "pile_max": 10,
-      "consommable": true
+      "consommable": true,
+      "soin": 10
     },
     {
       "id": "hache",
@@ -32,7 +34,10 @@
         "outil:hache",
         "arme"
       ],
-      "emplacement": "main_droite"
+      "emplacement": "main_droite",
+      "bonus": {
+        "force": 2
+      }
     },
     {
       "id": "pioche",
@@ -42,7 +47,10 @@
       "tags": [
         "outil:pioche"
       ],
-      "emplacement": "main_droite"
+      "emplacement": "main_droite",
+      "bonus": {
+        "force": 1
+      }
     },
     {
       "id": "chapeau",
@@ -52,7 +60,10 @@
       "tags": [
         "vetement"
       ],
-      "emplacement": "tete"
+      "emplacement": "tete",
+      "bonus": {
+        "defense": 1
+      }
     },
     {
       "id": "cle_maison",

@@ -1,0 +1,9 @@
+{
+  "id": "alchimie",
+  "nom": "Alchimie",
+  "version": "1.0.0",
+  "description": "Herbes et champignons, alambic, potions (soin, rapidité, vigueur, antidote) et poison.",
+  "requires": [],
+  "optional": ["artisanat", "ferme"],
+  "reglages": {}
+}

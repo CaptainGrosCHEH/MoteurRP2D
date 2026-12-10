@@ -78,6 +78,15 @@ Dans `config.json` (l'administration prendra le relais à l'étape 8) :
 | `utilisable` | Propose « Utiliser » (publie `objet_utilise`) |
 | `posable` | Peut être posé sur une propriété (selon ses tags et le type de bien) |
 | `consommable` | Utilisable, et disparaît quand on l'utilise |
+| `bonus` | Caractéristiques ajoutées tant que l'objet est équipé : `{"defense": 2, "vitesse": 0.2}` (vitesse : 0,2 = +20 %) |
+| `soin` | Points de vie rendus quand on l'utilise (négatif : perdus) |
+| `effet` | Effet temporaire lancé quand on l'utilise (`alchimie.rapidite`) |
+| `guerit` | Tags des effets retirés quand on l'utilise (`["poison"]`) |
+| `recharge_minutes` | Minutes de jeu avant de pouvoir réutiliser un objet du même type |
+
+Caractéristiques connues du cœur : `vie_max`, `vitesse` (multiplie la vitesse de
+marche), `recolte` (objets en plus à chaque récolte). Les autres (`force`, `defense`,
+`magie`…) sont libres : affichées, et utilisées par le combat plus tard.
 
 Un objet d'un module désactivé reste dans les sacs et les coffres (affiché « objet
 inconnu », inutilisable) et redevient normal quand le module est réactivé.
@@ -111,6 +120,23 @@ Les recettes s'affichent dans l'ordre du fichier. Une recette qui utilise l'obje
 module absent est écartée avec un avertissement (visible avec `-verifier-cartes`). La
 fabrication est atomique : s'il manque un ingrédient ou la place pour le résultat,
 rien ne change.
+
+## effets.json
+
+```json
+{
+  "effets": [
+    {"id": "rapidite", "nom": "Rapidité", "icone": "⚡", "description": "Vous marchez bien plus vite.",
+     "duree_minutes": 120, "bonus": {"vitesse": 0.5}},
+    {"id": "poison", "nom": "Empoisonnement", "icone": "🤢", "duree_minutes": 180,
+     "par_heure": {"vie": -8}, "tags": ["poison"]}
+  ]
+}
+```
+
+`duree_minutes` : en minutes de jeu. `bonus` : comme pour les objets. `par_heure` : seule
+`vie` est reconnue (positive : régénération, négative : poison). `tags` : pour `guerit`.
+Un effet déjà actif qu'on relance repart pour toute sa durée (pas de cumul).
 
 ## ferme.json
 
@@ -212,6 +238,8 @@ commande, condition), pas au chargement du script.
 | `animal_installe` | `entite`, `animal`, `propriete` |
 | `animal_nourri` | `entite`, `animal`, `objet` |
 | `production_collectee` | `entite`, `animal`, `objet`, `quantite` |
+| `effet_debut` | `entite`, `effet` |
+| `effet_fin` | `entite`, `effet`, `raison` (fin, gueri) |
 
 Les modules peuvent publier leurs propres événements (par exemple `cloches`).
 

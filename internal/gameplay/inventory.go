@@ -67,11 +67,17 @@ func (e *Engine) ensureInventory(w *ecs.World, id ecs.EntityID) {
 
 // catalogMessage : le catalogue, pour le client.
 func (e *Engine) catalogMessage() protocol.Objets {
-	msg := protocol.Objets{Type: protocol.TypeObjets, Liste: []protocol.DefObjet{}}
+	msg := protocol.Objets{Type: protocol.TypeObjets, Liste: []protocol.DefObjet{}, Effets: []protocol.DefEffet{}}
 	for _, d := range e.catalog().All() {
 		msg.Liste = append(msg.Liste, protocol.DefObjet{ID: d.ID, Nom: d.Nom, Description: d.Description,
 			Icone: d.Icone, Tags: d.Tags, PileMax: d.PileMax, Emplacement: d.Emplacement, Utilisable: d.Utilisable,
-			Posable: d.Posable})
+			Posable: d.Posable, Bonus: d.Bonus, Soin: d.Soin, Effet: d.Effet, Guerit: d.Guerit, Recharge: d.Recharge})
+	}
+	if e.mods != nil {
+		for _, x := range e.mods.Effects() {
+			msg.Effets = append(msg.Effets, protocol.DefEffet{ID: x.ID, Nom: x.Nom, Icone: x.Icone,
+				Description: x.Description, Minutes: x.Minutes, Bonus: x.Bonus, ParHeure: x.ParHeure})
+		}
 	}
 	return msg
 }
@@ -237,11 +243,20 @@ func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to, 
 			e.say(ctx, id, e.documentText(w, ecs.EntityID(pl.Ref)))
 			return
 		}
+		msg, err := e.useEffects(ctx, id, d)
+		if err != nil {
+			e.notify(id, err.Error())
+			return
+		}
 		if d.Consommable {
 			bag.Cases[slot].Quantite--
 			if bag.Cases[slot].Quantite == 0 {
 				bag.Cases[slot] = core.Pile{}
 			}
+		}
+		if msg != "" {
+			e.notify(id, msg)
+			ctx.RequestSave()
 		}
 		tags := make([]any, 0, len(d.Tags))
 		for _, t := range d.Tags {

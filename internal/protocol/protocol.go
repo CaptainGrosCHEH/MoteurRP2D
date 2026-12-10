@@ -39,6 +39,7 @@ const (
 	TypeConteneurFerme = "conteneur_ferme"
 	TypePong           = "pong"
 	TypeRecettes       = "recettes"
+	TypePersonnage     = "personnage"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -207,12 +208,31 @@ type DefObjet struct {
 	Emplacement string   `json:"emplacement,omitempty"`
 	Utilisable  bool     `json:"utilisable,omitempty"`
 	Posable     bool     `json:"posable,omitempty"`
+	// Équipé : caractéristiques ajoutées. Utilisé : soin, effet
+	// (identifiant, voir Objets.Effets), effets retirés (tags), recharge.
+	Bonus    map[string]float64 `json:"bonus,omitempty"`
+	Soin     int                `json:"soin,omitempty"`
+	Effet    string             `json:"effet,omitempty"`
+	Guerit   []string           `json:"guerit,omitempty"`
+	Recharge int                `json:"recharge_minutes,omitempty"`
+}
+
+// DefEffet : un effet temporaire (catalogue envoyé avec les objets).
+type DefEffet struct {
+	ID          string             `json:"id"`
+	Nom         string             `json:"nom"`
+	Icone       string             `json:"icone,omitempty"`
+	Description string             `json:"description,omitempty"`
+	Minutes     int                `json:"duree_minutes"`
+	Bonus       map[string]float64 `json:"bonus,omitempty"`
+	ParHeure    map[string]float64 `json:"par_heure,omitempty"`
 }
 
 // Objets : catalogue des objets (à la connexion et après un rechargement).
 type Objets struct {
-	Type  string     `json:"type"`
-	Liste []DefObjet `json:"liste"`
+	Type   string     `json:"type"`
+	Liste  []DefObjet `json:"liste"`
+	Effets []DefEffet `json:"effets"`
 }
 
 // Pile : contenu d'une case (vide : objet absent).
@@ -286,4 +306,20 @@ type Ingredient struct {
 type BesoinOutil struct {
 	Tag string `json:"tag"`
 	OK  bool   `json:"ok"`
+}
+
+// EtatPersonnage (« personnage ») : vie, caractéristiques (base + équipement + effets) et
+// effets actifs, envoyés quand ils changent.
+type EtatPersonnage struct {
+	Type             string             `json:"type"`
+	Vie              int                `json:"vie"`
+	VieMax           int                `json:"vie_max"`
+	Caracteristiques map[string]float64 `json:"caracteristiques"`
+	Effets           []EffetActif       `json:"effets"`
+}
+
+// EffetActif : un effet en cours et le temps qu'il lui reste.
+type EffetActif struct {
+	ID           string `json:"id"`
+	ResteMinutes int    `json:"reste_minutes"` // minutes de jeu
 }

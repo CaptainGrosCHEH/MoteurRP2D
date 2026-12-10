@@ -88,6 +88,9 @@ func Register(w *ecs.World) error {
 		ecs.Register[Ressource](w, "core.ressource"),
 		ecs.Register[Culture](w, "core.culture"),
 		ecs.Register[Animal](w, "core.animal"),
+		ecs.Register[Vie](w, "core.vie"),
+		ecs.Register[Effets](w, "core.effets"),
+		ecs.Register[Recharges](w, "core.recharges"),
 	} {
 		if err != nil {
 			return err
