@@ -17,6 +17,7 @@ import (
 // Config est la configuration complète du serveur.
 type Config struct {
 	Monde       Monde       `json:"monde"`
+	Cartes      Cartes      `json:"cartes"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
 	// MondeDeTest : peuple un monde neuf avec quelques entités de
@@ -33,6 +34,12 @@ type Monde struct {
 	DureeTransitionMinutes int     `json:"duree_transition_minutes"`
 	// HeureDepart : heure de jeu au démarrage d'un monde neuf (jour 1).
 	HeureDepart float64 `json:"heure_depart"`
+}
+
+// Cartes indique où trouver les cartes Tiled.
+type Cartes struct {
+	// Dossier contenant les cartes .tmj (sous-dossiers compris).
+	Dossier string `json:"dossier"`
 }
 
 // Persistance règle la sauvegarde.
@@ -63,6 +70,7 @@ func Default() Config {
 			DureeTransitionMinutes: 60,
 			HeureDepart:            8,
 		},
+		Cartes: Cartes{Dossier: "monde/cartes"},
 		Persistance: Persistance{
 			Chemin:                "data/monde.db",
 			IntervalleSauvegardeS: 30,
@@ -117,6 +125,9 @@ func (c Config) Validate() error {
 	}
 	if c.Monde.HeureDepart < 0 || c.Monde.HeureDepart >= 24 {
 		return errors.New("monde.heure_depart doit être entre 0 et 24")
+	}
+	if strings.TrimSpace(c.Cartes.Dossier) == "" {
+		return errors.New("cartes.dossier est vide")
 	}
 	if strings.TrimSpace(c.Persistance.Chemin) == "" {
 		return errors.New("persistance.chemin est vide")

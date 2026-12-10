@@ -1,0 +1,218 @@
+package tilemap
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+)
+
+// Ce fichier est la source unique des types personnalisés Tiled. Le fichier
+// projet Tiled (monde/moteurrp2d.tiled-project) en est généré par
+// « moteurrp2d -projet-tiled » ; un test vérifie qu'ils restent identiques.
+
+// Classes d'objets reconnues.
+const (
+	ClassDoor     = "porte"
+	ClassPoint    = "point"
+	ClassZone     = "zone"
+	ClassObstacle = "obstacle"
+	ClassChest    = "coffre"
+	ClassNPCSpawn = "apparition_pnj"
+	ClassEvent    = "evenement"
+)
+
+// Classe de calque de tuiles : toute tuile posée sur un tel calque bloque.
+const LayerClassCollisions = "collisions"
+
+// Propriété booléenne d'une tuile de tileset : la tuile bloque le passage.
+const TilePropBlocking = "bloquant"
+
+// Member est un champ d'une classe personnalisée.
+type Member struct {
+	Name     string
+	Type     string // string, int, float, bool
+	Enum     string // nom d'un type énuméré (Type vaut alors "string")
+	Default  any
+	Required bool // une valeur non vide est obligatoire
+	Help     string
+}
+
+// ClassDef décrit une classe d'objet Tiled.
+type ClassDef struct {
+	Name string
+	// NameRequired : le nom de l'objet (champ « Nom » de Tiled) est
+	// obligatoire et unique dans la carte pour cette classe.
+	NameRequired bool
+	Color        string // couleur d'affichage dans Tiled (#AARRGGBB)
+	Members      []Member
+	Help         string
+}
+
+// EnumDef décrit un type énuméré.
+type EnumDef struct {
+	Name   string
+	Values []string
+}
+
+// Enums : types énumérés.
+var Enums = []EnumDef{
+	{Name: "declencheur", Values: []string{"action", "contact", "automatique"}},
+}
+
+// Classes : classes d'objets, dans l'ordre du fichier projet.
+var Classes = []ClassDef{
+	{
+		Name: ClassDoor, Color: "#ffd08020",
+		Help: "Passage vers un point d'une autre carte (ou de la même).",
+		Members: []Member{
+			{Name: "carte_cible", Type: "string", Default: "", Required: true, Help: "nom du fichier de la carte, sans .tmj"},
+			{Name: "point_cible", Type: "string", Default: "", Required: true, Help: "nom d'un objet « point » de la carte cible"},
+		},
+	},
+	{
+		Name: ClassPoint, NameRequired: true, Color: "#ff2080ff",
+		Help: "Point nommé : arrivée d'une porte, point de départ…",
+	},
+	{
+		Name: ClassZone, NameRequired: true, Color: "#4000a000",
+		Help: "Zone nommée (rectangle, ellipse ou polygone).",
+	},
+	{
+		Name: ClassObstacle, Color: "#80ff0000",
+		Help: "Cases infranchissables, en plus des tuiles « bloquant ».",
+	},
+	{
+		Name: ClassChest, NameRequired: true, Color: "#ffa06000",
+		Help: "Coffre ; son nom sert d'identifiant.",
+		Members: []Member{
+			{Name: "verrouille", Type: "bool", Default: false},
+		},
+	},
+	{
+		Name: ClassNPCSpawn, Color: "#ffff00ff",
+		Help: "Apparition de PNJ.",
+		Members: []Member{
+			{Name: "pnj", Type: "string", Default: "", Required: true, Help: "identifiant du type de PNJ"},
+			{Name: "nombre", Type: "int", Default: 1},
+			{Name: "rayon", Type: "int", Default: 0, Help: "rayon d'apparition, en cases"},
+		},
+	},
+	{
+		Name: ClassEvent, Color: "#ff00c0c0",
+		Help: "Événement façon RPG Maker (exécuté à partir de l'étape 4).",
+		Members: []Member{
+			{Name: "declencheur", Type: "string", Enum: "declencheur", Default: "action"},
+			{Name: "script", Type: "string", Default: ""},
+			{Name: "une_fois", Type: "bool", Default: false},
+		},
+	},
+}
+
+// ClassByName renvoie la définition d'une classe.
+func ClassByName(name string) (ClassDef, bool) {
+	i := slices.IndexFunc(Classes, func(c ClassDef) bool { return c.Name == name })
+	if i < 0 {
+		return ClassDef{}, false
+	}
+	return Classes[i], true
+}
+
+func enumByName(name string) (EnumDef, bool) {
+	i := slices.IndexFunc(Enums, func(e EnumDef) bool { return e.Name == name })
+	if i < 0 {
+		return EnumDef{}, false
+	}
+	return Enums[i], true
+}
+
+// ProjectFile génère le contenu du fichier projet Tiled.
+func ProjectFile() ([]byte, error) {
+	type jsonMember struct {
+		Name         string `json:"name"`
+		PropertyType string `json:"propertyType,omitempty"`
+		Type         string `json:"type"`
+		Value        any    `json:"value"`
+	}
+	type jsonType struct {
+		Color         string       `json:"color,omitempty"`
+		DrawFill      *bool        `json:"drawFill,omitempty"`
+		ID            int          `json:"id"`
+		Members       []jsonMember `json:"members,omitempty"`
+		Name          string       `json:"name"`
+		StorageType   string       `json:"storageType,omitempty"`
+		Type          string       `json:"type"`
+		UseAs         []string     `json:"useAs,omitempty"`
+		Values        []string     `json:"values,omitempty"`
+		ValuesAsFlags *bool        `json:"valuesAsFlags,omitempty"`
+	}
+	var types []jsonType
+	id := 1
+	no, yes := false, true
+	for _, e := range Enums {
+		types = append(types, jsonType{ID: id, Name: e.Name, StorageType: "string", Type: "enum",
+			Values: e.Values, ValuesAsFlags: &no})
+		id++
+	}
+	for _, c := range Classes {
+		members := []jsonMember{}
+		for _, m := range c.Members {
+			members = append(members, jsonMember{Name: m.Name, PropertyType: m.Enum, Type: m.Type, Value: m.Default})
+		}
+		types = append(types, jsonType{Color: c.Color, DrawFill: &yes, ID: id, Members: members,
+			Name: c.Name, Type: "class", UseAs: []string{"object"}})
+		id++
+	}
+	project := map[string]any{
+		"automappingRulesFile": "",
+		"commands":             []any{},
+		"extensionsPath":       "extensions",
+		"folders":              []string{"."},
+		"propertyTypes":        types,
+	}
+	b, err := json.MarshalIndent(project, "", "    ")
+	if err != nil {
+		return nil, err
+	}
+	return append(b, '\n'), nil
+}
+
+// applyClass complète les propriétés d'un objet avec les valeurs par
+// défaut de sa classe et vérifie leurs types.
+func applyClass(def ClassDef, props map[string]any) error {
+	for _, m := range def.Members {
+		v, ok := props[m.Name]
+		if !ok {
+			props[m.Name] = m.Default
+			v = m.Default
+		}
+		switch m.Type {
+		case "string":
+			s, ok := v.(string)
+			if !ok {
+				return fmt.Errorf("propriété %q : texte attendu", m.Name)
+			}
+			if m.Required && s == "" {
+				return fmt.Errorf("propriété %q obligatoire", m.Name)
+			}
+			if m.Enum != "" {
+				e, _ := enumByName(m.Enum)
+				if !slices.Contains(e.Values, s) {
+					return fmt.Errorf("propriété %q : %q n'est pas une valeur permise %v", m.Name, s, e.Values)
+				}
+			}
+		case "int":
+			if _, ok := v.(int); !ok {
+				return fmt.Errorf("propriété %q : entier attendu", m.Name)
+			}
+		case "float":
+			if _, ok := v.(float64); !ok {
+				return fmt.Errorf("propriété %q : nombre attendu", m.Name)
+			}
+		case "bool":
+			if _, ok := v.(bool); !ok {
+				return fmt.Errorf("propriété %q : case à cocher attendue", m.Name)
+			}
+		}
+	}
+	return nil
+}

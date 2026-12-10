@@ -146,8 +146,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 
 | # | Étape | État |
 |---|---|---|
-| 1 | Cœur Go : horloge, boucle, ECS, SQLite | terminé (branche `etape-1-coeur-go`) |
-| 2 | Cartes Tiled, types perso, collisions, chemins | à faire |
+| 1 | Cœur Go : horloge, boucle, ECS, SQLite | terminé (PR #1) |
+| 2 | Cartes Tiled, types perso, collisions, chemins | terminé (branche `etape-2-cartes-tiled`) |
 | 3 | Protocole + client Phaser | à faire |
 | 4 | Actions + événements | à faire |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | à faire |
@@ -179,13 +179,47 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   puis repris évolue **exactement** comme un monde jamais arrêté ; test de bout en bout
   de l'exécutable (démarrage, arrêt par signal, reprise).
 
-### Reporté à plus tard (prévu au §4, non fait à l'étape 1)
+### Étape 2 — ce qui existe
+
+- `internal/tilemap` : lecture des cartes Tiled **JSON (.tmj)**, tilesets intégrés ou
+  externes (.tsj, .tsx), calques en groupes, données CSV ou base64 (zlib, gzip).
+  Cartes orthogonales non infinies.
+- Collisions : tuiles avec la propriété `bloquant`, calque nommé `collisions`, objets
+  `obstacle`. Une case est couverte par un objet si son centre est dans la forme
+  (rectangle, ellipse, polygone ; un point couvre sa case).
+- **Types personnalisés** définis dans le code (`tilemap/types.go`, source unique) :
+  `porte`, `point`, `zone`, `obstacle`, `coffre`, `apparition_pnj`, `evenement`, plus
+  l'énumération `declencheur`. Le fichier projet Tiled
+  `monde/moteurrp2d.tiled-project` en est **généré** (`-projet-tiled`) ; un test vérifie
+  qu'il est à jour. Les valeurs par défaut sont appliquées côté serveur (Tiled n'écrit
+  pas les propriétés inchangées).
+- Validation complète au chargement, toutes les erreurs d'un coup : propriétés
+  obligatoires, types, valeurs d'énumération, noms uniques, portes vers une carte et un
+  point existants, portes qui se chevauchent ; avertissements pour les classes inconnues
+  et les points d'arrivée bloqués ou posés sur une porte.
+- **Recherche de chemin** A* : 8 directions, coûts 10/14, sans couper les coins,
+  déterministe, limite de cases examinées (≈ 2 ms pour un chemin difficile sur 100×100).
+- `internal/core` : composants du cœur `core.position` (carte + coordonnées continues en
+  cases) et `core.trajet` (chemin restant + vitesse en cases par **seconde réelle** :
+  on marche à la même vitesse quelle que soit l'accélération du temps de jeu), système
+  `core.deplacement`.
+- Monde de test : les villageois apparaissent aux objets `apparition_pnj` et se
+  promènent en calculant leur chemin.
+- Cartes de test `monde/cartes/village.tmj` et `maison.tmj` reliées par des portes,
+  tileset provisoire `monde/tilesets/base.png` (8 tuiles dessinées pour l'occasion).
+- Commande `-verifier-cartes`. Guide de dessin : [`docs/CARTES.md`](CARTES.md).
+
+### Reporté à plus tard (prévu au §4, non fait aux étapes 1 et 2)
 
 - Météo et saisons (avec les modules de nature / météo).
 - Effets temporaires (buffs, poisons, recharges) : étape 4 ou 5.
 - Bus d'événements + tags : avec le chargeur de modules (étape 5). Pour l'instant les
   changements de période et de jour sont seulement journalisés.
 - Sauvegarde incrémentale (seulement les entités modifiées) : quand le monde grossira.
+- Rechargement à chaud des cartes (aujourd'hui : au démarrage) : avec l'administration.
+- Passage d'une porte (téléportation) : c'est une action, étape 4 ; les données sont prêtes.
+- Chemins entre cartes (passer par les portes) et évitement entre entités.
+- Modèles d'objets Tiled (templates) et objets tournés.
 
 ## 9. Journal des décisions
 
@@ -212,3 +246,12 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   seconde de retard, les ticks manqués sont abandonnés plutôt que rattrapés d'un coup.
 - 2026-12-10 — Configuration en JSON (aucune dépendance), clés en français. Code : noms
   en anglais (convention Go), commentaires, journaux et messages en français.
+- 2026-12-10 — Étape 2 : cartes en **JSON (.tmj)** uniquement ; les .tmx sont ignorés avec
+  un avertissement. Le nom de fichier est le nom de la carte.
+- 2026-12-10 — Types personnalisés Tiled définis dans le code Go ; le fichier projet Tiled
+  est généré (une seule source de vérité, conforme au principe 6).
+- 2026-12-10 — Coordonnées : cases entières, (0, 0) en haut à gauche ; positions
+  continues en cases, le centre de la case (x, y) étant (x+0,5 ; y+0,5).
+- 2026-12-10 — Déplacements en temps réel (cases par seconde réelle), besoins en temps de
+  jeu (par heure de jeu).
+- 2026-12-10 — Une carte invalide empêche le démarrage (mieux qu'un monde à moitié chargé).

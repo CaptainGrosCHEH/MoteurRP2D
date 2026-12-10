@@ -1,0 +1,146 @@
+{
+    "automappingRulesFile": "",
+    "commands": [],
+    "extensionsPath": "extensions",
+    "folders": [
+        "."
+    ],
+    "propertyTypes": [
+        {
+            "id": 1,
+            "name": "declencheur",
+            "storageType": "string",
+            "type": "enum",
+            "values": [
+                "action",
+                "contact",
+                "automatique"
+            ],
+            "valuesAsFlags": false
+        },
+        {
+            "color": "#ffd08020",
+            "drawFill": true,
+            "id": 2,
+            "members": [
+                {
+                    "name": "carte_cible",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "point_cible",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "porte",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff2080ff",
+            "drawFill": true,
+            "id": 3,
+            "name": "point",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#4000a000",
+            "drawFill": true,
+            "id": 4,
+            "name": "zone",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#80ff0000",
+            "drawFill": true,
+            "id": 5,
+            "name": "obstacle",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa06000",
+            "drawFill": true,
+            "id": 6,
+            "members": [
+                {
+                    "name": "verrouille",
+                    "type": "bool",
+                    "value": false
+                }
+            ],
+            "name": "coffre",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffff00ff",
+            "drawFill": true,
+            "id": 7,
+            "members": [
+                {
+                    "name": "pnj",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "nombre",
+                    "type": "int",
+                    "value": 1
+                },
+                {
+                    "name": "rayon",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "apparition_pnj",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff00c0c0",
+            "drawFill": true,
+            "id": 8,
+            "members": [
+                {
+                    "name": "declencheur",
+                    "propertyType": "declencheur",
+                    "type": "string",
+                    "value": "action"
+                },
+                {
+                    "name": "script",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "une_fois",
+                    "type": "bool",
+                    "value": false
+                }
+            ],
+            "name": "evenement",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        }
+    ]
+}

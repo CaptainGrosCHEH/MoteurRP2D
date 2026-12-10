@@ -103,9 +103,12 @@ type State struct {
 
 // Step décrit ce qu'un tick vient de faire avancer.
 type Step struct {
-	Tick          uint64
-	GameTimeMs    int64
-	DeltaMs       int64 // temps de jeu écoulé pendant ce tick
+	Tick       uint64
+	GameTimeMs int64
+	DeltaMs    int64 // temps de jeu écoulé pendant ce tick
+	// RealSeconds : durée réelle d'un tick (1 / ticks par seconde). Sert aux
+	// mouvements, qui se font en temps réel quelle que soit l'échelle.
+	RealSeconds   float64
 	Period        Period
 	PeriodChanged bool // la période a changé pendant ce tick
 	NewDay        bool // minuit a été franchi pendant ce tick
@@ -149,6 +152,7 @@ func (c *Clock) Advance() Step {
 		Tick:          c.state.Tick,
 		GameTimeMs:    c.state.GameTimeMs,
 		DeltaMs:       c.msPerTick,
+		RealSeconds:   1 / float64(c.cfg.TicksPerSecond),
 		Period:        c.period,
 		PeriodChanged: c.period != prevPeriod,
 		NewDay:        c.state.GameTimeMs/MsPerDay != prevDay,

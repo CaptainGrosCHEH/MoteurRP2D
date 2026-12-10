@@ -7,6 +7,9 @@
     "duree_transition_minutes": 60,
     "heure_depart": 8
   },
+  "cartes": {
+    "dossier": "monde/cartes"
+  },
   "persistance": {
     "chemin": "data/monde.db",
     "intervalle_sauvegarde_s": 30

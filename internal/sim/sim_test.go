@@ -11,12 +11,24 @@ import (
 	"time"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence/sqlitestore"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/testworld"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/tilemap"
 )
+
+// Cartes livrées dans le dépôt.
+func atlas(t *testing.T) *tilemap.Atlas {
+	t.Helper()
+	a, _, err := tilemap.LoadDir("../../monde/cartes")
+	if err != nil || a.Len() == 0 {
+		t.Fatalf("cartes : %v", err)
+	}
+	return a
+}
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
 
@@ -30,13 +42,19 @@ func clockCfg() clock.Config {
 func newLoop(t *testing.T, saved *persistence.State, store persistence.Store) *sim.Loop {
 	t.Helper()
 	w := ecs.NewWorld()
+	if err := core.Register(w); err != nil {
+		t.Fatal(err)
+	}
 	if err := testworld.Register(w); err != nil {
 		t.Fatal(err)
 	}
+	a := atlas(t)
 	var cs clock.State
 	if saved == nil {
 		cs.GameTimeMs = 8 * clock.MsPerHour
-		testworld.Populate(w)
+		if testworld.Populate(w, a) == 0 {
+			t.Fatal("aucun villageois")
+		}
 	} else {
 		cs = saved.Clock
 		if err := w.Restore(saved.World); err != nil {
@@ -48,9 +66,10 @@ func newLoop(t *testing.T, saved *persistence.State, store persistence.Store) *s
 		t.Fatal(err)
 	}
 	l := sim.New(c, w, store, sim.Options{Log: quiet})
-	for _, s := range testworld.Systems() {
+	for _, s := range testworld.Systems(a) {
 		l.AddSystem(s)
 	}
+	l.AddSystem(core.MovementSystem(a))
 	return l
 }
 
@@ -112,12 +131,20 @@ func TestResumeIsExact(t *testing.T) {
 		t.Fatalf("temps de jeu %d", want.Clock.GameTimeMs)
 	}
 	w := resumed.World()
-	repas, stades := 0, 0
+	repas, stades, trajets := 0, 0, 0
 	ecs.Each(w, func(_ ecs.EntityID, f *testworld.Faim) { repas += f.Repas })
 	ecs.Each(w, func(_ ecs.EntityID, c *testworld.Croissance) { stades += c.Stade })
-	if repas == 0 || stades == 0 {
-		t.Fatalf("le monde n'a pas évolué : %d repas, %d stades", repas, stades)
+	ecs.Each(w, func(_ ecs.EntityID, f *testworld.Flaneur) { trajets += f.Trajets })
+	if repas == 0 || stades == 0 || trajets == 0 {
+		t.Fatalf("le monde n'a pas évolué : %d repas, %d stades, %d trajets", repas, stades, trajets)
 	}
+	// Personne n'a traversé un mur.
+	ecs.Each(w, func(id ecs.EntityID, p *core.Position) {
+		m, _ := atlas(t).Get(p.Carte)
+		if !m.Walkable(p.Cell()) {
+			t.Errorf("entité %d sur une case bloquée %s", id, p.Cell())
+		}
+	})
 }
 
 func TestTreesDoNotGrowAtNight(t *testing.T) {

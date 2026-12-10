@@ -1,9 +1,11 @@
 // Commande moteurrp2d : le serveur du monde.
 //
-//	moteurrp2d                     démarre avec config.json (ou les valeurs par défaut)
-//	moteurrp2d -config chemin.json démarre avec un autre fichier
-//	moteurrp2d -etat               affiche le monde sauvegardé et quitte
-//	moteurrp2d -version            affiche la version et quitte
+//	moteurrp2d                       démarre avec config.json (ou les valeurs par défaut)
+//	moteurrp2d -config chemin.json   démarre avec un autre fichier
+//	moteurrp2d -etat                 affiche le monde sauvegardé et quitte
+//	moteurrp2d -verifier-cartes      vérifie les cartes Tiled et quitte
+//	moteurrp2d -projet-tiled chemin  écrit le fichier projet Tiled (types personnalisés)
+//	moteurrp2d -version              affiche la version et quitte
 package main
 
 import (
@@ -20,11 +22,13 @@ import (
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/config"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/logging"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence/sqlitestore"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/testworld"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/tilemap"
 )
 
 // Version est fixée à la compilation : go build -ldflags "-X main.Version=0.1.0".
@@ -43,12 +47,25 @@ func run(args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("moteurrp2d", flag.ContinueOnError)
 	cfgPath := fs.String("config", defaultConfigPath, "fichier de configuration")
 	showState := fs.Bool("etat", false, "afficher le monde sauvegardé et quitter")
+	checkMaps := fs.Bool("verifier-cartes", false, "vérifier les cartes Tiled et quitter")
+	projectPath := fs.String("projet-tiled", "", "écrire le fichier projet Tiled à ce chemin et quitter")
 	showVersion := fs.Bool("version", false, "afficher la version et quitter")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if *showVersion {
 		fmt.Fprintln(out, "moteurrp2d", Version)
+		return nil
+	}
+	if *projectPath != "" {
+		b, err := tilemap.ProjectFile()
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(*projectPath, b, 0o644); err != nil {
+			return err
+		}
+		fmt.Fprintln(out, "Fichier projet Tiled écrit :", *projectPath)
 		return nil
 	}
 
@@ -64,6 +81,9 @@ func run(args []string, out io.Writer) error {
 		usingDefaults = true
 	}
 
+	if *checkMaps {
+		return printMaps(cfg, out)
+	}
 	if *showState {
 		return printState(cfg, out)
 	}
@@ -90,6 +110,9 @@ func run(args []string, out io.Writer) error {
 // newWorld crée un monde vide avec les composants connus.
 func newWorld(cfg config.Config) (*ecs.World, error) {
 	w := ecs.NewWorld()
+	if err := core.Register(w); err != nil {
+		return nil, err
+	}
 	if cfg.MondeDeTest {
 		if err := testworld.Register(w); err != nil {
 			return nil, err
@@ -98,10 +121,27 @@ func newWorld(cfg config.Config) (*ecs.World, error) {
 	return w, nil
 }
 
+func loadMaps(cfg config.Config, log *slog.Logger) (*tilemap.Atlas, error) {
+	atlas, warnings, err := tilemap.LoadDir(cfg.Cartes.Dossier)
+	for _, w := range warnings {
+		log.Warn("cartes : " + w)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cartes invalides (détail avec -verifier-cartes) :\n%w", err)
+	}
+	log.Info("cartes chargées", "dossier", cfg.Cartes.Dossier, "cartes", atlas.Names())
+	return atlas, nil
+}
+
 func serve(cfg config.Config, log *slog.Logger) error {
 	// Arrêt propre sur Ctrl+C ou sur « systemctl stop » / « pct stop ».
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	atlas, err := loadMaps(cfg, log)
+	if err != nil {
+		return err
+	}
 
 	store, err := sqlitestore.Open(cfg.Persistance.Chemin)
 	if err != nil {
@@ -123,7 +163,9 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	if fresh {
 		clockState.GameTimeMs = int64(cfg.Monde.HeureDepart * float64(clock.MsPerHour))
 		if cfg.MondeDeTest {
-			testworld.Populate(world)
+			if n := testworld.Populate(world, atlas); n == 0 {
+				log.Warn("monde de test : aucun objet apparition_pnj « villageois » dans les cartes, aucun villageois créé")
+			}
 		}
 	} else {
 		clockState = saved.Clock
@@ -145,19 +187,68 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	if d := world.DormantNames(); len(d) > 0 {
 		log.Warn("composants en sommeil (module absent ou désactivé), conservés tels quels", "composants", d)
 	}
+	for _, w := range core.CheckPositions(world, atlas) {
+		log.Warn("position douteuse : " + w)
+	}
 
 	loop := sim.New(clk, world, store, sim.Options{SaveEvery: cfg.SaveEvery(), Log: log})
 	if cfg.MondeDeTest {
-		for _, s := range testworld.Systems() {
+		for _, s := range testworld.Systems(atlas) {
 			loop.AddSystem(s)
 		}
 	}
+	loop.AddSystem(core.MovementSystem(atlas))
 	if fresh {
 		if err := loop.SaveNow(ctx); err != nil {
 			return fmt.Errorf("première sauvegarde : %w", err)
 		}
 	}
 	return loop.Run(ctx)
+}
+
+// printMaps vérifie les cartes et en affiche un résumé.
+func printMaps(cfg config.Config, out io.Writer) error {
+	atlas, warnings, err := tilemap.LoadDir(cfg.Cartes.Dossier)
+	for _, w := range warnings {
+		fmt.Fprintln(out, "Attention :", w)
+	}
+	if err != nil {
+		fmt.Fprintln(out, "ERREURS :")
+		fmt.Fprintln(out, err)
+		return errors.New("cartes invalides")
+	}
+	fmt.Fprintf(out, "Dossier : %s — %d carte(s)\n", cfg.Cartes.Dossier, atlas.Len())
+	for _, name := range atlas.Names() {
+		m, _ := atlas.Get(name)
+		fmt.Fprintf(out, "\n%s — %d×%d cases de %d×%d px, %d cases bloquées\n",
+			name, m.Width, m.Height, m.TileWidth, m.TileHeight, m.BlockedCount())
+		for _, c := range tilemap.Classes {
+			objs := m.ObjectsOf(c.Name)
+			if len(objs) == 0 {
+				continue
+			}
+			fmt.Fprintf(out, "  %-15s", c.Name)
+			for i, o := range objs {
+				if i > 0 {
+					fmt.Fprint(out, ", ")
+				}
+				label := o.Name
+				if label == "" {
+					label = fmt.Sprintf("#%d", o.ID)
+				}
+				switch c.Name {
+				case tilemap.ClassDoor:
+					label += fmt.Sprintf(" → %s/%s", o.Str("carte_cible"), o.Str("point_cible"))
+				case tilemap.ClassNPCSpawn:
+					label += fmt.Sprintf(" (%d × %s)", o.Int("nombre"), o.Str("pnj"))
+				}
+				fmt.Fprintf(out, "%s %s", label, o.Cell())
+			}
+			fmt.Fprintln(out)
+		}
+	}
+	fmt.Fprintln(out, "\nAucune erreur.")
+	return nil
 }
 
 // printState affiche le contenu de la sauvegarde sans la modifier.
