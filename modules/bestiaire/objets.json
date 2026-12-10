@@ -1,0 +1,8 @@
+{
+  "objets": [
+    {"id": "viande", "nom": "Viande crue", "icone": "🥩", "description": "Meilleure une fois grillée.", "tags": ["nourriture", "viande"], "pile_max": 20, "consommable": true, "soin": 2},
+    {"id": "viande_grillee", "nom": "Viande grillée", "icone": "🍖", "description": "Revigorante.", "tags": ["nourriture"], "pile_max": 20, "consommable": true, "soin": 20},
+    {"id": "fourrure", "nom": "Fourrure", "icone": "🐾", "description": "Épaisse et chaude.", "tags": ["materiau:cuir"], "pile_max": 20},
+    {"id": "defense_sanglier", "nom": "Défense de sanglier", "icone": "🦷", "description": "Un trophée recherché.", "tags": ["trophee"], "pile_max": 20}
+  ]
+}

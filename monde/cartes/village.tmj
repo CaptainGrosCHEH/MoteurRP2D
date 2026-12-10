@@ -3208,6 +3208,90 @@
        "value": "⚗️"
       }
      ]
+    },
+    {
+     "id": 27,
+     "height": 128,
+     "name": "Garenne",
+     "rotation": 0,
+     "type": "zone_monstres",
+     "visible": true,
+     "width": 256,
+     "x": 32,
+     "y": 32,
+     "properties": [
+      {
+       "name": "monstre",
+       "type": "string",
+       "value": "bestiaire.lapin"
+      },
+      {
+       "name": "nombre",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "reapparition_minutes",
+       "type": "int",
+       "value": 20
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "height": 128,
+     "name": "Lisière aux loups",
+     "rotation": 0,
+     "type": "zone_monstres",
+     "visible": true,
+     "width": 448,
+     "x": 768,
+     "y": 800,
+     "properties": [
+      {
+       "name": "monstre",
+       "type": "string",
+       "value": "bestiaire.loup"
+      },
+      {
+       "name": "nombre",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "reapparition_minutes",
+       "type": "int",
+       "value": 60
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "height": 96,
+     "name": "Bauge",
+     "rotation": 0,
+     "type": "zone_monstres",
+     "visible": true,
+     "width": 160,
+     "x": 1088,
+     "y": 32,
+     "properties": [
+      {
+       "name": "monstre",
+       "type": "string",
+       "value": "bestiaire.sanglier"
+      },
+      {
+       "name": "nombre",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "reapparition_minutes",
+       "type": "int",
+       "value": 120
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -3218,7 +3302,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 27,
+ "nextobjectid": 30,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

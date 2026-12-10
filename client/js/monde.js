@@ -48,7 +48,10 @@ export class SceneMonde extends Phaser.Scene {
       this.connexion.send({ type: "deplacer", x, y });
     });
     this.input.on("wheel", (_p, _o, _dx, dy) => this.zoomer(dy > 0 ? 0.9 : 1.1));
-    this.scale.on("resize", () => this.placerMiniCarte());
+    this.scale.on("resize", () => {
+      this.placerMiniCarte();
+      this.decalerCamera();
+    });
   }
 
   // Zoom de la vue principale (facteur multiplicatif).
@@ -59,6 +62,7 @@ export class SceneMonde extends Phaser.Scene {
   definirZoom(z) {
     const cam = this.cameras.main;
     cam.setZoom(Phaser.Math.Clamp(z, 0.5, 4));
+    this.decalerCamera();
     this.surZoom?.(cam.zoom);
   }
 
@@ -277,6 +281,7 @@ export class SceneMonde extends Phaser.Scene {
         ent.image.setText(e.sprite.slice(6)); // culture qui pousse
       }
       ent.sprite = e.sprite;
+      this.majJauge(ent, e.vie);
       if (e.sprite === "arbre" && ent.variante !== e.variante) {
         ent.variante = e.variante;
         ent.image.setScale(0.6 + 0.12 * (e.variante ?? 0));
@@ -290,7 +295,59 @@ export class SceneMonde extends Phaser.Scene {
     }
   }
 
+  // Écran en hauteur (smartphone) : le personnage est montré plus haut que
+  // le centre, pour que les boutons d'action en bas ne le cachent pas.
+  decalerCamera() {
+    const { width, height } = this.scale;
+    const zoom = this.cameras.main.zoom || 1;
+    this.cameras.main.setFollowOffset(0, height > width ? -(height * 0.1) / zoom : 0);
+  }
+
+  // Jauge de vie au-dessus d'une entité blessée (vie en %, absente si
+  // pleine).
+  majJauge(ent, vie) {
+    if (!vie) {
+      ent.jauge?.setVisible(false);
+      return;
+    }
+    if (!ent.jauge) {
+      ent.jauge = this.add.graphics();
+      ent.conteneur.add(ent.jauge);
+      this.miniCarte?.ignore(ent.jauge);
+    }
+    const l = 28, y = ent.hautJauge ?? -26;
+    ent.jauge.clear().setVisible(true);
+    ent.jauge.fillStyle(0x000000, 0.6).fillRect(-l / 2 - 1, y - 1, l + 2, 5);
+    ent.jauge.fillStyle(vie < 30 ? 0xff3b30 : 0xd9534f, 1).fillRect(-l / 2, y, (l * vie) / 100, 3);
+  }
+
+  // Un coup porté (message « combat ») : dégâts qui s'envolent.
+  afficherCoup(msg) {
+    const ent = this.entites.get(msg.cible);
+    if (!ent) return;
+    const moi = msg.cible === this.moi;
+    const t = this.add.text(ent.conteneur.x, ent.conteneur.y - 30, `−${msg.degats}`, {
+      fontFamily: "system-ui, sans-serif", fontSize: "16px", fontStyle: "bold",
+      color: moi ? "#ff5a4f" : "#ffe28a", stroke: "#000000", strokeThickness: 4,
+    }).setOrigin(0.5).setResolution(2).setDepth(1e5);
+    this.miniCarte?.ignore(t);
+    this.tweens.add({ targets: t, y: t.y - 28, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+    this.tweens.add({ targets: ent.image, alpha: 0.3, duration: 80, yoyo: true });
+  }
+
   creerEntite(e, x, y) {
+    // Monstre : son icône, son nom en rouge.
+    if (e.sprite?.startsWith("monstre:")) {
+      const icone = this.add.text(0, 0, e.sprite.slice(8), {
+        fontFamily: "system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif", fontSize: "26px",
+      }).setOrigin(0.5, 0.6).setResolution(2);
+      const etiquette = this.add.text(0, -18, e.nom ?? "", {
+        fontFamily: "system-ui, sans-serif", fontSize: "10px", color: "#ffb3a8", stroke: "#000000", strokeThickness: 3,
+      }).setOrigin(0.5, 1).setResolution(2);
+      const conteneur = this.add.container(x, y, [icone, etiquette]);
+      this.miniCarte?.ignore(etiquette);
+      return { conteneur, image: icone, etiquette, cibleX: x, cibleY: y, variante: -1, sprite: e.sprite, hautJauge: -32 };
+    }
     // Objet posé, culture, animal : une icône (emoji) en attendant les graphismes.
     const emoji = e.sprite?.startsWith("objet:") ? this.iconeObjet(e.sprite.slice(6))
       : e.sprite?.startsWith("icone:") ? e.sprite.slice(6) : null;
@@ -324,6 +381,7 @@ export class SceneMonde extends Phaser.Scene {
     if (this.miniCarte && etiquette) this.miniCarte.ignore(etiquette);
     if (e.id === this.moi) {
       this.cameras.main.startFollow(conteneur, true, 0.15, 0.15);
+      this.decalerCamera();
     }
     return ent;
   }

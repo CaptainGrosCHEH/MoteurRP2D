@@ -61,11 +61,15 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `comptes.inscription_libre` | `true` | Un nom de compte libre crée le compte à la première connexion |
 | `comptes.personnages_max` | 3 | Nombre de personnages par compte |
 | `modules.dossier` | `modules` | Dossier des modules |
-| `modules.actifs` | `["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement"]` | Modules chargés |
+| `modules.actifs` | `["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire"]` | Modules chargés |
 | `modules.reglages` | vide | Réglages par module |
 | `inventaires.taille_sac` / `taille_coffre` | 24 / 12 | Nombre de cases |
 | `economie.argent_depart` | 200 | Pièces données à chaque nouveau personnage |
 | `personnages.caracteristiques` | `vie_max` 100, `vitesse` 1, `force` 0, `defense` 0, `recolte` 0 | Caractéristiques de base, avant équipement et effets |
+| `combat.recharge_attaque_s` | 1 | Secondes entre deux coups d'un personnage |
+| `combat.degats_base` | 3 | Dégâts à mains nues (plus la force) |
+| `combat.perte_argent_pct` | 10 | Part de son argent perdue quand on tombe au combat |
+| `combat.carte_reapparition` / `point_reapparition` | vides | Où l'on se réveille après une défaite (vides : point de départ) |
 | `proprietes.tags_autorises` | voir `config.exemple.json` | Objets posables par type de bien (`["*"]` : tous) |
 | `proprietes.via_notaire` | `true` | Achat et location chez le PNJ notaire, avec actes (sinon : boutons sur le bien) |
 | `reseau.dossier_client` | vide | Servir le client depuis ce dossier au lieu de la copie intégrée |

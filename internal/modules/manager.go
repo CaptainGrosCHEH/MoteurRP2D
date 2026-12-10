@@ -60,6 +60,7 @@ type Manager struct {
 	catalog    *items.Catalog // objets déclarés par les modules actifs
 	recipes    []*items.Recipe
 	effects    []*items.EffectDef
+	monsters   []*items.MonsterDef
 	crops      []*items.CropDef
 	animals    []*items.AnimalDef
 	warnings   []string // avertissements du dernier chargement
@@ -86,6 +87,19 @@ func (m *Manager) Effect(id string) *items.EffectDef {
 	for _, e := range m.effects {
 		if e.ID == id {
 			return e
+		}
+	}
+	return nil
+}
+
+// Monsters renvoie les monstres des modules actifs.
+func (m *Manager) Monsters() []*items.MonsterDef { return m.monsters }
+
+// Monster renvoie un monstre par identifiant (nil s'il est inconnu).
+func (m *Manager) Monster(id string) *items.MonsterDef {
+	for _, x := range m.monsters {
+		if x.ID == id {
+			return x
 		}
 	}
 	return nil
@@ -159,6 +173,12 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
 		}
 		next.effects = append(next.effects, fx...)
+		mo, w, err := items.LoadMonsters(man.ID, man.Dir, next.catalog)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
+		}
+		next.monsters = append(next.monsters, mo...)
+		next.warnings = append(next.warnings, w...)
 		c, a, w, err := items.LoadFarm(man.ID, man.Dir, next.catalog)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
@@ -191,7 +211,7 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 	m.closeStates()
 	m.modules, m.commands, m.conditions, m.catalog = next.modules, next.commands, next.conditions, next.catalog
 	m.recipes, m.warnings = next.recipes, next.warnings
-	m.crops, m.animals, m.effects = next.crops, next.animals, next.effects
+	m.crops, m.animals, m.effects, m.monsters = next.crops, next.animals, next.effects, next.monsters
 	for _, mod := range m.modules {
 		mod.mgr = m
 	}

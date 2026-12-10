@@ -4,6 +4,6 @@
   "version": "1.0.0",
   "description": "Vêtements et accessoires qui améliorent les caractéristiques (défense, vitesse, récolte, vie).",
   "requires": [],
-  "optional": ["artisanat", "ferme", "alchimie"],
+  "optional": ["artisanat", "ferme", "alchimie", "bestiaire"],
   "reglages": {}
 }

@@ -79,6 +79,7 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	ledger := economy.NewLedger(1)
 	game.SetEconomy(ledger, 200)
 	game.SetCharacters(gameplay.DefaultBaseStats, 4)
+	game.SetCombat(gameplay.CombatRules{Cooldown: 0.3, BaseDmg: 2, LossPct: 10, Respawn: events.Destination{Carte: "village", Point: "depart"}})
 	ns, err := netserver.New(netserver.Config{
 		Game:     game,
 		StartMap: "village", StartPoint: "depart", ResourcesDir: "../../monde",
@@ -101,6 +102,7 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	l.AddSystem(ns.InputSystem())
 	l.AddSystem(game.FarmSystem())
 	l.AddSystem(game.EffectsSystem())
+	l.AddSystem(game.MonsterSystem())
 	l.AddSystem(core.MovementSystem(atlas))
 	l.AddSystem(game.System())
 	l.AddSystem(ns.OutputSystem())

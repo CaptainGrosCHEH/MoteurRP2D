@@ -45,6 +45,7 @@ type Bourse struct {
 // caractéristique vie_max).
 type Vie struct {
 	Points float64 `json:"points"`
+	Max    float64 `json:"max,omitempty"` // maximum actuel (recalculé), pour l'affichage
 }
 
 // Effets : effets temporaires actifs (potion, poison…).

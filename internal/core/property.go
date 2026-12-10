@@ -112,3 +112,15 @@ type Animal struct {
 	Pause       float64      `json:"pause,omitempty"`    // secondes avant le prochain pas
 	Hasard      uint64       `json:"hasard"`             // générateur pseudo-aléatoire (promenade)
 }
+
+// Monstre : une créature d'une zone_monstres.
+type Monstre struct {
+	Espece   string       `json:"espece"` // identifiant du monstre (« bestiaire.loup »)
+	Carte    string       `json:"carte"`
+	Zone     int          `json:"zone"`               // numéro de l'objet Tiled zone_monstres
+	Cible    ecs.EntityID `json:"cible,omitempty"`    // personnage poursuivi
+	Recharge float64      `json:"recharge,omitempty"` // secondes avant le prochain coup
+	Pause    float64      `json:"pause,omitempty"`    // secondes avant le prochain pas (promenade)
+	Chemin   float64      `json:"chemin,omitempty"`   // secondes avant de recalculer la poursuite
+	Hasard   uint64       `json:"hasard"`
+}

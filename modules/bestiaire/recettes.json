@@ -1,0 +1,6 @@
+{
+  "recettes": [
+    {"id": "viande_grillee", "nom": "Griller de la viande", "resultat": "bestiaire.viande_grillee",
+     "ingredients": [{"objet": "bestiaire.viande", "quantite": 1}, {"tag": "combustible", "quantite": 1}]}
+  ]
+}

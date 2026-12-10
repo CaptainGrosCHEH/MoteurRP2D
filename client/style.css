@@ -375,8 +375,8 @@ details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; 
 
 @media (max-width: 700px) {
   /* Au-dessus du joystick et des boutons de zoom. */
-  #actions { max-width: calc(100vw - 20px); bottom: calc(170px + env(safe-area-inset-bottom)); }
-  #actions button { font-size: 14px; padding: 9px 12px; }
+  #actions { max-width: calc(100vw - 20px); width: calc(100vw - 20px); bottom: calc(170px + env(safe-area-inset-bottom)); gap: 6px; }
+  #actions button { font-size: 13px; padding: 8px 10px; flex: 1 1 calc(50% - 6px); justify-content: center; }
 }
 @media (pointer: coarse) {
   #actions kbd { display: none; }

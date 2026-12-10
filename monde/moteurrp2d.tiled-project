@@ -255,9 +255,36 @@
             ]
         },
         {
-            "color": "#ff6a5acd",
+            "color": "#ffc0392b",
             "drawFill": true,
             "id": 12,
+            "members": [
+                {
+                    "name": "monstre",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "nombre",
+                    "type": "int",
+                    "value": 3
+                },
+                {
+                    "name": "reapparition_minutes",
+                    "type": "int",
+                    "value": 30
+                }
+            ],
+            "name": "zone_monstres",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff6a5acd",
+            "drawFill": true,
+            "id": 13,
             "members": [
                 {
                     "name": "tag",

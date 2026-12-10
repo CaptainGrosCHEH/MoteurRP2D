@@ -26,7 +26,7 @@
   },
   "modules": {
     "dossier": "modules",
-    "actifs": ["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement"],
+    "actifs": ["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire"],
     "reglages": {
       "cloches": {"heure_debut": 7, "heure_fin": 21}
     }
@@ -40,6 +40,13 @@
   },
   "personnages": {
     "caracteristiques": {"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0}
+  },
+  "combat": {
+    "recharge_attaque_s": 1,
+    "degats_base": 3,
+    "perte_argent_pct": 10,
+    "carte_reapparition": "",
+    "point_reapparition": ""
   },
   "proprietes": {
     "via_notaire": true,

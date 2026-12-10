@@ -138,6 +138,30 @@ rien ne change.
 `vie` est reconnue (positive : régénération, négative : poison). `tags` : pour `guerit`.
 Un effet déjà actif qu'on relance repart pour toute sa durée (pas de cumul).
 
+## monstres.json
+
+```json
+{
+  "monstres": [
+    {"id": "loup", "nom": "Loup", "icone": "🐺", "vie": 30, "attaque": 5, "defense": 1, "vitesse": 2.2,
+     "aggro": 4, "recharge": 1.5, "argent": 3,
+     "butin": [{"objet": "bestiaire.viande", "min": 1, "max": 2}, {"objet": "bestiaire.fourrure", "chance": 60}]}
+  ]
+}
+```
+
+| Champ | Rôle |
+|---|---|
+| `vie`, `attaque`, `defense` | Points de vie ; dégâts d'un coup (0 : ne se défend pas, comme le lapin) ; retirée des dégâts reçus |
+| `vitesse` | Cases par seconde (2 par défaut) |
+| `aggro` | Rayon (cases) où il attaque de lui-même ; 0 : seulement si on l'attaque |
+| `recharge` | Secondes entre deux coups (1,5 par défaut) |
+| `argent`, `butin` | Gagnés par celui qui l'abat ; butin : `objet`, `min`/`max` (1), `chance` en % (100) |
+
+Dégâts d'un coup : (attaque, ou `combat.degats_base` + force pour un personnage) à ±20 %,
+moins la défense de la cible, au moins 1. Les monstres sont placés sur les cartes par
+des objets Tiled `zone_monstres`.
+
 ## ferme.json
 
 ```json
@@ -222,7 +246,7 @@ commande, condition), pas au chargement du script.
 | `periode` | `periode` : nuit, aube, jour, crépuscule |
 | `joueur_entre` | `entite`, `nom`, `compte` |
 | `joueur_sort` | `entite`, `nom` |
-| `action` | `entite`, `action` (examiner, ouvrir, parler, franchir, recolter, travailler…), `cible` |
+| `action` | `entite`, `action` (examiner, ouvrir, parler, franchir, recolter, travailler, attaquer…), `cible` |
 | `objet_utilise` | `entite`, `objet`, `tags` |
 | `objet_jete` | `entite`, `objet`, `quantite` |
 | `coffre_ouvert` | `entite`, `carte`, `coffre` |
@@ -239,6 +263,8 @@ commande, condition), pas au chargement du script.
 | `animal_nourri` | `entite`, `animal`, `objet` |
 | `production_collectee` | `entite`, `animal`, `objet`, `quantite` |
 | `effet_debut` | `entite`, `effet` |
+| `monstre_tue` | `entite` (vainqueur), `monstre`, `carte` |
+| `joueur_mort` | `entite`, `par` (nom du monstre), `perte` (pièces) |
 | `effet_fin` | `entite`, `effet`, `raison` (fin, gueri) |
 
 Les modules peuvent publier leurs propres événements (par exemple `cloches`).
