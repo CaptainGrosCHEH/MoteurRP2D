@@ -55,10 +55,26 @@
     </div>
 
     <div id="sorts" hidden aria-label="Sorts"></div>
+    <section id="discussion" aria-label="Discussion">
+      <div id="discussion-journal" aria-live="polite"></div>
+      <form id="discussion-form" autocomplete="off">
+        <select id="discussion-canal" aria-label="Canal">
+          <option value="local">Local</option>
+          <option value="monde">Monde</option>
+          <option value="groupe">Groupe</option>
+          <option value="guilde">Guilde</option>
+          <option value="prive">Privé</option>
+        </select>
+        <input id="discussion-saisie" type="text" maxlength="220" placeholder="Entrée pour parler — /m Nom pour un message privé">
+      </form>
+    </section>
+    <button id="bouton-discussion" type="button" title="Discussion">💬</button>
+    <div id="invitation" hidden></div>
     <nav id="menu" aria-label="Menu du jeu">
       <button data-action="personnage" title="Personnage">👤<span class="libelle">Personnage</span><kbd></kbd></button>
       <button data-action="inventaire" title="Inventaire">🎒<span class="libelle">Inventaire</span><kbd></kbd></button>
       <button data-action="artisanat" title="Artisanat">🔨<span class="libelle">Artisanat</span><kbd></kbd></button>
+      <button data-action="societe" title="Société">👥<span class="libelle">Société</span><kbd></kbd></button>
       <button data-action="carte" title="Mini-carte">🗺️<span class="libelle">Carte</span><kbd></kbd></button>
       <button data-action="options" title="Options">⚙️<span class="libelle">Options</span><kbd></kbd></button>
       <button data-action="aide" title="Aide">❔<span class="libelle">Aide</span><kbd></kbd></button>

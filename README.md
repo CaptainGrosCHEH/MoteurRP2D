@@ -66,6 +66,10 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `inventaires.taille_sac` / `taille_coffre` | 24 / 12 | Nombre de cases |
 | `economie.argent_depart` | 200 | Pièces données à chaque nouveau personnage |
 | `personnages.caracteristiques` | `vie_max` 100, `vitesse` 1, `force` 0, `defense` 0, `recolte` 0, `mana_max` 50, `mana_regen` 60 (par heure de jeu), `magie` 0 | Caractéristiques de base, avant équipement et effets |
+| `societe.rayon_local` | 12 | Cases du canal de discussion « local » |
+| `societe.canal_monde` | true | Canal « monde » (tout le serveur) ouvert |
+| `societe.taille_groupe` | 6 | Membres au plus dans un groupe |
+| `societe.cout_guilde` | 100 | Prix de fondation d'une guilde (pièces retirées de l'économie) |
 | `combat.recharge_attaque_s` | 1 | Secondes entre deux coups d'un personnage |
 | `combat.degats_base` | 3 | Dégâts à mains nues (plus la force) |
 | `combat.perte_argent_pct` | 10 | Part de son argent perdue quand on tombe au combat |

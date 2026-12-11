@@ -7,6 +7,7 @@ import { ACTIONS, Touches, TOUCHE_ECHAP, nomTouche } from "./touches.js";
 import { Inventaire, verbePose, nomCarac, texteEffet, duree } from "./inventaire.js";
 import { Artisanat } from "./artisanat.js";
 import { Commerce } from "./commerce.js";
+import { Societe } from "./societe.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -115,6 +116,13 @@ function afficherVie() {
 const inventaire = new Inventaire((msg) => connexion?.send(msg));
 const artisanat = new Artisanat((msg) => connexion?.send(msg), inventaire);
 const commerce = new Commerce((msg) => connexion?.send(msg), inventaire);
+const societe = new Societe((msg) => connexion?.send(msg), $);
+societe.surBulle = (id, texte) => scene?.bulle(id, texte);
+$("bouton-discussion").addEventListener("click", () => {
+  const ouverte = $("discussion").classList.toggle("ouverte");
+  $("bouton-discussion").classList.remove("non-lu");
+  if (ouverte) $("discussion-journal").scrollTop = 1e9;
+});
 scene.iconeObjet = (id) => inventaire.def(id).icone || "▪";
 
 // Mode « poser » : le prochain clic sur la carte choisit la case.
@@ -194,6 +202,7 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
     $("hud-nom").textContent = msg.nom;
     scene.setConnexion(c);
     scene.setMoi(msg.entite);
+    societe.moi = msg.entite;
     document.activeElement?.blur();
     montrer("jeu");
   });
@@ -228,6 +237,20 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
     if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
   c.on("ressources", (msg) => scene.appliquerRessources(msg));
+  c.on("parole", (msg) => societe.ajouter(msg));
+  c.on("invitation", (msg) => societe.inviter(msg));
+  c.on("groupe", (msg) => {
+    societe.groupe = msg;
+    if (panneauOuvert === "societe") rafraichirPanneau();
+  });
+  c.on("guilde", (msg) => {
+    societe.guilde = msg;
+    if (panneauOuvert === "societe") rafraichirPanneau();
+  });
+  c.on("en_ligne", (msg) => {
+    societe.enLigne = msg.joueurs;
+    if (panneauOuvert === "societe") rafraichirPanneau();
+  });
   c.on("echange", (msg) => {
     if (msg.etat === "ferme") {
       commerce.echange = null;
@@ -422,6 +445,7 @@ const PANNEAUX = {
   coffre: { titre: "Coffre", remplir: (c) => inventaire.remplirCoffre(c) },
   artisanat: { titre: "Artisanat", remplir: (c) => artisanat.remplir(c) },
   echange: { titre: "Échange", remplir: (c) => commerce.remplirEchange(c) },
+  societe: { titre: "Société", remplir: (c) => societe.remplir(c) },
   boutique: { titre: "Étal", remplir: (c) => commerce.remplirBoutique(c) },
   options: { titre: "Options", remplir: remplirOptions },
   aide: { titre: "Aide", remplir: remplirAide },
@@ -445,7 +469,7 @@ function ouvrirPanneau(id, forcer = false) {
 
 // Redessine le panneau ouvert (après une mise à jour reçue du serveur).
 function rafraichirPanneau() {
-  if (["inventaire", "coffre", "artisanat", "echange", "boutique"].includes(panneauOuvert)) {
+  if (["inventaire", "coffre", "artisanat", "echange", "boutique", "societe"].includes(panneauOuvert)) {
     PANNEAUX[panneauOuvert].remplir($("panneau-contenu"));
   }
 }
@@ -573,6 +597,8 @@ function remplirAide(c) {
     <p>Les parchemins (échoppe du mage, près de la place) apprennent des sorts : utilisez-les depuis le sac. Vos sorts apparaissent en bas à droite ; touches 1 à 5. Une boule de feu vise la bête la plus proche à portée. Le mana (jauge bleue) revient avec le temps ou avec une potion de mana ; le bâton de mage renforce vos sorts.</p>
     <h3>Échanger et vendre</h3>
     <p>Près d'un autre joueur, « Échanger avec… » ouvre une fenêtre où chacun met des objets et des pièces ; l'échange se fait quand les deux ont validé (une modification annule les validations). Un étal de marchand posé chez vous permet de vendre vos objets au prix choisi, même en votre absence.</p>
+    <h3>Discussion, groupes et guildes</h3>
+    <p>Entrée pour parler (sur smartphone : bouton 💬). Canaux : local (joueurs proches, avec une bulle), monde, groupe, guilde, privé. Raccourcis : /m Nom message (privé), /g (groupe), /gu (guilde), /c (monde), /l (local). Le panneau Société (${touches.raccourci("societe")}) montre votre groupe, votre guilde et les joueurs en ligne, pour les inviter ou leur écrire. Fonder une guilde coûte des pièces ; ses chefs et officiers invitent, le chef nomme les officiers.</p>
     <h3>Biens et notaire</h3>
     <p>Le notaire (Maître Gaspard, près de la place) tient le registre : achat à la commune ou à un autre joueur, location, mise en vente de vos biens (à tous ou à un joueur précis), mise en location avec une durée et une caution. La caution est gardée par le notaire : elle revient au locataire à la fin du bail, ou au bailleur si le loyer n'est pas payé. Un bien vendu garde son locataire ; vos objets posés vous reviennent.</p>
     <h3>Vie, équipement et potions</h3>
@@ -648,6 +674,14 @@ function executer(action) {
     case "sort4":
     case "sort5":
       lancerSort(Number(action.slice(4)) - 1);
+      break;
+    case "discussion":
+      $("discussion").classList.add("ouverte");
+      $("bouton-discussion").classList.remove("non-lu");
+      $("discussion-saisie").focus();
+      break;
+    case "societe":
+      ouvrirPanneau(action);
       break;
     case "artisanat":
       artisanat.verifierPoste();

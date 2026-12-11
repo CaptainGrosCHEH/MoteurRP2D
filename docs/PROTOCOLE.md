@@ -54,6 +54,9 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `fabriquer` | `recette` | Fabriquer la recette (identifiant reçu dans `recettes`). En cas d'impossibilité, le serveur répond par une `notification` qui dit ce qui manque. |
 | `echange` | `operation`, `cible`, `case`, `quantite`, `montant`, `article` | Échange entre joueurs : `proposer` (cible = `entite:N`, joueur à 3 cases au plus), `accepter` / `refuser` (demande reçue), `offrir` (case du sac, quantité ; tout par défaut), `retirer` (numéro dans son offre), `argent` (montant), `valider`, `annuler`. Toute modification annule les validations ; l'échange se fait quand les deux ont validé. Les copies d'actes ne s'échangent pas. |
 | `boutique` | `operation`, `case`, `quantite`, `prix`, `article` | Étal ouvert (action `boutique`) : le vendeur `ajouter` (case, quantité, prix à l'unité), `retirer` (article), `prix` (article, prix) ; un autre joueur `acheter` (article, quantité) ; `fermer`. |
+| `dire` | `canal`, `texte`, `a` | Parler : `local` (joueurs à `societe.rayon_local` cases), `monde`, `groupe`, `guilde`, `prive` (`a` = nom du personnage, casse ignorée). 200 caractères au plus ; 5 messages d'affilée puis un toutes les 2 secondes. |
+| `groupe` | `operation`, `cible` | `inviter` (cible `entite:N`), `accepter`, `refuser`, `quitter`, `exclure` et `chef` (cible ; chef du groupe seulement). Les groupes ne sont pas sauvegardés. |
+| `guilde` | `operation`, `cible`, `nom` | `fonder` (nom, 3 à 30 caractères, prix `societe.cout_guilde`), `inviter` (chef ou officier), `accepter`, `refuser`, `quitter`, `exclure` (rang inférieur), `promouvoir` / `retrograder` (chef ; promouvoir un officier lui cède la direction). |
 | `lancer` | `sort` | Lancer un sort connu (voir `sorts` dans `personnage`). Refusé en silence pendant sa recharge ; notification si le mana manque ou si aucune cible n'est à portée. |
 | `ping` | `n` | Le serveur répond `pong` avec le même `n`. |
 
@@ -64,13 +67,18 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `compte` | `version_protocole`, `compte`, `nouveau` (compte créé à l'instant), `personnages` [{`id`, `nom`, `carte`}], `max` |
 | `bienvenue` | `entite` (mon personnage), `nom` |
 | `carte` | `nom`, `url` (carte au format Tiled JSON, tilesets intégrés, images sous `/monde/…`) |
-| `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`, `vie` (en %, seulement si blessé)}] |
-| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, attaquer, echanger, boutique, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat, sur les recettes du poste `poste` donné dans l'action), `libelle`, `cible`}] |
+| `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`, `vie` (en %, seulement si blessé), `guilde` (nom)}] |
+| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, attaquer, echanger, inviter_groupe, boutique, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat, sur les recettes du poste `poste` donné dans l'action), `libelle`, `cible`}] |
 | `dialogue` | `nom` (qui parle, facultatif), `texte`, `choix` (liste vide pour un simple message), `saisie` {`min`, `max`} (facultatif : le joueur tape un nombre, renvoyé dans `choix` de `dialogue_suite`) |
 | `combat` | `source`, `cible`, `degats`, `mort`, `soin`, `icone` (sort) : un coup porté ou un sort lancé sur la carte |
 | `echange` | `etat` (demande, attente, ouvert, ferme), `autre` {`id`, `nom`}, `mien` et `sien` {`objets`, `argent`, `valide`}, `raison` (fermé) |
 | `boutique` | `cible`, `nom`, `vendeur`, `gerant` (c'est le sien), `articles` [{`objet`, `quantite`, `prix`, `ref`}] — à l'ouverture et quand il change |
 | `boutique_fermee` | — : étal fermé (ou joueur trop loin) |
+| `parole` | `canal` (local, monde, groupe, guilde, prive, systeme), `de`, `de_id`, `a` (privé), `texte` |
+| `invitation` | `genre` (groupe, guilde), `de`, `guilde` — à accepter ou refuser (60 s) |
+| `groupe` | `chef`, `membres` [{`id`, `nom`, `vie`, `vie_max`, `carte`}] (vide : aucun groupe) |
+| `guilde` | `nom` (vide : aucune), `rang`, `jour`, `membres` [{`id`, `nom`, `rang`, `en_ligne`}], `cout` |
+| `en_ligne` | `joueurs` [{`id`, `nom`}] — personnages en jeu |
 | `sort_lance` | `sort`, `recharge_s` : le sort est parti ; le client affiche sa recharge |
 | `ressources` | `carte`, `epuisees` [numéros des objets Tiled `ressource` épuisés] — à l'arrivée sur une carte et quand la liste change |
 | `fin_dialogue` | — |

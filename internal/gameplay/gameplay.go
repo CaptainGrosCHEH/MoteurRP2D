@@ -73,6 +73,8 @@ type Engine struct {
 	combat     CombatRules
 	respawns   map[zoneKey][]int64 // réapparitions de monstres prévues (temps de jeu)
 	trades     []*trade            // échanges en cours entre joueurs
+	society    SocietyRules
+	groups     []*group
 }
 
 type player struct {
@@ -95,6 +97,11 @@ type player struct {
 	attackWait    float64            // secondes avant de pouvoir frapper de nouveau
 	spellWait     map[string]float64 // secondes avant de relancer chaque sort
 	lastTrade     string
+	chatTokens    float64
+	invites       map[string]*invite // invitations reçues, par genre (groupe, guilde)
+	lastGroup     string
+	lastGuild     string
+	lastOnline    string
 	shop          ecs.EntityID // étal ouvert, ou 0
 	lastShop      string
 }
@@ -103,7 +110,8 @@ type player struct {
 func New(atlas *tilemap.Atlas, lib *events.Library, log *slog.Logger) *Engine {
 	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{}, respawns: map[zoneKey][]int64{},
 		bagSize: DefaultBagSize, chestSize: DefaultChestSize, placement: DefaultPlacementRules, viaNotary: true,
-		combat: CombatRules{Cooldown: 1, BaseDmg: 3, LossPct: 10}}
+		combat:  CombatRules{Cooldown: 1, BaseDmg: 3, LossPct: 10},
+		society: SocietyRules{LocalRange: 12, World: true, GroupMax: 6, GuildCost: 100}}
 }
 
 // SetBus relie le moteur au bus d'événements (joueur_entre, joueur_sort,
@@ -126,7 +134,7 @@ func (e *Engine) publish(ctx *sim.Context, name string, data bus.Data) {
 // Join : le personnage entre dans le monde (connexion). Les événements
 // automatiques de sa carte se déclenchent.
 func (e *Engine) Join(ctx *sim.Context, id ecs.EntityID, out Player) {
-	p := &player{out: out, arrivalPending: true}
+	p := &player{out: out, arrivalPending: true, chatTokens: chatBurst, invites: map[string]*invite{}}
 	e.ensureInventory(ctx.World, id)
 	e.ensureMoney(ctx, id)
 	e.ensureCharacter(ctx.World, id)
@@ -147,6 +155,7 @@ func (e *Engine) Leave(ctx *sim.Context, id ecs.EntityID) {
 	if _, ok := e.players[id]; !ok {
 		return
 	}
+	e.leaveGroup(id, core.NameOf(ctx.World, id)+" s'est déconnecté et quitte le groupe.")
 	delete(e.players, id)
 	e.publish(ctx, bus.PlayerLeave, bus.Data{"entite": uint64(id), "nom": core.NameOf(ctx.World, id)})
 }
@@ -206,6 +215,7 @@ func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
 		}
 	}
 	list = append(list, e.tradeActions(w, id, pos)...)
+	list = append(list, e.groupActions(w, id, pos)...)
 	ecs.Each2(w, func(other ecs.EntityID, d *core.Dialogue, op *core.Position) {
 		if other == id || op.Carte != pos.Carte || math.Hypot(op.X-pos.X, op.Y-pos.Y) > entityRange {
 			return
@@ -255,6 +265,10 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 	}
 	if !allowed {
 		p.out.Send(protocol.Erreur{Type: protocol.TypeErreur, Message: "action impossible ici"})
+		return
+	}
+	if action == ActionInviteGroup {
+		e.GroupOp(ctx, id, protocol.ClientMessage{Type: protocol.TypeGroupe, Operation: "inviter", Cible: target})
 		return
 	}
 	if action == ActionTrade || action == ActionShop {
@@ -536,6 +550,7 @@ func (e *Engine) System() sim.System {
 		w := ctx.World
 		e.now = ctx.Clock.GameTimeMs()
 		e.tradeTick(ctx)
+		e.societyTick(ctx)
 		for _, id := range sortedPlayers(e.players) {
 			p := e.players[id]
 			pos := ecs.Get[core.Position](w, id)
@@ -568,6 +583,9 @@ func (e *Engine) System() sim.System {
 			e.sendCharacter(w, id, p)
 			e.sendResources(w, p, pos.Carte)
 			e.sendShop(w, id, p)
+			e.sendGroup(w, id, p)
+			e.sendGuild(w, id, p)
+			e.sendOnline(w, p)
 		}
 	}}
 }

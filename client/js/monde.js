@@ -282,6 +282,12 @@ export class SceneMonde extends Phaser.Scene {
       }
       ent.sprite = e.sprite;
       this.majJauge(ent, e.vie);
+      // Nom (et guilde) des personnages.
+      const nom = e.guilde ? `${e.nom}\n‹${e.guilde}›` : e.nom;
+      if (ent.etiquette && e.nom && ent.nom !== nom && !e.sprite?.startsWith("monstre:")) {
+        ent.etiquette.setText(nom);
+        ent.nom = nom;
+      }
       if (e.sprite === "arbre" && ent.variante !== e.variante) {
         ent.variante = e.variante;
         ent.image.setScale(0.6 + 0.12 * (e.variante ?? 0));
@@ -319,6 +325,22 @@ export class SceneMonde extends Phaser.Scene {
     ent.jauge.clear().setVisible(true);
     ent.jauge.fillStyle(0x000000, 0.6).fillRect(-l / 2 - 1, y - 1, l + 2, 5);
     ent.jauge.fillStyle(vie < 30 ? 0xff3b30 : 0xd9534f, 1).fillRect(-l / 2, y, (l * vie) / 100, 3);
+  }
+
+  // Bulle de parole au-dessus d'un personnage (canal local).
+  bulle(id, texte) {
+    const ent = this.entites.get(id);
+    if (!ent) return;
+    ent.bulle?.destroy();
+    const court = texte.length > 80 ? texte.slice(0, 77) + "…" : texte;
+    const t = this.add.text(0, ent.etiquette?.text?.includes("\n") ? -62 : -48, court, {
+      fontFamily: "system-ui, sans-serif", fontSize: "12px", color: "#111111",
+      backgroundColor: "#f4f1e8", padding: { x: 6, y: 4 }, wordWrap: { width: 180 }, align: "center",
+    }).setOrigin(0.5, 1).setResolution(2);
+    ent.conteneur.add(t);
+    this.miniCarte?.ignore(t);
+    ent.bulle = t;
+    this.time.delayedCall(4500, () => { if (ent.bulle === t) { t.destroy(); ent.bulle = null; } });
   }
 
   // Un coup porté ou un sort (message « combat ») : projectile éventuel,
@@ -394,14 +416,14 @@ export class SceneMonde extends Phaser.Scene {
     const enfants = [image];
     let etiquette = null;
     if (e.nom && e.sprite !== "arbre") {
-      etiquette = this.add.text(0, -28, e.nom, {
+      etiquette = this.add.text(0, -28, e.guilde ? `${e.nom}\n‹${e.guilde}›` : e.nom, {
         fontFamily: "system-ui, sans-serif", fontSize: "11px", color: "#ffffff",
-        stroke: "#000000", strokeThickness: 3,
+        stroke: "#000000", strokeThickness: 3, align: "center",
       }).setOrigin(0.5, 1).setResolution(2);
       enfants.push(etiquette);
     }
     const conteneur = this.add.container(x, y, enfants);
-    const ent = { conteneur, image, etiquette, cibleX: x, cibleY: y, variante: -1 };
+    const ent = { conteneur, image, etiquette, cibleX: x, cibleY: y, variante: -1, nom: e.guilde ? `${e.nom}\n‹${e.guilde}›` : e.nom };
     if (this.miniCarte && etiquette) this.miniCarte.ignore(etiquette);
     if (e.id === this.moi) {
       this.cameras.main.startFollow(conteneur, true, 0.15, 0.15);

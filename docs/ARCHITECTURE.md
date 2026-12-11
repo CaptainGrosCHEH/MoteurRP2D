@@ -152,7 +152,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 4 | Actions + événements | terminé (PR #5) |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (PR #13) |
-| 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (PR #16), 7d immobilier entre joueurs (branche `etape-7d-immobilier-joueurs`) ; à venir : 7e société |
+| 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (PR #16), 7d immobilier entre joueurs (PR #17), 7e société (branche `etape-7e-societe`) |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
 | 9 | Mode créateur en jeu | à faire |
 | 10 | Bots Ollama (optionnel) | à faire |
@@ -546,6 +546,28 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   regroupe commune et particuliers ; « Vendre un de mes biens », « Retirer une offre de
   vente ». Bus : `bien_vendu`.
 
+### Étape 7e — ce qui existe (société)
+
+- **Discussion** : canaux local (rayon réglable, bulle au-dessus du personnage), monde
+  (désactivable), groupe, guilde, privé (par nom, casse ignorée) ; texte nettoyé
+  (caractères de contrôle, espaces), 200 caractères, anti-flood (5 messages puis un
+  toutes les 2 s). Tout est écrit dans le journal du serveur (« discussion ») pour la
+  modération ; événement `parole` sur le bus.
+- **Groupes** (en mémoire, le temps de la session) : invitation (action près d'un
+  joueur ou panneau Société), chef qui invite, exclut, passe la main ; taille
+  maximale ; un joueur qui se déconnecte quitte son groupe. Le panneau montre la vie
+  et la carte des membres.
+- **Guildes** (sauvegardées : entité `core.guilde`, composant `core.membre` sur chaque
+  personnage) : fondation payante (pièces retirées), rangs chef / officier / membre,
+  invitations (chef et officiers, sans condition de distance), exclusion d'un rang
+  inférieur, promotion et rétrogradation par le chef (promouvoir un officier lui cède
+  la direction), départ (le plus gradé reprend la direction ; une guilde vide
+  disparaît). Le nom de la guilde s'affiche sous celui du personnage.
+- Invitations : une par genre, valables 60 s.
+- Client : journal de discussion en bas à gauche (Entrée pour parler, raccourcis
+  /m /g /gu /c /l ; sur smartphone, bouton 💬 avec pastille de non-lu), panneau Société
+  (touche G), bandeau d'invitation.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -566,6 +588,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   Immobilier, étape 7. Transferts d'argent entre joueurs (don, paiement) : étape 7.
 - Permis et pièces d'identité dans le registre ; menus du notaire de plus de 8 biens
   (pagination).
+- Société : banque et coffre de guilde, terres de guilde, partage du butin en groupe,
+  sourdine et signalement, canal commerce, emotes.
 - Combat entre joueurs (zones, consentement, prison), objets au sol, expérience et
   niveaux, monstres sur d'autres cartes (donjons), ciblage manuel, sorts de zone,
   écoles de magie et apprentissage auprès d'un maître.
@@ -696,6 +720,10 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   (pas de ciblage manuel pour l'instant) ; recharges non sauvegardées.
 - 2026-12-10 — Économie 7c : un seul mécanisme d'échange sert au don, au paiement et
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
+- 2026-12-11 — Société 7e : les groupes ne survivent pas à un redémarrage (ils durent
+  une session de jeu), les guildes si. Pas encore de modération (sourdine,
+  signalement) : elle viendra avec l'administration (étape 8), le journal du serveur
+  garde déjà tout.
 - 2026-12-11 — Immobilier 7d : la caution est gardée par le notaire (séquestre
   traçable dans le grand livre, pas de pièces qui disparaissent) ; un bien vendu garde
   son locataire ; seul le locataire peut quitter un bail à durée fixe avant son terme.

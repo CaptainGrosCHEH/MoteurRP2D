@@ -325,6 +325,16 @@ kbd:empty { display: none; }
   /* Le bandeau passe sous la barre de menu, les messages en dessous. */
   #hud { font-size: 12px; padding: 6px 10px; top: calc(62px + env(safe-area-inset-top)); }
   #hud-vie .jauge, #hud-mana .jauge { width: 60px; }
+  /* Discussion : repliée derrière un bouton, au-dessus du joystick. */
+  body #bouton-discussion {
+    display: block; position: absolute; right: 12px; top: calc(66px + env(safe-area-inset-top));
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(0, 0, 0, 0.6); font-size: 20px;
+  }
+  body #bouton-discussion.non-lu::after { content: ""; position: absolute; right: 4px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #ff5a4f; }
+  body #discussion { display: none; left: 10px; right: 10px; width: auto; top: calc(116px + env(safe-area-inset-top)); bottom: auto; z-index: 25; }
+  body #discussion.ouverte { display: flex; }
+  body #discussion-journal { max-height: 140px; background: rgba(0, 0, 0, 0.6); }
   #sorts { right: 76px; bottom: calc(20px + env(safe-area-inset-bottom)); flex-direction: column-reverse; }
   #sorts button { width: 46px; height: 46px; font-size: 20px; }
   #messages { top: calc(180px + env(safe-area-inset-top)); }
@@ -443,6 +453,59 @@ details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; 
   color: var(--texte);
 }
 #dialogue-saisie button { padding: 8px 14px; border: 0; border-radius: 6px; background: #c9a96a; color: #111; font-weight: 600; }
+
+/* Discussion */
+#discussion {
+  position: absolute;
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+#discussion-journal {
+  max-height: 170px;
+  overflow-y: auto;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 2px #000;
+}
+#discussion-journal:empty { display: none; }
+#discussion-journal .ligne { padding: 1px 0; overflow-wrap: anywhere; }
+#discussion-journal .qui { font-weight: 600; }
+#discussion-journal .canal-monde .qui { color: #ffd27a; }
+#discussion-journal .canal-groupe .qui { color: #8fd3ff; }
+#discussion-journal .canal-guilde .qui { color: #9be36b; }
+#discussion-journal .canal-prive { color: #e7b6ff; cursor: pointer; }
+#discussion-journal .canal-systeme { color: var(--discret); font-style: italic; }
+#discussion-form { display: flex; gap: 4px; }
+#discussion-form select, #discussion-form input {
+  padding: 5px 6px; border: 1px solid #4a556b; border-radius: 4px; background: rgba(17, 21, 29, 0.85); color: var(--texte); font: inherit;
+}
+#discussion-form input { flex: 1; min-width: 0; }
+#bouton-discussion { display: none; }
+#invitation {
+  position: absolute;
+  top: calc(70px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: rgba(20, 26, 38, 0.95);
+  z-index: 30;
+  max-width: calc(100vw - 20px);
+}
+#invitation p { margin: 0 0 8px; }
+#invitation .une-invitation + .une-invitation { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.15); }
+#invitation .boutons { display: flex; gap: 8px; }
+#invitation .boutons button { padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: var(--texte); font: inherit; }
+#invitation .boutons button.fabriquer { border: 0; background: var(--accent); color: white; }
+#panneau-contenu .champs input[type="text"] { flex: 1; padding: 5px 6px; border: 1px solid #4a556b; border-radius: 4px; background: #11151d; color: var(--texte); font: inherit; }
+#panneau-contenu .champs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
 /* Échange et étal */
 #panneau-contenu input.petit { width: 70px; padding: 4px 6px; border: 1px solid #4a556b; border-radius: 4px; background: #11151d; color: var(--texte); font: inherit; }
