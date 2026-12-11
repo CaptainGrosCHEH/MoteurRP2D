@@ -80,3 +80,14 @@ func TestConcurrentCreation(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCreatorRole(t *testing.T) {
+	if !accounts.ValidRole(accounts.RoleCreator) || accounts.RoleLevel(accounts.RoleCreator) != 0 {
+		t.Fatal("créateur : rôle valide, sans pouvoir de modération")
+	}
+	for role, want := range map[string]bool{accounts.RolePlayer: false, accounts.RoleModerator: false, accounts.RoleCreator: true, accounts.RoleAdmin: true} {
+		if accounts.CanCreate(role) != want {
+			t.Errorf("%s : %v", role, !want)
+		}
+	}
+}

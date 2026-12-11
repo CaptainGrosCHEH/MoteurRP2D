@@ -437,7 +437,7 @@ func (s *Server) SetAccountRole(key, role string) {
 	if sess := s.byAccount[key]; sess != nil {
 		sess.role = role
 		limit := int64(maxMessageSize)
-		if role == accounts.RoleAdmin {
+		if accounts.CanCreate(role) {
 			limit = maxAdminMessage
 		}
 		sess.conn.SetReadLimit(limit)

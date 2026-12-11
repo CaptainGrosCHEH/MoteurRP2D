@@ -156,7 +156,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
 | 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (PR #25) |
 | 10 | Bots Ollama (optionnel) | **annulé** (décision du 11/12/2026) |
-| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (PR #29), 11e donjons (PR #30), 11f saisons et météo (PR #31), 11g identité et permis (PR #32), 11h besoins des PNJ (branche `etape-11h-besoins-pnj`) ; à venir : 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
+| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (PR #29), 11e donjons (PR #30), 11f saisons et météo (PR #31), 11g identité et permis (PR #32), 11h besoins des PNJ (PR #33), 11i rôle créateur, portes et propriétés en jeu (branche `etape-11i-role-createur`) ; à venir : 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
 
 ### Étape 1 — ce qui existe
 
@@ -843,6 +843,18 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   `hooks.lua`) et se fatigue, Odon a soif (fruit), Minou réclame de la viande.
 - Administration : colonne « Besoins » et besoin en cours dans l'onglet PNJ.
 
+### Étape 11i — ce qui existe (rôle créateur, portes et propriétés en jeu)
+
+- Rôle de compte **`createur`** (`accounts.CanCreate`) : mode créateur en jeu (objets,
+  tuiles, scripts) sans modération ni interface d'administration ; les administrateurs
+  le gardent. Choix du rôle dans l'onglet Comptes et par `-role "Nom=createur"`.
+- **Portes** modifiables en jeu : carte et point cibles vérifiés (points de la carte
+  cible proposés dans le formulaire), `niveau_min`, `permis`. Un point qui sert
+  d'arrivée à une porte ne peut être supprimé ni renommé (le démarrage échouerait).
+- **Propriétés** modifiables en jeu : type, prix, loyer, carte intérieure vérifiés ;
+  un bien posé crée son entité (à vendre ou à louer aussitôt), le prix et le loyer d'un
+  bien de la commune suivent la carte ; un bien vendu ou loué ne se supprime pas.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - ~~Météo et saisons~~ : fait à l'étape 11f.
@@ -997,6 +1009,10 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
 - 2026-12-11 — Bots Ollama (étape 10) annulés. Étape 11 : toutes les tâches
   reportées, découpées en 11a à 11j (une PR chacune).
+- 2026-12-11 — Rôle créateur 11i : rôle à part, hors de l'échelle de modération (un
+  créateur ne modère pas, un modérateur ne construit pas) ; les portes et propriétés,
+  laissées à Tiled en 9a, s'éditent en jeu avec les gardes qui manquaient (point
+  d'arrivée protégé, bien vendu protégé).
 - 2026-12-11 — Besoins des PNJ 11h : quelques besoins déclarés par PNJ plutôt
   qu'un modèle complet (faim, soif, sommeil pour tous) ; ils interrompent l'emploi du
   temps mais jamais le sommeil, et les joueurs peuvent les combler (lien social simple

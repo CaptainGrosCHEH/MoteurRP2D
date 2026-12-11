@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
@@ -28,18 +29,20 @@ import (
 // EventMapEdited : une carte a été modifiée {carte, op, objet, classe, par}.
 const EventMapEdited = "carte_modifiee"
 
-// creatorRole : rôle requis.
-const creatorRole = "admin"
-
 // suggestions : liste de valeurs proposées pour une propriété.
 var creatorSuggestions = map[string]string{
-	"ressource.produit":     "objets",
-	"ressource.outil":       "outils",
-	"coffre.cle":            "cles",
-	"zone_monstres.monstre": "monstres",
-	"apparition_pnj.pnj":    "pnj",
-	"evenement.script":      "evenements",
-	"poste.tag":             "postes",
+	"ressource.produit":          "objets",
+	"ressource.outil":            "outils",
+	"coffre.cle":                 "cles",
+	"zone_monstres.monstre":      "monstres",
+	"apparition_pnj.pnj":         "pnj",
+	"evenement.script":           "evenements",
+	"poste.tag":                  "postes",
+	"porte.carte_cible":          "cartes",
+	"porte.point_cible":          "points",
+	"porte.permis":               "permis",
+	"ressource.permis":           "permis",
+	"propriete.carte_interieure": "cartes",
 }
 
 // SetCreatorHistory : dossier où archiver les cartes avant modification.
@@ -52,8 +55,8 @@ func (e *Engine) CreatorOp(ctx *sim.Context, id ecs.EntityID, msg protocol.Clien
 	if p == nil || op == nil {
 		return
 	}
-	if p.role != creatorRole {
-		e.notify(id, "Le mode créateur est réservé aux administrateurs.")
+	if !accounts.CanCreate(p.role) {
+		e.notify(id, "Le mode créateur est réservé aux créateurs et aux administrateurs.")
 		return
 	}
 	w := ctx.World
@@ -92,11 +95,16 @@ func (e *Engine) CreatorOp(ctx *sim.Context, id ecs.EntityID, msg protocol.Clien
 	class := op.Classe
 	if o := m.ObjectByID(op.Objet); o != nil && op.Op != "ajouter" {
 		class = o.Class
-		if op.Op == "supprimer" {
-			if err := e.canDelete(w, m, o); err != nil {
-				e.sendCreator(w, id, false, 0, "", err.Error())
-				return
-			}
+		var err error
+		switch {
+		case op.Op == "supprimer":
+			err = e.canDelete(w, m, o)
+		case o.Class == tilemap.ClassPoint && strings.TrimSpace(op.Nom) != o.Name:
+			err = e.pointInUse(m, o)
+		}
+		if err != nil {
+			e.sendCreator(w, id, false, 0, "", err.Error())
+			return
 		}
 	}
 	nm, oid, err := tilemap.ApplyEdit(m, edit, e.creatorHistory, func(nm *tilemap.Map, oid int) error {
@@ -139,8 +147,39 @@ func (e *Engine) CreatorOp(ctx *sim.Context, id ecs.EntityID, msg protocol.Clien
 	}
 }
 
-// canDelete refuse de supprimer un coffre qui contient encore des objets.
+// pointInUse : un point d'arrivée de porte (de n'importe quelle carte) ne
+// se supprime ni ne se renomme : la porte ne mènerait plus nulle part.
+func (e *Engine) pointInUse(m *tilemap.Map, o *tilemap.Object) error {
+	for _, name := range e.atlas.Names() {
+		other, _ := e.atlas.Get(name)
+		for _, d := range other.ObjectsOf(tilemap.ClassDoor) {
+			if d.Str("carte_cible") == m.Name && d.Str("point_cible") == o.Name {
+				return fmt.Errorf("le point « %s » est l'arrivée de la porte « %s » (carte %s) : modifiez d'abord la porte", o.Name, d.Name, name)
+			}
+		}
+	}
+	return nil
+}
+
+// canDelete refuse de supprimer un coffre qui contient encore des objets,
+// ou un bien qui appartient à un joueur ou est loué.
 func (e *Engine) canDelete(w *ecs.World, m *tilemap.Map, o *tilemap.Object) error {
+	if o.Class == tilemap.ClassPoint {
+		return e.pointInUse(m, o)
+	}
+	if o.Class == tilemap.ClassProperty {
+		var err error
+		ecs.Each2(w, func(_ ecs.EntityID, p *core.Propriete, t *core.Titre) {
+			if p.Carte == m.Name && p.Objet == o.ID && (t.Proprietaire != 0 || t.Locataire != 0) {
+				who := t.Proprietaire
+				if who == 0 {
+					who = t.Locataire
+				}
+				err = fmt.Errorf("« %s » appartient à %s ou est loué : il ne peut pas être supprimé", o.Name, core.NameOf(w, who))
+			}
+		})
+		return err
+	}
 	if o.Class != tilemap.ClassChest {
 		return nil
 	}
@@ -209,6 +248,45 @@ func (e *Engine) checkObject(m *tilemap.Map, o *tilemap.Object) error {
 		if !strings.HasPrefix(o.Str("tag"), "poste:") {
 			return fmt.Errorf("le tag d'un poste commence par « poste: »")
 		}
+	case tilemap.ClassDoor:
+		target := m
+		if name := o.Str("carte_cible"); name != m.Name {
+			var ok bool
+			if target, ok = e.atlas.Get(name); !ok {
+				return fmt.Errorf("carte cible %q introuvable", name)
+			}
+		}
+		p, ok := target.Point(o.Str("point_cible"))
+		if !ok {
+			return fmt.Errorf("point %q introuvable dans la carte %s", o.Str("point_cible"), target.Name)
+		}
+		if target.Name == m.Name && slices.Contains(o.Cells, p.Cell()) {
+			return fmt.Errorf("le point d'arrivée est sur la porte elle-même")
+		}
+		if o.Int("niveau_min") < 0 {
+			return fmt.Errorf("niveau_min ne peut être négatif")
+		}
+	case tilemap.ClassProperty:
+		if !slices.Contains(tilemap.EnumValues("type_propriete"), o.Str("type")) {
+			return fmt.Errorf("type %q inconnu (%s)", o.Str("type"), strings.Join(tilemap.EnumValues("type_propriete"), ", "))
+		}
+		in := o.Str("carte_interieure")
+		if o.Str("type") == "maison" && in == "" {
+			return fmt.Errorf("une maison demande sa carte_interieure")
+		}
+		if _, ok := e.atlas.Get(in); in != "" && !ok {
+			return fmt.Errorf("carte intérieure %q introuvable", in)
+		}
+		if in == m.Name {
+			return fmt.Errorf("la carte intérieure ne peut être la carte du bien elle-même")
+		}
+		if o.Int("prix") < 0 || o.Int("loyer") < 0 {
+			return fmt.Errorf("prix et loyer ne peuvent être négatifs")
+		}
+	}
+	if pm := o.Str("permis"); pm != "" && (o.Class == tilemap.ClassDoor || o.Class == tilemap.ClassResource) &&
+		pm != core.DocIdentity && (e.mods == nil || e.mods.Permit(pm) == nil) {
+		return fmt.Errorf("permis %q inconnu (« module.id », ou identite)", pm)
 	}
 	return nil
 }
@@ -252,6 +330,51 @@ func (e *Engine) syncMap(ctx *sim.Context, m *tilemap.Map) {
 	}
 	for _, warn := range e.InitNPCs(w) {
 		e.log.Warn(warn)
+	}
+	e.syncProperties(w, m)
+}
+
+// syncProperties : biens ajoutés, modifiés ou supprimés en mode créateur.
+// Le prix et le loyer d'un bien de la commune suivent la carte (le loyer
+// seulement s'il n'est pas loué).
+func (e *Engine) syncProperties(w *ecs.World, m *tilemap.Map) {
+	known := map[int]ecs.EntityID{}
+	var gone []ecs.EntityID
+	ecs.Each(w, func(id ecs.EntityID, p *core.Propriete) {
+		if p.Carte != m.Name {
+			return
+		}
+		if o := m.ObjectByID(p.Objet); o == nil || o.Class != tilemap.ClassProperty {
+			if t := ecs.Get[core.Titre](w, id); t == nil || (t.Proprietaire == 0 && t.Locataire == 0) {
+				gone = append(gone, id)
+			}
+			return
+		}
+		known[p.Objet] = id
+	})
+	for _, id := range gone {
+		w.Destroy(id)
+	}
+	for _, o := range m.ObjectsOf(tilemap.ClassProperty) {
+		desc := core.Propriete{Carte: m.Name, Objet: o.ID, Nom: o.Name, Type: o.Str("type"), Interieur: o.Str("carte_interieure")}
+		id, ok := known[o.ID]
+		if !ok {
+			id = w.NewEntity()
+			ecs.Add(w, id, desc)
+			ecs.Add(w, id, core.Nom{Valeur: o.Name})
+			ecs.Add(w, id, core.Titre{Prix: o.Int("prix"), Loyer: o.Int("loyer")})
+			continue
+		}
+		*ecs.Get[core.Propriete](w, id) = desc
+		if n := ecs.Get[core.Nom](w, id); n != nil {
+			n.Valeur = o.Name
+		}
+		if t := ecs.Get[core.Titre](w, id); t != nil && t.Proprietaire == 0 {
+			t.Prix = o.Int("prix")
+			if t.Locataire == 0 {
+				t.Loyer = o.Int("loyer")
+			}
+		}
 	}
 }
 
@@ -368,6 +491,12 @@ func (e *Engine) creatorSuggestionLists() map[string][]string {
 		s["conditions_lua"] = e.mods.ConditionNames()
 	}
 	s["cartes"] = e.atlas.Names()
+	s["permis"] = []string{core.DocIdentity}
+	if e.mods != nil {
+		for _, p := range e.mods.Permits() {
+			s["permis"] = append(s["permis"], p.ID)
+		}
+	}
 	for _, n := range e.atlas.Names() {
 		m, _ := e.atlas.Get(n)
 		s["points/"+n] = m.PointNames()

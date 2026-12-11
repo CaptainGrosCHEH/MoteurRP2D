@@ -38,9 +38,13 @@ const (
 	RolePlayer    = "joueur"
 	RoleModerator = "moderateur"
 	RoleAdmin     = "admin"
+	// RoleCreator : bâtisseur du monde (mode créateur en jeu), sans pouvoir
+	// de modération ni accès à l'administration.
+	RoleCreator = "createur"
 )
 
-// RoleLevel : 0 joueur, 1 modérateur, 2 administrateur.
+// RoleLevel : 0 joueur (et créateur), 1 modérateur, 2 administrateur :
+// niveau de modération et d'administration.
 func RoleLevel(role string) int {
 	switch role {
 	case RoleAdmin:
@@ -53,8 +57,12 @@ func RoleLevel(role string) int {
 
 // ValidRole indique si le rôle existe.
 func ValidRole(role string) bool {
-	return role == RolePlayer || role == RoleModerator || role == RoleAdmin
+	return role == RolePlayer || role == RoleModerator || role == RoleAdmin || role == RoleCreator
 }
+
+// CanCreate indique si le rôle ouvre le mode créateur (cartes, tuiles,
+// événements) : créateur ou administrateur.
+func CanCreate(role string) bool { return role == RoleCreator || role == RoleAdmin }
 
 // Forever : date d'un bannissement définitif.
 var Forever = time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)

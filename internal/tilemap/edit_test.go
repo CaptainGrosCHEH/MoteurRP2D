@@ -84,7 +84,6 @@ func TestApplyEdit(t *testing.T) {
 		{Op: "ajouter", Class: ClassDoor, Name: "x", X: 1, Y: 1},
 		{Op: "ajouter", Class: ClassResource, Name: "x", X: 1, Y: 1, Props: map[string]any{"produit": "a.b", "stock": "beaucoup"}},
 		{Op: "ajouter", Class: ClassResource, Name: "x", X: 1, Y: 1}, // produit obligatoire
-		{Op: "supprimer", ID: 1}, // la porte de la maison
 		{Op: "modifier", ID: 9999},
 	} {
 		if _, _, err := ApplyEdit(nm3, bad, "", nil); err == nil {

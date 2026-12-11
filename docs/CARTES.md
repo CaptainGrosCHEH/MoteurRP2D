@@ -90,9 +90,14 @@ reviennent dans son sac.
 
 ## Modifier les objets depuis le jeu
 
-Le **mode créateur** (administrateurs, bouton 🏗️ ou touche K en jeu) pose, déplace,
-modifie et supprime les objets `coffre`, `ressource`, `evenement`, `apparition_pnj`
-(PNJ nommés `module.id`), `poste`, `point`, `zone`, `obstacle` et `zone_monstres`. Il
+Le **mode créateur** (rôle `createur` ou administrateurs, bouton 🏗️ ou touche K en jeu)
+pose, déplace, modifie et supprime les objets `coffre`, `ressource`, `evenement`,
+`apparition_pnj` (PNJ nommés `module.id`), `poste`, `point`, `zone`, `obstacle`,
+`zone_monstres`, `zone_jcj`, `banque`, `porte` et `propriete`. Une porte doit mener à
+un point existant (les points de la carte cible sont proposés) ; un point d'arrivée de
+porte ne se supprime ni ne se renomme. Un bien posé est aussitôt à vendre ou à louer
+(prix et loyer de la commune suivent la carte) ; un bien vendu ou loué ne se supprime
+pas. Il
 réécrit le fichier `.tmj` comme Tiled le ferait (le reste du fichier est inchangé) et
 archive l'ancienne version dans `historique-cartes/`. Le mode **🖌️ Tuiles** peint
 aussi les calques de tuiles ; il demande un format de calque **CSV** (celui par défaut)

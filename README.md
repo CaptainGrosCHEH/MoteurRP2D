@@ -122,8 +122,9 @@ moteurrp2d -config config.json -role "Aldric=admin"
 
 | Rôle | Peut |
 |---|---|
+| `createur` | en jeu seulement : le **mode créateur** (🏗️, touche K) — objets des cartes, portes, propriétés, tuiles, scripts d'événements ; pas d'accès à cette interface ni de modération |
 | `moderateur` | voir l'état du serveur, les joueurs en jeu et la discussion ; expulser, rendre muet, bannir (sauf modérateurs et administrateurs) ; annoncer |
-| `admin` | tout cela, plus : donner objets et pièces, téléporter, changer les rôles, voir les transactions et le journal, activer les modules et leurs réglages (enregistrés dans `config.json`, rechargés à chaud), sauvegarder, **éditer les données**, piloter les PNJ, **console Lua** |
+| `admin` | tout cela (créateur compris), plus : donner objets et pièces, téléporter, changer les rôles, voir les transactions et le journal, activer les modules et leurs réglages (enregistrés dans `config.json`, rechargés à chaud), sauvegarder, **éditer les données**, piloter les PNJ, **console Lua** |
 
 L'onglet **Données** (administrateurs) édite les fichiers des modules (objets, recettes,
 effets, sorts, monstres, ferme, PNJ, `module.json`) avec des formulaires, et les événements
