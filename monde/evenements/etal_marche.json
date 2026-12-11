@@ -33,6 +33,11 @@
         {"donner": {"objet": "base.cabane"}},
         {"message": "À monter sur un terrain constructible !", "nom": "Marchande"}
       ]},
+      {"texte": "Un étal de marchand (50 pièces)", "commandes": [
+        {"payer": {"montant": 50, "motif": "achat d'un étal de marchand"}},
+        {"donner": {"objet": "commerce.etal"}},
+        {"message": "Posez-le chez vous et vendez ce que vous voulez !", "nom": "Marchande"}
+      ]},
       {"texte": "Rien, merci"}
     ]}
   ]

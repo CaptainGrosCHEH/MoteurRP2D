@@ -1,0 +1,6 @@
+{
+  "recettes": [
+    {"id": "etal", "nom": "Étal de marchand", "resultat": "commerce.etal",
+     "ingredients": [{"objet": "artisanat.planche", "quantite": 6}], "poste": "poste:etabli"}
+  ]
+}

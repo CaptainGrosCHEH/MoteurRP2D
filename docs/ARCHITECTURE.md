@@ -152,7 +152,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 4 | Actions + événements | terminé (PR #5) |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (PR #13) |
-| 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (branche `etape-7b-magie`) ; à venir : 7c économie entre joueurs, 7d immobilier entre joueurs, 7e société |
+| 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (branche `etape-7c-economie-joueurs`) ; à venir : 7d immobilier entre joueurs, 7e société |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
 | 9 | Mode créateur en jeu | à faire |
 | 10 | Bots Ollama (optionnel) | à faire |
@@ -507,6 +507,25 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   animée ; coût), projectile du sort et halo, soins en vert, sorts connus dans le
   panneau Personnage.
 
+### Étape 7c — ce qui existe (économie entre joueurs)
+
+- **Échange** entre deux joueurs proches (3 cases) : demande (30 s pour répondre),
+  offres d'objets et de pièces de chaque côté, validation des deux (toute
+  modification l'annule), exécution tout ou rien (objets encore là, place dans les
+  sacs, argent par le grand livre). Fermé si l'un s'éloigne ou part. Sert aussi à
+  donner ou à payer.
+- **Étals** : un objet `posable` de tag `commerce`, posé sur son bien, reçoit un
+  `core.boutique` ; son propriétaire y met des objets au prix choisi, retire, change les
+  prix ; les autres achètent, l'argent va directement au vendeur (même absent), qui est
+  prévenu s'il est en jeu. Un étal garni ne se ramasse pas ; en fin de location, il
+  revient avec ses articles s'il y a la place.
+- Les copies d'actes (objets avec référence au registre) ne s'échangent ni ne se
+  vendent.
+- Bus : `echange_conclu`, `achat_etal`. Protocole : `echange`, `boutique`,
+  `boutique_fermee`.
+- Module **commerce** : étal de marchand (établi, ou 50 pièces au marché).
+- Client : fenêtres Échange et Étal (gestion ou achat).
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -655,5 +674,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - 2026-12-10 — Magie 7b : la recharge des sorts est en secondes réelles (combat), les
   autres durées en temps de jeu ; un sort offensif vise le monstre le plus proche
   (pas de ciblage manuel pour l'instant) ; recharges non sauvegardées.
+- 2026-12-10 — Économie 7c : un seul mécanisme d'échange sert au don, au paiement et
+  au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

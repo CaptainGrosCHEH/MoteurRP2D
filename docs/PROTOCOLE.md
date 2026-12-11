@@ -52,6 +52,8 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `dialogue_suite` | `choix` | Continuer après un message, ou choisir une option (numéro à partir de 0). |
 | `objet` | `operation`, `case`, `vers`, `emplacement`, `quantite` | Opérations : `utiliser` (case du sac ; pour un document : le lire), `equiper` (case), `desequiper` (emplacement), `jeter` (case, quantite ; tout par défaut), `ranger` (case → vers, dans le sac), `prendre` (case du coffre ouvert → sac), `deposer` (case du sac → coffre ouvert), `poser` (case du sac → case `x`, `y` de la carte, voisine du personnage, sur un bien dont il est propriétaire ou locataire), `fermer_conteneur`. |
 | `fabriquer` | `recette` | Fabriquer la recette (identifiant reçu dans `recettes`). En cas d'impossibilité, le serveur répond par une `notification` qui dit ce qui manque. |
+| `echange` | `operation`, `cible`, `case`, `quantite`, `montant`, `article` | Échange entre joueurs : `proposer` (cible = `entite:N`, joueur à 3 cases au plus), `accepter` / `refuser` (demande reçue), `offrir` (case du sac, quantité ; tout par défaut), `retirer` (numéro dans son offre), `argent` (montant), `valider`, `annuler`. Toute modification annule les validations ; l'échange se fait quand les deux ont validé. Les copies d'actes ne s'échangent pas. |
+| `boutique` | `operation`, `case`, `quantite`, `prix`, `article` | Étal ouvert (action `boutique`) : le vendeur `ajouter` (case, quantité, prix à l'unité), `retirer` (article), `prix` (article, prix) ; un autre joueur `acheter` (article, quantité) ; `fermer`. |
 | `lancer` | `sort` | Lancer un sort connu (voir `sorts` dans `personnage`). Refusé en silence pendant sa recharge ; notification si le mana manque ou si aucune cible n'est à portée. |
 | `ping` | `n` | Le serveur répond `pong` avec le même `n`. |
 
@@ -63,9 +65,12 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `bienvenue` | `entite` (mon personnage), `nom` |
 | `carte` | `nom`, `url` (carte au format Tiled JSON, tilesets intégrés, images sous `/monde/…`) |
 | `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`, `vie` (en %, seulement si blessé)}] |
-| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, attaquer, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat, sur les recettes du poste `poste` donné dans l'action), `libelle`, `cible`}] |
+| `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, attaquer, echanger, boutique, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat, sur les recettes du poste `poste` donné dans l'action), `libelle`, `cible`}] |
 | `dialogue` | `nom` (qui parle, facultatif), `texte`, `choix` (liste vide pour un simple message), `saisie` {`min`, `max`} (facultatif : le joueur tape un nombre, renvoyé dans `choix` de `dialogue_suite`) |
 | `combat` | `source`, `cible`, `degats`, `mort`, `soin`, `icone` (sort) : un coup porté ou un sort lancé sur la carte |
+| `echange` | `etat` (demande, attente, ouvert, ferme), `autre` {`id`, `nom`}, `mien` et `sien` {`objets`, `argent`, `valide`}, `raison` (fermé) |
+| `boutique` | `cible`, `nom`, `vendeur`, `gerant` (c'est le sien), `articles` [{`objet`, `quantite`, `prix`, `ref`}] — à l'ouverture et quand il change |
+| `boutique_fermee` | — : étal fermé (ou joueur trop loin) |
 | `sort_lance` | `sort`, `recharge_s` : le sort est parti ; le client affiche sa recharge |
 | `ressources` | `carte`, `epuisees` [numéros des objets Tiled `ressource` épuisés] — à l'arrivée sur une carte et quand la liste change |
 | `fin_dialogue` | — |

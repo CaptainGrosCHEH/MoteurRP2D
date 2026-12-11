@@ -103,6 +103,15 @@ func (s *Server) apply(ctx *sim.Context, c command) {
 			game.Answer(ctx, sess.entity, c.x)
 		}
 		return
+	case cmdTrade:
+		if game != nil {
+			if c.msg.Type == protocol.TypeEchange {
+				game.TradeOp(ctx, sess.entity, c.msg)
+			} else {
+				game.ShopOp(ctx, sess.entity, c.msg)
+			}
+		}
+		return
 	case cmdCast:
 		if game != nil {
 			game.Cast(ctx, sess.entity, c.target)
