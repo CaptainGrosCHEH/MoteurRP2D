@@ -76,6 +76,10 @@ type Map struct {
 	TileWidth, TileHeight int
 	blocked               []bool
 	Objects               []*Object
+	// TileLayers : calques de tuiles (« groupe/calque » dans un groupe).
+	TileLayers []string
+	// GIDMax : plus grand identifiant de tuile des tilesets de la carte.
+	GIDMax uint32
 	// Index par classe, dans l'ordre des identifiants d'objets.
 	byClass map[string][]*Object
 	points  map[string]*Object
@@ -163,6 +167,11 @@ func Load(path string) (m *Map, warnings []string, err error) {
 		doorAt:  map[Cell]*Object{},
 	}
 
+	for _, ts := range raw.Tilesets {
+		if last := ts.FirstGID + uint32(max(ts.TileCount, 1)) - 1; last > m.GIDMax {
+			m.GIDMax = last
+		}
+	}
 	blockingGIDs, err := blockingTiles(raw.Tilesets)
 	if err != nil {
 		return nil, nil, err
@@ -177,6 +186,7 @@ func Load(path string) (m *Map, warnings []string, err error) {
 			case "group":
 				walk(l.Layers, lname+"/")
 			case "tilelayer":
+				m.TileLayers = append(m.TileLayers, lname)
 				if l.Width != m.Width || l.Height != m.Height {
 					fail("calque %q : taille %d×%d différente de la carte", lname, l.Width, l.Height)
 					continue

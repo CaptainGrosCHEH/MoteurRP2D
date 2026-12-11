@@ -13,6 +13,7 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/gameplay"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/protocol"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/tilemap"
 )
 
 // copyMonde copie cartes, tilesets et événements du dépôt.
@@ -175,6 +176,38 @@ func TestCreatorMode(t *testing.T) {
 	c.next(protocol.TypeConteneur)
 	if st := c.creator(protocol.Createur{Op: "supprimer", Objet: chest}); !strings.Contains(st["erreur"].(string), "videz-le") {
 		t.Fatalf("%v", st)
+	}
+
+	// Peindre un rocher (tuile bloquante) sur le décor, puis annuler.
+	c.send(protocol.ClientMessage{Type: protocol.TypeCreateur, Createur: &protocol.Createur{Op: "peindre", Couche: "decor", Sorte: "cases",
+		Tuiles: [][3]uint32{{30, 20, 3}, {31, 20, 3}}}})
+	tu := c.next(protocol.TypeTuiles)
+	if tu["couche"] != "decor" || len(tu["cases"].([]any)) != 2 || len(tu["avant"].([]any)) != 2 {
+		t.Fatalf("%v", tu)
+	}
+	h.mu.Lock()
+	m, _ := h.atlasMap("village")
+	blocked := !m.Walkable(tilemap.Cell{X: 30, Y: 20})
+	h.mu.Unlock()
+	if !blocked {
+		t.Fatal("le rocher peint ne bloque pas")
+	}
+	var undo [][3]uint32
+	for _, v := range tu["avant"].([]any) {
+		a := v.([]any)
+		undo = append(undo, [3]uint32{uint32(a[0].(float64)), uint32(a[1].(float64)), uint32(a[2].(float64))})
+	}
+	c.send(protocol.ClientMessage{Type: protocol.TypeCreateur, Createur: &protocol.Createur{Op: "peindre", Couche: "decor", Sorte: "cases", Tuiles: undo}})
+	c.next(protocol.TypeTuiles)
+	h.mu.Lock()
+	m, _ = h.atlasMap("village")
+	free := m.Walkable(tilemap.Cell{X: 30, Y: 20})
+	h.mu.Unlock()
+	if !free {
+		t.Fatal("annulation sans effet")
+	}
+	if st := c.creator(protocol.Createur{Op: "peindre", Couche: "decor", Sorte: "rectangle", X: 1, Y: 1, W: 2, H: 2, Tuile: 99}); st["erreur"] == nil {
+		t.Fatal("tuile inconnue acceptée")
 	}
 
 	// Fermer.

@@ -32,7 +32,13 @@ export class Createur {
     this.suggestions = {};
     this.selection = 0;
     this.brouillon = null; // objet en cours de création ou de modification
-    this.mode = "choisir"; // choisir, poser, deplacer, marcher
+    this.mode = "choisir"; // choisir, poser, deplacer, marcher, peindre
+    // Peinture des tuiles.
+    this.outil = "pinceau"; // pinceau, gomme, rectangle, remplissage, pipette
+    this.couche = "";
+    this.tuile = 1;
+    this.annulations = []; // états précédents (message « tuiles », avant)
+    this.trait = null; // cases du coup de pinceau en cours
     this.classePose = "coffre";
     this.filtre = "";
     const panneau = $("createur");
@@ -58,6 +64,8 @@ export class Createur {
       this.brouillon = null;
       this.$("createur").hidden = true;
       this.scene.surClicCase = null;
+      this.scene.surGlisserCase = null;
+      this.scene.retablirCouches();
       this.scene.dessinerCreateur(null);
       this.scene.suivreMoi();
       this.surChange?.();
@@ -136,7 +144,150 @@ export class Createur {
   }
 
   appliquerMode() {
-    this.scene.surClicCase = this.actif && this.mode !== "marcher" ? (x, y) => this.clic(x, y) : null;
+    const peindre = this.actif && this.mode === "peindre";
+    this.scene.surClicCase = this.actif && this.mode !== "marcher" && !peindre ? (x, y) => this.clic(x, y) : null;
+    this.scene.surGlisserCase = peindre ? {
+      debut: (x, y) => this.debutTrait(x, y),
+      glisser: (x, y) => this.glisserTrait(x, y),
+      fin: () => this.finTrait(),
+    } : null;
+    if (peindre) {
+      if (!this.scene.nomsCouches().includes(this.couche)) this.couche = this.scene.nomsCouches().at(-1) ?? "";
+      this.scene.mettreEnAvant(this.couche);
+    } else {
+      this.scene.retablirCouches();
+      this.scene.apercuRectangle(null);
+    }
+  }
+
+  // --- Peinture des tuiles ---
+
+  debutTrait(x, y) {
+    switch (this.outil) {
+      case "pipette": {
+        const t = this.scene.coucheTuiles(this.couche)?.getTileAt(x, y);
+        this.tuile = t ? t.index : 0;
+        this.outil = this.tuile ? "pinceau" : "gomme";
+        this.remplir();
+        return;
+      }
+      case "remplissage":
+        this.peindre({ sorte: "remplissage", x, y, tuile: this.tuile });
+        return;
+      case "rectangle":
+        this.trait = { x0: x, y0: y, x1: x, y1: y };
+        this.scene.apercuRectangle({ x, y, w: 1, h: 1 });
+        return;
+      default:
+        this.trait = { cases: new Map() };
+        this.glisserTrait(x, y);
+    }
+  }
+
+  glisserTrait(x, y) {
+    const t = this.trait;
+    if (!t) return;
+    if (this.outil === "rectangle") {
+      t.x1 = x; t.y1 = y;
+      this.scene.apercuRectangle(this.rect(t));
+      return;
+    }
+    const g = this.outil === "gomme" ? 0 : this.tuile;
+    const cle = `${x},${y}`;
+    if (t.cases.has(cle) || x < 0 || y < 0) return;
+    t.cases.set(cle, [x, y, g]);
+    // Aperçu immédiat ; le serveur confirme (message « tuiles »).
+    const couche = this.scene.coucheTuiles(this.couche);
+    if (couche && x < couche.layer.width && y < couche.layer.height) {
+      if (g) couche.putTileAt(g, x, y); else couche.removeTileAt(x, y);
+    }
+  }
+
+  finTrait() {
+    const t = this.trait;
+    this.trait = null;
+    if (!t) return;
+    if (this.outil === "rectangle") {
+      this.scene.apercuRectangle(null);
+      this.peindre({ sorte: "rectangle", ...this.rect(t), tuile: this.tuile });
+      return;
+    }
+    const cases = [...t.cases.values()];
+    for (let i = 0; i < cases.length; i += 250) this.peindre({ sorte: "cases", tuiles: cases.slice(i, i + 250) });
+  }
+
+  rect(t) {
+    return { x: Math.min(t.x0, t.x1), y: Math.min(t.y0, t.y1), w: Math.abs(t.x1 - t.x0) + 1, h: Math.abs(t.y1 - t.y0) + 1 };
+  }
+
+  peindre(op) {
+    this.ignorerAnnulation = undefined;
+    this.envoyer({ type: "createur", createur: { op: "peindre", couche: this.couche, ...op } });
+  }
+
+  // Message « tuiles ».
+  tuilesRecues(msg) {
+    this.scene.appliquerTuiles(msg);
+    if (msg.avant?.length && this.ignorerAnnulation !== undefined) {
+      this.ignorerAnnulation = undefined;
+      if (this.mode === "peindre") this.remplir();
+    } else if (msg.avant?.length) {
+      this.annulations.push({ carte: msg.carte, couche: msg.couche, cases: msg.avant });
+      if (this.annulations.length > 50) this.annulations.shift();
+      if (this.mode === "peindre") this.remplir();
+    }
+  }
+
+  annulerPeinture() {
+    const a = this.annulations.pop();
+    if (!a || a.carte !== this.etat?.carte) return;
+    // L'annulation elle-même ne s'empile pas.
+    const n = this.annulations.length;
+    this.envoyer({ type: "createur", createur: { op: "peindre", couche: a.couche, sorte: "cases", tuiles: a.cases } });
+    this.ignorerAnnulation = n;
+    this.remplir();
+  }
+
+  // Panneau de peinture : calque, outils, palette.
+  panneauPeinture() {
+    const bloc = el("div", { className: "createur-peinture" });
+    const couches = el("select", { title: "Calque" });
+    for (const n of this.scene.nomsCouches()) couches.append(el("option", { value: n, textContent: n, selected: n === this.couche }));
+    couches.onchange = () => { this.couche = couches.value; this.scene.mettreEnAvant(this.couche); };
+    bloc.append(el("label", { className: "createur-couche" }, el("span", { textContent: "Calque" }), couches));
+
+    const outils = el("div", { className: "createur-outils" });
+    for (const [id, texte, titre] of [["pinceau", "🖌️", "Pinceau"], ["gomme", "🧽", "Gomme"], ["rectangle", "⬛", "Rectangle"],
+      ["remplissage", "🪣", "Remplir la zone"], ["pipette", "💧", "Pipette : prendre la tuile d'une case"]]) {
+      const b = el("button", { textContent: texte, title: titre, className: this.outil === id ? "actif" : "" });
+      b.onclick = () => { this.outil = id; this.remplir(); };
+      outils.append(b);
+    }
+    const annuler = el("button", { textContent: "↶ Annuler", disabled: !this.annulations.length, title: "Annuler le dernier coup" });
+    annuler.onclick = () => this.annulerPeinture();
+    outils.append(annuler);
+    bloc.append(outils);
+
+    // Palette : les tuiles des tilesets de la carte.
+    const palette = el("div", { className: "createur-palette" });
+    for (const ts of this.scene.carte?.donnees.tilesets ?? []) {
+      const bloquantes = new Set((ts.tiles ?? []).filter((t) => t.properties?.some((p) => p.name === "bloquant" && p.value)).map((t) => t.id));
+      const cols = ts.columns || 1, marge = ts.margin ?? 0, esp = ts.spacing ?? 0;
+      for (let id = 0; id < ts.tilecount; id++) {
+        const gid = ts.firstgid + id;
+        const x = marge + (id % cols) * (ts.tilewidth + esp), y = marge + Math.floor(id / cols) * (ts.tileheight + esp);
+        const b = el("button", { className: `tuile${gid === this.tuile && this.outil !== "gomme" ? " actif" : ""}`, title: `${ts.name} n° ${id}${bloquantes.has(id) ? " (bloquante)" : ""}` });
+        b.style.backgroundImage = `url("${ts.image}")`;
+        b.style.backgroundPosition = `-${x}px -${y}px`;
+        b.style.width = `${ts.tilewidth}px`;
+        b.style.height = `${ts.tileheight}px`;
+        if (bloquantes.has(id)) b.append(el("span", { textContent: "⛔" }));
+        b.onclick = () => { this.tuile = gid; if (["gomme", "pipette"].includes(this.outil)) this.outil = "pinceau"; this.remplir(); };
+        palette.append(b);
+      }
+    }
+    bloc.append(palette, el("p", { className: "createur-aide", textContent: "Glissez sur la carte pour peindre. ⛔ : tuile infranchissable. Les collisions sont recalculées aussitôt." }));
+    return bloc;
   }
 
   dessiner() {
@@ -147,6 +298,10 @@ export class Createur {
     const couleurs = Object.fromEntries(this.classes.map((c) => [c.nom, c.couleur]));
     couleurs.porte ??= "#ffd080";
     couleurs.propriete ??= "#ffd700";
+    if (this.mode === "peindre") {
+      this.scene.dessinerCreateur(null);
+      return;
+    }
     const b = this.brouillon;
     const objets = b && !b.nouveau ? this.etat.objets.map((o) => (o.id === b.id ? { ...o, x: b.x, y: b.y, w: b.w, h: b.h, nom: b.nom } : o)) : this.etat.objets;
     this.scene.dessinerCreateur(objets, this.selection, b?.nouveau ? b : null, couleurs, ICONES);
@@ -181,6 +336,8 @@ export class Createur {
       const b = el("button", { textContent: texte, title: titre, className: this.mode === id ? "actif" : "" });
       b.onclick = () => {
         this.mode = this.mode === id && id !== "choisir" ? "choisir" : id;
+        if (this.mode === "peindre") { this.brouillon = null; this.selection = 0; }
+        this.dessiner();
         this.appliquerMode();
         this.remplir();
       };
@@ -188,17 +345,19 @@ export class Createur {
     };
     bouton("choisir", "👆 Choisir", "Toucher un objet pour le modifier");
     bouton("marcher", "🚶 Marcher", "Toucher la carte déplace le personnage");
+    bouton("peindre", "🖌️ Tuiles", "Peindre les tuiles de la carte");
     const choix = el("select", { title: "Objet à poser" });
     for (const c of this.classes) choix.append(el("option", { value: c.nom, textContent: `${ICONES[c.nom] ?? ""} ${NOMS[c.nom] ?? c.nom}`, selected: c.nom === this.classePose }));
     choix.onchange = () => { this.classePose = choix.value; this.mode = "poser"; this.appliquerMode(); this.remplir(); };
     const poser = el("button", { textContent: "＋ Poser", className: this.mode === "poser" ? "actif" : "", title: "Puis toucher une case" });
     poser.onclick = () => { this.mode = this.mode === "poser" ? "choisir" : "poser"; this.appliquerMode(); this.remplir(); };
-    modes.append(el("span", { className: "createur-poser" }, choix, poser));
+    if (this.mode !== "peindre") modes.append(el("span", { className: "createur-poser" }, choix, poser));
     zone.append(modes);
     if (this.mode === "poser") zone.append(el("p", { className: "createur-aide", textContent: `Touchez la case où poser : ${NOMS[this.classePose] ?? this.classePose}.` }));
     if (this.mode === "deplacer") zone.append(el("p", { className: "createur-aide", textContent: "Touchez la nouvelle case (coin haut-gauche)." }));
 
-    if (this.brouillon) zone.append(this.formulaire(this.brouillon));
+    if (this.mode === "peindre") zone.append(this.panneauPeinture());
+    else if (this.brouillon) zone.append(this.formulaire(this.brouillon));
     else zone.append(this.liste());
   }
 

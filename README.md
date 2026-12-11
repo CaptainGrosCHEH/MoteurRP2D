@@ -145,9 +145,11 @@ filons…), événements, PNJ nommés, postes de travail, points, zones, obstacl
 de monstres, avec un formulaire qui propose les valeurs connues (objets, monstres,
 événements…). Le serveur vérifie tout puis **réécrit le fichier Tiled** de la carte
 (l'ancienne version part dans `historique-cartes/`, à côté de la base) et la recharge
-chez tous les joueurs présents. Les tuiles, les portes et les propriétés se modifient
-toujours dans Tiled. Comme pour l'éditeur de données, pensez à committer les cartes
-modifiées.
+chez tous les joueurs présents. Les portes et les propriétés se modifient toujours
+dans Tiled. Le mode **🖌️ Tuiles** peint les calques de tuiles (sol, décor,
+collisions) au pinceau, à la gomme, au rectangle ou par remplissage, avec une pipette et
+l'annulation des derniers coups ; les collisions suivent aussitôt. Comme pour l'éditeur
+de données, pensez à committer les cartes modifiées.
 
 ## API publique (pour un site)
 

@@ -593,3 +593,13 @@ details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; 
   .createur-form label { grid-template-columns: 1fr; }
   .createur-form label small { grid-column: 1; }
 }
+.createur-peinture { display: flex; flex-direction: column; gap: 8px; }
+.createur-couche { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.createur-couche select { flex: 1; }
+.createur-outils { display: flex; flex-wrap: wrap; gap: 4px; }
+.createur-outils button { font-size: 18px !important; padding: 4px 8px !important; }
+.createur-outils button:last-child { font-size: 13px !important; margin-left: auto; }
+.createur-palette { display: flex; flex-wrap: wrap; gap: 4px; max-height: 30vh; overflow: auto; padding: 2px; }
+#createur .createur-palette button.tuile { padding: 0; border: 2px solid transparent; border-radius: 3px; background-repeat: no-repeat; image-rendering: pixelated; position: relative; box-sizing: content-box; }
+#createur .createur-palette button.tuile.actif { border-color: #ffffff; box-shadow: 0 0 0 2px #4f7a3a; }
+.createur-palette button.tuile span { position: absolute; right: -2px; bottom: -4px; font-size: 10px; }

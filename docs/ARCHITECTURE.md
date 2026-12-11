@@ -154,7 +154,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (PR #13) |
 | 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (PR #16), 7d immobilier entre joueurs (PR #17), 7e société (PR #18) |
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
-| 9 | Mode créateur en jeu | en cours : 9a objets des cartes (branche `etape-9a-createur`) |
+| 9 | Mode créateur en jeu | en cours : 9a objets des cartes (PR #23), 9b peinture des tuiles (branche `etape-9b-tuiles`) ; à venir : 9c événements et dialogues depuis le jeu |
 | 10 | Bots Ollama (optionnel) | à faire |
 
 ### Étape 1 — ce qui existe
@@ -682,6 +682,24 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   qui contient encore des objets ne se supprime pas ; un PNJ nommé posé apparaît
   aussitôt, une zone de monstres se peuple. Tous les joueurs de la carte la
   rechargent (`carte_modifiee`). Événement de bus `carte_modifiee`, journal.
+
+### Étape 9b — ce qui existe (peinture des tuiles en jeu)
+
+- Mode « 🖌️ Tuiles » du créateur : choix du calque (les calques cachés, comme
+  `collisions`, s'affichent en transparence pendant qu'on les peint), outils
+  pinceau, gomme, rectangle, remplissage (zone contiguë de la même tuile) et pipette ;
+  palette tirée des tilesets de la carte (tuiles infranchissables marquées ⛔) ;
+  annulation des 50 derniers coups.
+- `tilemap.PaintTiles` : calque CSV/tableau ou base64 non compressé (un calque
+  compressé est refusé avec la marche à suivre), GID vérifié contre les tilesets,
+  10 000 cases au plus par opération ; même écriture sûre que les objets (JSON
+  ordonné, essai de chargement, remplacement atomique) ; renvoie les cases changées
+  et leur état précédent. Les collisions sont recalculées (carte rechargée).
+- Archive dans `historique-cartes/` au plus une fois toutes les 10 minutes par
+  carte pendant qu'on peint (chaque coup réécrit le fichier).
+- Message `tuiles` à tous les joueurs : ceux de la carte la mettent à jour sans
+  rechargement, les autres corrigent leur copie en cache ; le peintre reçoit
+  l'état précédent pour annuler.
 
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 

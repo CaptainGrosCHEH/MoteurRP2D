@@ -90,7 +90,10 @@ Le **mode créateur** (administrateurs, bouton 🏗️ ou touche K en jeu) pose,
 modifie et supprime les objets `coffre`, `ressource`, `evenement`, `apparition_pnj`
 (PNJ nommés `module.id`), `poste`, `point`, `zone`, `obstacle` et `zone_monstres`. Il
 réécrit le fichier `.tmj` comme Tiled le ferait (le reste du fichier est inchangé) et
-archive l'ancienne version dans `historique-cartes/`. Fermez la carte dans Tiled
+archive l'ancienne version dans `historique-cartes/`. Le mode **🖌️ Tuiles** peint
+aussi les calques de tuiles ; il demande un format de calque **CSV** (celui par défaut)
+ou Base64 **non compressé** (Carte → Propriétés de la carte → Format de calque de
+tuiles). Fermez la carte dans Tiled
 avant de l'éditer en jeu (sinon Tiled écrasera les changements en enregistrant), ou
 rechargez-la ensuite dans Tiled.
 

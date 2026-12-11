@@ -245,6 +245,7 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   });
   c.on("ressources", (msg) => scene.appliquerRessources(msg));
   c.on("createur", (msg) => createur.recevoir(msg));
+  c.on("tuiles", (msg) => createur.tuilesRecues(msg));
   c.on("carte_modifiee", (msg) => {
     scene.rechargerCarte(msg.carte).catch((e) => afficherMessage(`Carte indisponible : ${e.message}`));
   });
