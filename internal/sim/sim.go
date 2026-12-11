@@ -27,7 +27,12 @@ type Context struct {
 
 // RequestSave demande une sauvegarde à la fin du tick (à utiliser après un
 // événement important : transaction, mort, achat…).
-func (c *Context) RequestSave() { c.loop.saveRequested = true }
+// Sans boucle (contexte de test), elle ne fait rien.
+func (c *Context) RequestSave() {
+	if c.loop != nil {
+		c.loop.saveRequested = true
+	}
+}
 
 // System est une règle du monde exécutée à chaque tick.
 type System interface {

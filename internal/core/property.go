@@ -32,6 +32,18 @@ type Titre struct {
 	// OffreLocation : le propriétaire (joueur) propose le bien à la location,
 	// au loyer Loyer, chez le notaire.
 	OffreLocation bool `json:"offre_location,omitempty"`
+	// Conditions d'une offre de location d'un joueur : durée en jours (0 :
+	// sans durée) et caution versée à la signature.
+	DureeBail int `json:"duree_bail,omitempty"`
+	Caution   int `json:"caution,omitempty"`
+	// Bail en cours : dernier jour inclus (0 : sans durée) et caution
+	// déposée chez le notaire.
+	FinBail       int64 `json:"fin_bail,omitempty"`
+	CautionVersee int   `json:"caution_versee,omitempty"`
+	// OffreVente : prix demandé par le propriétaire (joueur) chez le
+	// notaire ; AcheteurReserve : seul ce joueur peut acheter (0 : tous).
+	OffreVente      int          `json:"offre_vente,omitempty"`
+	AcheteurReserve ecs.EntityID `json:"acheteur_reserve,omitempty"`
 }
 
 // Types d'actes.
@@ -64,6 +76,9 @@ type Document struct {
 	Jour            int64        `json:"jour"`     // jour de jeu de l'établissement
 	Statut          string       `json:"statut"`
 	FinJour         int64        `json:"fin_jour,omitempty"`
+	VendeurNom      string       `json:"vendeur_nom,omitempty"` // vente entre joueurs
+	FinPrevue       int64        `json:"fin_prevue,omitempty"`  // bail : dernier jour inclus (0 : sans durée)
+	Caution         int          `json:"caution,omitempty"`
 	Motif           string       `json:"motif,omitempty"` // raison de la fin
 }
 

@@ -152,7 +152,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 4 | Actions + événements | terminé (PR #5) |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (PR #13) |
-| 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (branche `etape-7c-economie-joueurs`) ; à venir : 7d immobilier entre joueurs, 7e société |
+| 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (PR #16), 7d immobilier entre joueurs (branche `etape-7d-immobilier-joueurs`) ; à venir : 7e société |
 | 8 | Administration, éditeurs de données et de PNJ | à faire |
 | 9 | Mode créateur en jeu | à faire |
 | 10 | Bots Ollama (optionnel) | à faire |
@@ -526,6 +526,26 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Module **commerce** : étal de marchand (établi, ou 50 pièces au marché).
 - Client : fenêtres Échange et Étal (gestion ou achat).
 
+### Étape 7d — ce qui existe (immobilier entre joueurs)
+
+- **Vente entre joueurs chez le notaire** : le propriétaire fixe un prix (saisie) et
+  choisit l'acheteur (tous, ou un joueur en jeu, prévenu) ; l'offre se retire. L'achat
+  paie le vendeur par le grand livre, change le titre, établit un acte « acquis de X
+  pour N pièces » (l'ancien est remplacé). Un bail en cours continue : il est réétabli
+  au nom du nouveau bailleur (copies au locataire et au nouveau propriétaire), les
+  loyers suivants vont à ce dernier. Les objets posés, cultures et animaux du vendeur
+  lui reviennent (`evict`, commun avec la fin de bail).
+- **Baux d'un joueur à conditions** : durée en jours (0 : sans terme) et caution,
+  saisies avec le loyer. À la signature : premier loyer + caution, déposée chez le
+  notaire (sa bourse sert de séquestre). Au terme (nouveau jour après le dernier jour
+  inclus), le bail prend fin et la caution revient au locataire ; en cas d'impayé, elle
+  revient au bailleur ; résiliation par le locataire : rendue. Le bailleur ne peut pas
+  résilier un bail à durée fixe avant son terme. Les baux de la commune restent sans
+  durée ni caution.
+- Acte et bail affichent vendeur, durée, caution. Menu du notaire : « Acheter un bien »
+  regroupe commune et particuliers ; « Vendre un de mes biens », « Retirer une offre de
+  vente ». Bus : `bien_vendu`.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -676,5 +696,8 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   (pas de ciblage manuel pour l'instant) ; recharges non sauvegardées.
 - 2026-12-10 — Économie 7c : un seul mécanisme d'échange sert au don, au paiement et
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
+- 2026-12-11 — Immobilier 7d : la caution est gardée par le notaire (séquestre
+  traçable dans le grand livre, pas de pièces qui disparaissent) ; un bien vendu garde
+  son locataire ; seul le locataire peut quitter un bail à durée fixe avant son terme.
 - 2026-12-10 — L'état envoyé est complet (toute la carte), sans différences : simple et
   robuste ; à optimiser quand les cartes ou le nombre de joueurs grossiront.

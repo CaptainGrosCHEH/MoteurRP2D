@@ -316,19 +316,41 @@ func (e *Engine) coreCommand(ctx *sim.Context, id ecs.EntityID, name string, arg
 			return "Ce bien n'est plus à louer.", nil
 		}
 		owner := t.Proprietaire
+		deposit, days := 0, 0
+		if owner != 0 { // conditions fixées par un bailleur joueur
+			deposit, days = t.Caution, t.DureeBail
+		}
+		if economy.Balance(w, id) < t.Loyer+deposit {
+			return fmt.Sprintf("Vous n'avez pas assez d'argent : il faut %d pièces (premier loyer et caution), vous en avez %d.", t.Loyer+deposit, economy.Balance(w, id)), nil
+		}
 		if err := e.ledger.Transfer(ctx, id, owner, t.Loyer, fmt.Sprintf("loyer de « %s », jour %d", p.Nom, ctx.Clock.Day())); err != nil {
 			return fmt.Sprintf("Vous n'avez pas assez d'argent : il faut %d pièces, vous en avez %d.", t.Loyer, economy.Balance(w, id)), nil
 		}
-		t.Locataire, t.PayeJusquau, t.OffreLocation = id, ctx.Clock.Day(), false
+		if err := e.takeDeposit(ctx, id, deposit, p.Nom); err != nil {
+			e.log.Error("caution non prélevée", "propriete", p.Nom, "erreur", err)
+			deposit = 0
+		}
+		t.Locataire, t.PayeJusquau, t.OffreLocation, t.CautionVersee = id, ctx.Clock.Day(), false, deposit
+		t.FinBail = 0
+		if days > 0 {
+			t.FinBail = ctx.Clock.Day() + int64(days) - 1
+		}
 		num := e.issue(ctx, core.Document{Type: core.DocLease, Propriete: pid, ProprieteNom: p.Nom,
 			Proprietaire: owner, ProprietaireNom: ownerName(w, owner), Locataire: id, LocataireNom: core.NameOf(w, id),
-			Loyer: t.Loyer, Emetteur: notaryName(w)}, id, owner)
+			Loyer: t.Loyer, FinPrevue: t.FinBail, Caution: deposit, Emetteur: notaryName(w)}, id, owner)
 		if owner != 0 {
 			e.notify(owner, fmt.Sprintf("%s loue « %s » : %d pièces reçues.", core.NameOf(w, id), p.Nom, t.Loyer))
 		}
 		e.publish(ctx, EventPropertyRented, bus.Data{"entite": uint64(id), "propriete": p.Nom, "loyer": t.Loyer})
-		return fmt.Sprintf("Bail n° %d signé : vous louez « %s » à %s. Le loyer de %d pièces sera prélevé chaque jour à minuit.",
-			num, p.Nom, ownerName(w, owner), t.Loyer), nil
+		msg := fmt.Sprintf("Bail n° %d signé : vous louez « %s » à %s. Le loyer de %d pièces sera prélevé chaque jour à minuit.",
+			num, p.Nom, ownerName(w, owner), t.Loyer)
+		if t.FinBail > 0 {
+			msg += fmt.Sprintf(" Le bail prend fin après le jour %d.", t.FinBail)
+		}
+		if deposit > 0 {
+			msg += fmt.Sprintf(" Caution de %d pièces déposée chez le notaire, rendue à la fin du bail.", deposit)
+		}
+		return msg, nil
 	case "core.rendre":
 		if t.Locataire != id {
 			return "Vous ne louez pas ce bien.", nil
@@ -353,7 +375,7 @@ func (e *Engine) endLease(ctx *sim.Context, pid ecs.EntityID, reason string) (ba
 	w := ctx.World
 	t, p := ecs.Get[core.Titre](w, pid), ecs.Get[core.Propriete](w, pid)
 	tenant := t.Locataire
-	t.Locataire, t.PayeJusquau = 0, 0
+	t.Locataire, t.PayeJusquau, t.FinBail = 0, 0, 0
 	if t.Proprietaire != 0 {
 		// Bien d'un joueur : il devra refaire une offre (un bien de la
 		// commune reste à louer au même prix).
@@ -363,13 +385,24 @@ func (e *Engine) endLease(ctx *sim.Context, pid ecs.EntityID, reason string) (ba
 		d := ecs.Get[core.Document](w, doc)
 		d.Statut, d.FinJour, d.Motif = core.DocCancelled, ctx.Clock.Day(), reason
 	}
+	back, left = e.evict(ctx, pid, tenant)
+	e.settleDeposit(ctx, pid, t, tenant, reason)
+	ctx.RequestSave()
+	e.publish(ctx, EventLeaseEnded, bus.Data{"entite": uint64(tenant), "propriete": p.Nom, "raison": reason})
+	return back, left
+}
+
+// evict : les objets posés, cultures et animaux de « who » sur le bien lui
+// reviennent s'il y a la place (fin de location, vente).
+func (e *Engine) evict(ctx *sim.Context, pid, who ecs.EntityID) (back, left int) {
+	w := ctx.World
 	var placed []ecs.EntityID
 	ecs.Each(w, func(oid ecs.EntityID, op *core.ObjetPose) {
-		if op.Propriete == pid && op.PosePar == tenant {
+		if op.Propriete == pid && op.PosePar == who {
 			placed = append(placed, oid)
 		}
 	})
-	bag := ecs.Get[core.Inventaire](w, tenant)
+	bag := ecs.Get[core.Inventaire](w, who)
 	for _, oid := range placed {
 		op := ecs.Get[core.ObjetPose](w, oid)
 		if b := ecs.Get[core.Boutique](w, oid); b != nil && len(b.Articles) > 0 {
@@ -402,11 +435,8 @@ func (e *Engine) endLease(ctx *sim.Context, pid ecs.EntityID, reason string) (ba
 			left++
 		}
 	}
-	b, l := e.releaseFarm(w, pid, tenant, bag)
-	back, left = back+b, left+l
-	ctx.RequestSave()
-	e.publish(ctx, EventLeaseEnded, bus.Data{"entite": uint64(tenant), "propriete": p.Nom, "raison": reason})
-	return back, left
+	b, l := e.releaseFarm(w, pid, who, bag)
+	return back + b, left + l
 }
 
 // RentSystem prélève les loyers à chaque nouveau jour ; un locataire qui ne
@@ -431,9 +461,16 @@ func (e *Engine) RentSystem() sim.System {
 				e.endLease(ctx, pid, "locataire disparu")
 				continue
 			}
+			if t.FinBail > 0 && day > t.FinBail {
+				owner := t.Proprietaire
+				e.endLease(ctx, pid, reasonTerm)
+				e.notify(tenant, fmt.Sprintf("Votre bail de « %s » est arrivé à son terme.", p.Nom))
+				e.notify(owner, fmt.Sprintf("Le bail de « %s » est arrivé à son terme.", p.Nom))
+				continue
+			}
 			err := e.ledger.Transfer(ctx, tenant, t.Proprietaire, t.Loyer, fmt.Sprintf("loyer de « %s », jour %d", p.Nom, day))
 			if err != nil {
-				e.endLease(ctx, pid, "loyer impayé")
+				e.endLease(ctx, pid, reasonUnpaid)
 				e.notify(tenant, fmt.Sprintf("Loyer impayé : vous perdez la location de « %s ».", p.Nom))
 				continue
 			}
