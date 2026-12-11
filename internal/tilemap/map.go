@@ -399,3 +399,13 @@ func (o *Object) contains(px, py float64) bool {
 	}
 	return false
 }
+
+// PointNames : noms des points de la carte, triés.
+func (m *Map) PointNames() []string {
+	names := make([]string, 0, len(m.points))
+	for n := range m.points {
+		names = append(names, n)
+	}
+	slices.Sort(names)
+	return names
+}

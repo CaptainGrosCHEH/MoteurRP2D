@@ -9,6 +9,7 @@ import { Artisanat } from "./artisanat.js";
 import { Commerce } from "./commerce.js";
 import { Societe } from "./societe.js";
 import { Createur } from "./createur.js";
+import { EditeurScript } from "./scripts.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -126,6 +127,7 @@ $("bouton-discussion").addEventListener("click", () => {
 });
 const createur = new Createur(scene, (m) => connexion?.send(m), $, afficherMessage);
 createur.surChange = () => majBoutonsMenu();
+createur.scripts = new EditeurScript((m) => connexion?.send(m), () => createur.suggestions, afficherMessage);
 scene.iconeObjet = (id) => inventaire.def(id).icone || "▪";
 
 // Mode « poser » : le prochain clic sur la carte choisit la case.
@@ -224,7 +226,11 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   });
   c.on("actions", (msg) => afficherActions(msg.liste));
   c.on("dialogue", afficherDialogue);
-  c.on("fin_dialogue", fermerDialogue);
+  c.on("fin_dialogue", (msg) => {
+    fermerDialogue(msg);
+    createur.scripts.essaiTermine();
+  });
+  c.on("script", (msg) => createur.scripts.recevoir(msg));
   c.on("notification", (msg) => afficherMessage(msg.texte, "info"));
   c.on("objets", (msg) => {
     inventaire.definirCatalogue(msg.liste, msg.effets ?? [], msg.sorts ?? []);

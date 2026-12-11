@@ -1,6 +1,7 @@
 package netserver_test
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -61,7 +62,7 @@ func TestCreatorMode(t *testing.T) {
 	c.send(protocol.ClientMessage{Type: protocol.TypeCreateur, Createur: &protocol.Createur{Op: "ouvrir"}})
 	c.notification("réservé aux administrateurs")
 	h.mu.Lock()
-	h.game.SetRole(ecs.EntityID(me), "admin")
+	h.net.SetAccountRole("arthur", "admin")
 	h.mu.Unlock()
 
 	st := c.creator(protocol.Createur{Op: "ouvrir"})
@@ -208,6 +209,62 @@ func TestCreatorMode(t *testing.T) {
 	}
 	if st := c.creator(protocol.Createur{Op: "peindre", Couche: "decor", Sorte: "rectangle", X: 1, Y: 1, W: 2, H: 2, Tuile: 99}); st["erreur"] == nil {
 		t.Fatal("tuile inconnue acceptée")
+	}
+
+	// Écrire un événement en jeu, le poser, l'essayer.
+	script := func(op, name, content string) map[string]any {
+		c.send(protocol.ClientMessage{Type: protocol.TypeCreateur, Createur: &protocol.Createur{Op: op, Script: name, Contenu: []byte(content)}})
+		r := c.next(protocol.TypeScript)
+		if op == "script_ecrire" && r["erreur"] == nil {
+			// Liste des événements à jour pour le créateur.
+			if st := c.next(protocol.TypeCreateur); !strings.Contains(fmt.Sprint(st["suggestions"]), name) {
+				t.Fatalf("suggestions sans %s", name)
+			}
+		}
+		return r
+	}
+	if r := script("script_lire", "puits_essai", ""); r["existe"] != false || r["erreur"] != nil {
+		t.Fatalf("%v", r)
+	}
+	if r := script("script_ecrire", "Puits!", `{"commandes":[{"message":"x"}]}`); r["erreur"] == nil {
+		t.Fatal("nom invalide accepté")
+	}
+	if r := script("script_ecrire", "puits_essai", `{"commandes":[{"teleporter":{"carte":"village","point":"nulle_part"}}]}`); r["erreur"] == nil {
+		t.Fatal("point inconnu accepté")
+	}
+	long := strings.Repeat(`{"message":"Le puits est profond, très profond."},`, 120)
+	src := `{"commandes":[` + long + `{"message":"Une pièce brille au fond.","nom":"Puits"},{"recevoir":{"montant":1,"motif":"puits"}}]}`
+	if len(src) < 5000 {
+		t.Fatal("le script de test doit dépasser 4 Kio")
+	}
+	if r := script("script_ecrire", "puits_essai", src); r["erreur"] != nil || r["existe"] != true {
+		t.Fatalf("%v", r)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "evenements", "puits_essai.json")); err != nil {
+		t.Fatal(err)
+	}
+	if st := c.creator(protocol.Createur{Op: "ajouter", Classe: "evenement", Nom: "Puits", X: 2, Y: 20,
+		Proprietes: map[string]any{"script": "puits_essai"}}); st["erreur"] != nil {
+		t.Fatalf("%v", st["erreur"])
+	}
+	if r := script("script_lire", "puits_essai", ""); r["existe"] != true || !strings.Contains(fmt.Sprint(r["utilisations"]), "Puits") {
+		t.Fatalf("%v", r)
+	}
+	r := script("script_tester", "bertrand", `{"commandes":[{"message":"Essai !","nom":"Bertrand"}]}`)
+	if r["erreur"] != nil {
+		t.Fatalf("%v", r)
+	}
+	if d := c.next(protocol.TypeDialogue); d["texte"] != "Essai !" {
+		t.Fatalf("%v", d)
+	}
+	c.answer(0)
+	c.next(protocol.TypeFinDialogue)
+	// Modifier un événement existant : archivé, à jour dans le jeu.
+	if r := script("script_ecrire", "odon", `{"commandes":[{"message":"Halte-là !","nom":"{pnj}"}]}`); r["erreur"] != nil {
+		t.Fatalf("%v", r)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "evenements", "odon.json")); !strings.Contains(string(b), "Halte-là") {
+		t.Fatal("odon.json non réécrit")
 	}
 
 	// Fermer.

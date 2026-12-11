@@ -423,6 +423,11 @@ func (s *Server) Sessions() []Session {
 func (s *Server) SetAccountRole(key, role string) {
 	if sess := s.byAccount[key]; sess != nil {
 		sess.role = role
+		limit := int64(maxMessageSize)
+		if role == accounts.RoleAdmin {
+			limit = maxAdminMessage
+		}
+		sess.conn.SetReadLimit(limit)
 		if sess.entity != 0 && s.cfg.Game != nil {
 			s.cfg.Game.SetRole(sess.entity, role)
 		}

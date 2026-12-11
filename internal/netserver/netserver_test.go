@@ -117,6 +117,7 @@ func newHarnessIn(t *testing.T, dir string, modulesActifs ...string) *harness {
 	game.InitServices(w)
 	game.InitNPCs(w)
 	game.SetCreatorHistory(filepath.Join(t.TempDir(), "historique"))
+	game.SetEventsDir(filepath.Join(dir, "evenements"))
 	l := sim.New(c, w, nil, sim.Options{Log: log})
 	game.SetKicker(ns.Kick)
 	adm := admin.New(admin.Options{Accounts: acc, Store: store, Game: game, Net: ns, Modules: mods,

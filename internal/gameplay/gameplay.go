@@ -55,6 +55,7 @@ type Player interface {
 // Engine est le moteur de jeu.
 type Engine struct {
 	creatorHistory string               // dossier d'archives des cartes modifiées en jeu
+	eventsDir      string               // dossier des événements (écrits en jeu)
 	tileBackups    map[string]time.Time // dernière archive de carte pendant la peinture
 	npcScan        float64              // secondes avant de rechercher les PNJ à faire apparaître
 	npcWarned      map[string]bool      // avertissements déjà journalisés

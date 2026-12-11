@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -396,6 +397,12 @@ func (m *Manager) HasCommand(name string) bool { _, ok := m.commands[name]; retu
 
 // HasCondition indique si une condition Lua existe.
 func (m *Manager) HasCondition(name string) bool { _, ok := m.conditions[name]; return ok }
+
+// CommandNames : commandes Lua des modules actifs, triées.
+func (m *Manager) CommandNames() []string { return slices.Sorted(maps.Keys(m.commands)) }
+
+// ConditionNames : conditions Lua des modules actifs, triées.
+func (m *Manager) ConditionNames() []string { return slices.Sorted(maps.Keys(m.conditions)) }
 
 // CallCommand exécute une commande Lua pour un personnage. Si elle renvoie
 // un texte, il est affiché comme un message.
