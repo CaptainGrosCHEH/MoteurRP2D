@@ -106,7 +106,7 @@ func TestRepositoryMaps(t *testing.T) {
 	if len(warnings) > 0 {
 		t.Errorf("avertissements : %v", warnings)
 	}
-	if got := strings.Join(a.Names(), ","); got != "maison,village" {
+	if got := strings.Join(a.Names(), ","); got != "crypte,maison,village" {
 		t.Fatalf("cartes : %s", got)
 	}
 	v, _ := a.Get("village")

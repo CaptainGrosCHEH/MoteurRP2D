@@ -38,6 +38,8 @@ type Conteneur struct {
 	Banque    bool         `json:"banque,omitempty"`
 	Titulaire ecs.EntityID `json:"titulaire,omitempty"`
 	Guilde    ecs.EntityID `json:"guilde,omitempty"`
+	// Rempli : temps de jeu (ms) du dernier remplissage (coffre personnel).
+	Rempli int64 `json:"rempli,omitempty"`
 }
 
 // Emplacements d'équipement reconnus.

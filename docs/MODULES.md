@@ -186,6 +186,7 @@ premiers sorts connus vont dans la barre de sorts (touches 1 à 5).
 | `argent`, `butin` | Gagnés par celui qui l'abat ; butin : `objet`, `min`/`max` (1), `chance` en % (100) |
 | `niveau` | Niveau affiché ; l'expérience gagnée baisse de 15 % par niveau d'écart sous celui du personnage (10 % au moins) et monte d'autant au-dessus (150 % au plus) |
 | `experience` | Expérience de base gagnée en l'abattant (par défaut : vie/4 + attaque + défense) |
+| `boss` | Sa chute est annoncée à tous les joueurs de la carte (événement `boss_vaincu`) |
 
 Dégâts d'un coup : (attaque, ou `combat.degats_base` + force pour un personnage) à ±20 %,
 moins la défense de la cible, au moins 1. Les monstres sont placés sur les cartes par

@@ -44,6 +44,11 @@
                     "name": "point_cible",
                     "type": "string",
                     "value": ""
+                },
+                {
+                    "name": "niveau_min",
+                    "type": "int",
+                    "value": 0
                 }
             ],
             "name": "porte",
@@ -87,6 +92,16 @@
             "drawFill": true,
             "id": 7,
             "members": [
+                {
+                    "name": "personnel",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "reappro_heures",
+                    "type": "int",
+                    "value": 0
+                },
                 {
                     "name": "verrouille",
                     "type": "bool",

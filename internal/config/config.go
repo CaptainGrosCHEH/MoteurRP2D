@@ -244,7 +244,7 @@ func Default() Config {
 		Cartes:      Cartes{Dossier: "monde/cartes", Evenements: "monde/evenements", Ressources: "monde", CarteDepart: "village", PointDepart: "depart"},
 		Reseau:      Reseau{Adresse: ":8080", EnvoiTousLesTicks: 1, VitesseJoueur: 4},
 		Comptes:     Comptes{InscriptionLibre: true, PersonnagesMax: 3},
-		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie", "commerce", "habitants"}},
+		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie", "commerce", "habitants", "donjon"}},
 		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12, DureeAuSolMinutes: 120, TailleBanque: 48, TailleCoffreGuilde: 60},
 		Economie:    Economie{ArgentDepart: 200},
 		Admin:       Admin{Adresse: "127.0.0.1:8081"},

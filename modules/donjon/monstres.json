@@ -1,0 +1,10 @@
+{
+  "monstres": [
+    {"id": "chauve_souris", "nom": "Chauve-souris", "icone": "🦇", "vie": 14, "attaque": 3, "vitesse": 3, "aggro": 5, "recharge": 1.2, "niveau": 2,
+     "butin": [{"objet": "donjon.os", "chance": 30}]},
+    {"id": "squelette", "nom": "Squelette", "icone": "💀", "vie": 40, "attaque": 8, "defense": 3, "vitesse": 1.8, "aggro": 5, "recharge": 1.6, "argent": 8, "niveau": 4,
+     "butin": [{"objet": "donjon.os", "min": 1, "max": 3}, {"objet": "donjon.poussiere_ame", "chance": 25}]},
+    {"id": "liche", "nom": "La Liche", "icone": "🧟", "vie": 220, "attaque": 16, "defense": 6, "vitesse": 1.6, "aggro": 6, "recharge": 1.8, "argent": 120, "niveau": 8, "boss": true, "experience": 160,
+     "butin": [{"objet": "donjon.poussiere_ame", "min": 2, "max": 4}, {"objet": "donjon.amulette_liche", "chance": 35}, {"objet": "donjon.epee_runique", "chance": 35}]}
+  ]
+}

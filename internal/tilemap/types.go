@@ -74,6 +74,7 @@ var Classes = []ClassDef{
 		Members: []Member{
 			{Name: "carte_cible", Type: "string", Default: "", Required: true, Help: "nom du fichier de la carte, sans .tmj"},
 			{Name: "point_cible", Type: "string", Default: "", Required: true, Help: "nom d'un objet « point » de la carte cible"},
+			{Name: "niveau_min", Type: "int", Default: 0, Help: "niveau du personnage requis pour passer (entrée de donjon)"},
 		},
 	},
 	{
@@ -92,6 +93,8 @@ var Classes = []ClassDef{
 		Name: ClassChest, NameRequired: true, Color: "#ffa06000",
 		Help: "Coffre ; son nom sert d'identifiant.",
 		Members: []Member{
+			{Name: "personnel", Type: "bool", Default: false, Help: "chaque personnage a son propre exemplaire du coffre, rempli de « contenu » (trésor de donjon)"},
+			{Name: "reappro_heures", Type: "int", Default: 0, Help: "coffre personnel : heures de jeu avant qu'il se remplisse de nouveau (0 : une seule fois)"},
 			{Name: "verrouille", Type: "bool", Default: false},
 			{Name: "cle", Type: "string", Default: "", Help: "tag d'objet qui ouvre le coffre verrouillé, par exemple cle:maison"},
 			{Name: "contenu", Type: "string", Default: "", Help: "contenu de départ, par exemple base.pomme:3, base.pain"},

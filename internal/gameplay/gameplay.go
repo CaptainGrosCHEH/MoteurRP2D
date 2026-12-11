@@ -373,6 +373,10 @@ func (e *Engine) object(w *ecs.World, id ecs.EntityID, target string) (*tilemap.
 
 // passDoor fait franchir une porte.
 func (e *Engine) passDoor(ctx *sim.Context, id ecs.EntityID, door *tilemap.Object) {
+	if n := door.Int("niveau_min"); n > 0 && Level(ctx.World, id) < n {
+		e.notify(id, fmt.Sprintf("Un frisson vous arrête : il faut être niveau %d pour entrer (vous êtes niveau %d).", n, Level(ctx.World, id)))
+		return
+	}
 	dest := events.Destination{Carte: door.Str("carte_cible"), Point: door.Str("point_cible")}
 	if err := e.teleport(ctx.World, id, dest); err != nil {
 		e.log.Error("porte", "objet", door.ID, "erreur", err)

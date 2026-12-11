@@ -1936,7 +1936,7 @@
     0,
     0,
     0,
-    0,
+    7,
     6,
     6,
     0,
@@ -3475,6 +3475,46 @@
      "width": 32,
      "x": 544,
      "y": 416
+    },
+    {
+     "id": 41,
+     "height": 32,
+     "name": "Entrée de la crypte",
+     "rotation": 0,
+     "type": "porte",
+     "visible": true,
+     "width": 32,
+     "x": 1216,
+     "y": 544,
+     "properties": [
+      {
+       "name": "carte_cible",
+       "type": "string",
+       "value": "crypte"
+      },
+      {
+       "name": "point_cible",
+       "type": "string",
+       "value": "entree"
+      },
+      {
+       "name": "niveau_min",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "id": 42,
+     "height": 0,
+     "name": "sortie_crypte",
+     "point": true,
+     "rotation": 0,
+     "type": "point",
+     "visible": true,
+     "width": 0,
+     "x": 1200,
+     "y": 560
     }
    ],
    "opacity": 1,
@@ -3485,7 +3525,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 41,
+ "nextobjectid": 43,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
