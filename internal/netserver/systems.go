@@ -305,7 +305,11 @@ func (s *Server) OutputSystem() sim.System {
 		}
 		w := ctx.World
 		h, mn := ctx.Clock.TimeOfDay()
-		heure := protocol.Heure{Jour: ctx.Clock.Day(), Heure: h, Minute: mn,
+		var saison, meteo string
+		if sky := core.Sky(w); sky != nil {
+			saison, meteo = sky.Saison, sky.Meteo
+		}
+		heure := protocol.Heure{Jour: ctx.Clock.Day(), Heure: h, Minute: mn, Saison: saison, Meteo: meteo,
 			Periode: ctx.Clock.Period().String(), Lumiere: round2(ctx.Clock.Light())}
 
 		// Entités visibles, par carte. Les joueurs hors ligne sont invisibles.

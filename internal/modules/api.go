@@ -8,6 +8,7 @@ import (
 	lua "github.com/yuin/gopher-lua"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/economy"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
@@ -97,8 +98,30 @@ func installAPI(mod *Module, subs *[]pendingSub) {
 		world()
 		c := mod.ctx.Clock
 		h, mn := c.TimeOfDay()
-		L.Push(toLua(L, map[string]any{"jour": float64(c.Day()), "heure": float64(h), "minute": float64(mn),
-			"periode": c.Period().String(), "lumiere": c.Light()}))
+		sky := map[string]any{"jour": float64(c.Day()), "heure": float64(h), "minute": float64(mn),
+			"periode": c.Period().String(), "lumiere": c.Light()}
+		if s := core.Sky(world()); s != nil {
+			sky["saison"], sky["meteo"] = s.Saison, s.Meteo
+		}
+		L.Push(toLua(L, sky))
+		return 1
+	})
+	// jeu.meteo([temps[, heures]]) -> temps actuel ; avec un temps (clair,
+	// nuageux, pluie, orage, neige, brouillard), le fixe pour quelques heures
+	// de jeu (2 par défaut).
+	set("meteo", func(L *lua.LState) int {
+		w := world()
+		sky := core.SkyOf(w)
+		if L.GetTop() >= 1 {
+			kind := L.CheckString(1)
+			if !slices.Contains([]string{"clair", "nuageux", "pluie", "orage", "neige", "brouillard"}, kind) {
+				L.ArgError(1, "temps inconnu : clair, nuageux, pluie, orage, neige ou brouillard")
+			}
+			hours := L.OptNumber(2, 2)
+			sky.Meteo = kind
+			sky.Jusqua = mod.ctx.Clock.GameTimeMs() + int64(float64(hours)*float64(clock.MsPerHour))
+		}
+		L.Push(lua.LString(sky.Meteo))
 		return 1
 	})
 	// jeu.nom(entite).

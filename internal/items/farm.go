@@ -22,6 +22,7 @@ type CropDef struct {
 	Heures   int      `json:"croissance_heures"`         // heures de jeu jusqu'à maturité
 	Etapes   []string `json:"etapes"`                    // icônes, de la pousse à la maturité
 	Arrosage bool     `json:"arrosage,omitempty"`        // ne pousse que si arrosée depuis moins d'un jour
+	Saisons  []string `json:"saisons,omitempty"`         // saisons où l'on peut semer (vide : toutes)
 	Module   string   `json:"-"`
 }
 

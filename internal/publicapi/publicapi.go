@@ -38,6 +38,8 @@ type Status struct {
 	Jour           int64     `json:"jour"`
 	Heure          string    `json:"heure"`
 	Periode        string    `json:"periode"`
+	Saison         string    `json:"saison,omitempty"`
+	Meteo          string    `json:"meteo,omitempty"`
 	Modules        []string  `json:"modules"`
 }
 
@@ -245,11 +247,16 @@ func (s *Server) Refresh(ctx *sim.Context) {
 	ranks = append(ranks, Ranking{ID: "guildes", Libelle: "Les plus grandes guildes", Unite: "membres", Entrees: gl})
 
 	h, m := ctx.Clock.TimeOfDay()
+	sky := core.Ciel{}
+	if c := core.Sky(w); c != nil {
+		sky = *c
+	}
 	st := Status{
 		Nom: s.opt.Config.NomServeur, Version: s.opt.Version, EnLigne: true,
 		DemarreLe: s.opt.Started.UTC().Truncate(time.Second), MisAJourLe: now,
 		JoueursEnLigne: len(players), Personnages: len(chars), Guildes: len(guilds),
 		Jour: ctx.Clock.Day(), Heure: fmt.Sprintf("%02d:%02d", h, m), Periode: ctx.Clock.Period().String(),
+		Saison: sky.Saison, Meteo: sky.Meteo,
 		Modules: []string{},
 	}
 	if s.opt.Modules != nil {

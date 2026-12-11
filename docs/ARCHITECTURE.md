@@ -156,7 +156,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
 | 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (PR #25) |
 | 10 | Bots Ollama (optionnel) | **annulé** (décision du 11/12/2026) |
-| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (PR #29), 11e donjons (branche `etape-11e-donjons`) ; à venir : 11f saisons et météo, 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
+| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (PR #29), 11e donjons (PR #30), 11f saisons et météo (branche `etape-11f-saisons-meteo`) ; à venir : 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
 
 ### Étape 1 — ce qui existe
 
@@ -795,9 +795,28 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Pas d'instances (une copie de la carte par groupe) : la crypte est partagée ; les
   trésors personnels et les boss à longue réapparition jouent ce rôle.
 
+### Étape 11f — ce qui existe (saisons et météo)
+
+- `core.Ciel` (saison, temps, fin du temps actuel), sauvegardé avec le monde.
+  Saison calculée du jour de jeu : printemps, été, automne, hiver, chacune de
+  `meteo.jours_par_saison` jours.
+- Système `jeu.ciel` : à l'échéance, tire le temps suivant selon la saison (clair,
+  nuageux, pluie, orage, brouillard, neige — la neige seulement en hiver) pour 2 à 8 h
+  de jeu ; annonce les changements de saison et de temps (événements `saison`, `meteo`).
+- Effets dehors seulement (cartes sans la propriété `interieur`) : neige et orage
+  ralentissent la marche ; la pluie arrose les cultures ; la saison règle la vitesse
+  de pousse (printemps rapide, hiver très lent) ; une culture peut lister ses `saisons` (semis
+  refusé hors saison, la graine est rendue).
+- Conditions d'événement `saison` et `meteo` ; Lua `jeu.heure()` rend aussi saison et
+  temps, `jeu.meteo([temps[, heures]])` lit ou impose le temps (console admin).
+- Client : l'heure du HUD montre la saison et le temps ; teinte de saison, nuages,
+  brouillard, pluie, neige et éclairs d'orage dessinés au-dessus de la carte, sauf à
+  l'intérieur (maison, crypte).
+- Protocole : `heure` porte `saison` et `meteo` ; l'API publique `/api/v1/statut` aussi.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
-- Météo et saisons (avec les modules de nature / météo).
+- ~~Météo et saisons~~ : fait à l'étape 11f.
 - Bus d'événements + tags : avec le chargeur de modules (étape 5). Pour l'instant les
   changements de période et de jour sont seulement journalisés.
 - Sauvegarde incrémentale (seulement les entités modifiées) : quand le monde grossira.
@@ -949,6 +968,10 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
 - 2026-12-11 — Bots Ollama (étape 10) annulés. Étape 11 : toutes les tâches
   reportées, découpées en 11a à 11j (une PR chacune).
+- 2026-12-11 — Saisons et météo 11f : un seul ciel pour tout le monde (pas de météo
+  par carte ou par région) ; seules les cartes marquées `interieur` y échappent. Le
+  temps est tiré au hasard selon la saison, donc imprévisible ; les tests le coupent
+  (`meteo.active` faux) pour rester reproductibles.
 - 2026-12-11 — Donjons 11e : carte partagée plutôt qu'instanciée (le monde
   persistant reste un seul monde ; les instances demanderaient de dupliquer cartes,
   monstres et événements par groupe). Trésors personnels pour l'équité.

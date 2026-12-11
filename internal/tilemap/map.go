@@ -81,6 +81,9 @@ type Map struct {
 	TileLayers []string
 	// GIDMax : plus grand identifiant de tuile des tilesets de la carte.
 	GIDMax uint32
+	// Interieur : propriété de carte « interieur » (maison, crypte) : pas de
+	// météo.
+	Interieur bool
 	// Index par classe, dans l'ordre des identifiants d'objets.
 	byClass map[string][]*Object
 	points  map[string]*Object
@@ -177,6 +180,9 @@ func Load(path string) (m *Map, warnings []string, err error) {
 		doorAt:  map[Cell]*Object{},
 	}
 
+	if mp, err := decodeProperties(raw.Properties); err == nil {
+		m.Interieur, _ = mp["interieur"].(bool)
+	}
 	for _, ts := range raw.Tilesets {
 		if last := ts.FirstGID + uint32(max(ts.TileCount, 1)) - 1; last > m.GIDMax {
 			m.GIDMax = last

@@ -3,6 +3,7 @@ package gameplay
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
@@ -110,6 +111,13 @@ func (e *Engine) plantOrInstall(ctx *sim.Context, id, pid ecs.EntityID, d *items
 	w := ctx.World
 	prop := core.NameOf(w, pid)
 	if crop := e.cropBySeed(d.ID); crop != nil {
+		if season, _ := SkyNow(w); len(crop.Saisons) > 0 && season != "" && !slices.Contains(crop.Saisons, season) {
+			e.notify(id, fmt.Sprintf("Ce n'est pas la saison pour semer « %s » (%s).", crop.Nom, seasonList(crop.Saisons)))
+			if bag := ecs.Get[core.Inventaire](w, id); bag != nil {
+				e.catalog().Add(bag, d.ID, 1) // la graine est rendue
+			}
+			return true
+		}
 		oid := w.NewEntity()
 		ecs.Add(w, oid, core.At(carte, c))
 		ecs.Add(w, oid, core.Nom{Valeur: crop.Nom})
@@ -140,13 +148,22 @@ func (e *Engine) FarmSystem() sim.System {
 		w := ctx.World
 		now := ctx.Clock.GameTimeMs()
 		dh := ctx.Step.DeltaHours()
-		ecs.Each2(w, func(_ ecs.EntityID, c *core.Culture, ap *core.Apparence) {
+		season, wx := SkyNow(w)
+		growth := 1.0
+		if g, ok := cropGrowth[season]; ok {
+			growth = g
+		}
+		raining := wx == "pluie" || wx == "orage"
+		ecs.Each2(w, func(cid ecs.EntityID, c *core.Culture, ap *core.Apparence) {
 			def := e.cropDef(c.Plante)
 			if def == nil {
 				return // module désactivé : la culture attend
 			}
+			if raining && e.outdoors(w, cid) {
+				c.ArroseeA = now // la pluie arrose
+			}
 			if !def.Mature(c.Croissance) && (!def.Arrosage || (c.ArroseeA > 0 && now-c.ArroseeA < waterEvery)) {
-				c.Croissance = math.Min(c.Croissance+dh, float64(def.Heures))
+				c.Croissance = math.Min(c.Croissance+dh*growth, float64(def.Heures))
 			}
 			if s := "icone:" + def.Stage(c.Croissance); ap.Sprite != s {
 				ap.Sprite = s

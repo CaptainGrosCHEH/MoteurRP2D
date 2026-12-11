@@ -30,6 +30,7 @@ type Config struct {
 	Societe     Societe     `json:"societe"`
 	Admin       Admin       `json:"administration"`
 	API         API         `json:"api_publique"`
+	Meteo       Meteo       `json:"meteo"`
 	Progression Progression `json:"progression"`
 	Proprietes  Proprietes  `json:"proprietes"`
 	Persistance Persistance `json:"persistance"`
@@ -127,6 +128,19 @@ type API struct {
 	Origines string `json:"origines"`
 	// ExclureComptes : comptes absents des listes et classements (équipe).
 	ExclureComptes []string `json:"exclure_comptes"`
+}
+
+// Meteo : saisons et temps qu'il fait.
+type Meteo struct {
+	// JoursParSaison : jours de jeu par saison (printemps, été, automne,
+	// hiver, puis on recommence).
+	JoursParSaison int `json:"jours_par_saison"`
+	// DureeMinHeures, DureeMaxHeures : heures de jeu entre deux changements
+	// de temps.
+	DureeMinHeures int `json:"duree_min_heures"`
+	DureeMaxHeures int `json:"duree_max_heures"`
+	// Active : sans météo, il fait toujours clair.
+	Active bool `json:"active"`
 }
 
 // Progression : expérience et niveaux des personnages.
@@ -248,6 +262,7 @@ func Default() Config {
 		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12, DureeAuSolMinutes: 120, TailleBanque: 48, TailleCoffreGuilde: 60},
 		Economie:    Economie{ArgentDepart: 200},
 		Admin:       Admin{Adresse: "127.0.0.1:8081"},
+		Meteo:       Meteo{JoursParSaison: 7, DureeMinHeures: 2, DureeMaxHeures: 8, Active: true},
 		Progression: Progression{XPBase: 20, Facteur: 1.4, NiveauMax: 30, BonusNiveau: map[string]float64{"vie_max": 5, "force": 1, "mana_max": 3, "magie": 0.5, "defense": 0.3}},
 		API:         API{Active: true, NomServeur: "MoteurRP2D", RafraichirS: 10, ListeJoueurs: true, TailleClassements: 10, Origines: "*"},
 		Societe:     Societe{RayonLocal: 12, CanalMonde: true, TailleGroupe: 6, CoutGuilde: 100, PartageButin: "hasard", RayonPartage: 20, RetraitCoffreGuilde: "officier"},
@@ -386,6 +401,9 @@ func (c Config) Validate() error {
 	}
 	if c.Societe.RayonLocal < 1 || c.Societe.TailleGroupe < 2 || c.Societe.CoutGuilde < 0 {
 		return errors.New("societe : rayon_local au moins 1, taille_groupe au moins 2, cout_guilde positif")
+	}
+	if c.Meteo.JoursParSaison < 1 || c.Meteo.DureeMinHeures < 1 || c.Meteo.DureeMaxHeures < c.Meteo.DureeMinHeures {
+		return errors.New("meteo : jours_par_saison et duree_min_heures au moins 1, duree_max_heures au moins duree_min_heures")
 	}
 	if c.Progression.XPBase < 1 || c.Progression.Facteur < 1 || c.Progression.NiveauMax < 1 || c.Progression.NiveauMax > 200 {
 		return errors.New("progression : xp_base au moins 1, facteur au moins 1, niveau_max entre 1 et 200")

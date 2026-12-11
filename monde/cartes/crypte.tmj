@@ -1433,5 +1433,12 @@
  "tilewidth": 32,
  "type": "map",
  "version": "1.10",
- "width": 30
+ "width": 30,
+ "properties": [
+  {
+   "name": "interieur",
+   "type": "bool",
+   "value": true
+  }
+ ]
 }

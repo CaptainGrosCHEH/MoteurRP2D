@@ -32,7 +32,10 @@ export class SceneMonde extends Phaser.Scene {
       .setScrollFactor(0).setDepth(1e6).setAlpha(0);
     const placerVoile = (l, h) => this.voile.setPosition(l / 2, h / 2).setSize(l * 4, h * 4);
     placerVoile(this.scale.width, this.scale.height);
-    this.scale.on("resize", (taille) => placerVoile(taille.width, taille.height));
+    this.scale.on("resize", (taille) => {
+      placerVoile(taille.width, taille.height);
+      this.cleCiel = null;
+    });
     this.cameras.main.setZoom(1.5);
 
     const caseSous = (pointeur) => {
@@ -117,6 +120,13 @@ export class SceneMonde extends Phaser.Scene {
 
   // Textures dessinées à la volée : personnages et arbres provisoires.
   creerTextures() {
+    // Pluie et neige.
+    const p = this.make.graphics({ x: 0, y: 0 }, false);
+    p.fillStyle(0xaac8ff, 1).fillRect(0, 0, 2, 12);
+    p.generateTexture("goutte", 2, 12);
+    p.clear().fillStyle(0xffffff, 1).fillCircle(3, 3, 3);
+    p.generateTexture("flocon", 6, 6);
+    p.destroy();
     const g = this.make.graphics({ x: 0, y: 0 }, false);
     const rond = (cle, couleur) => {
       g.clear();
@@ -209,6 +219,7 @@ export class SceneMonde extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, tilemap.widthInPixels, tilemap.heightInPixels);
     this.placerMiniCarte();
+    this.cleCiel = null; // météo recalculée (dedans ou dehors)
     if (this.dernierEtat) this.appliquerEtat(this.dernierEtat);
     this.surCarteAffichee?.();
   }
@@ -394,6 +405,7 @@ export class SceneMonde extends Phaser.Scene {
     this.dernierEtat = etat;
     const l = etat.heure.lumiere;
     this.voile.setAlpha((1 - l) * NUIT_MAX);
+    this.appliquerCiel(etat.heure.saison, etat.heure.meteo);
     if (!this.carte) return;
 
     const vus = new Set();
@@ -564,6 +576,50 @@ export class SceneMonde extends Phaser.Scene {
       this.decalerCamera();
     }
     return ent;
+  }
+
+  // Saison et météo : teinte de saison, pluie, neige, brouillard, orage.
+  // Rien à l'intérieur (propriété de carte « interieur »).
+  appliquerCiel(saison, meteo) {
+    const dedans = this.carte?.donnees?.properties?.some?.((p) => p.name === "interieur" && p.value);
+    const cle = dedans ? "" : `${saison}/${meteo}`;
+    if (cle === this.cleCiel) return;
+    this.cleCiel = cle;
+    for (const o of this.objetsCiel ?? []) o.destroy();
+    this.objetsCiel = [];
+    this.eclairs?.remove();
+    this.eclairs = null;
+    if (!cle) return;
+    const l = this.scale.width, h = this.scale.height;
+    const voile = (couleur, alpha) => {
+      const r = this.add.rectangle(l / 2, h / 2, l * 4, h * 4, couleur, alpha).setScrollFactor(0).setDepth(1e6 - 2);
+      this.miniCarte?.ignore(r);
+      this.objetsCiel.push(r);
+      return r;
+    };
+    const teinte = { hiver: [0xdfefff, 0.12], automne: [0xff9a3c, 0.06] }[saison];
+    if (teinte) voile(...teinte);
+    if (meteo === "nuageux" || meteo === "pluie" || meteo === "orage") voile(0x303844, meteo === "nuageux" ? 0.12 : 0.2);
+    if (meteo === "brouillard") voile(0xc8ccd0, 0.38);
+    const chute = (texture, cfg) => {
+      const p = this.add.particles(0, 0, texture, {
+        x: { min: -l, max: 2 * l }, y: -h / 2, ...cfg,
+      }).setScrollFactor(0).setDepth(1e6 - 1);
+      this.miniCarte?.ignore(p);
+      this.objetsCiel.push(p);
+    };
+    if (meteo === "pluie" || meteo === "orage") {
+      chute("goutte", { speedY: { min: 600, max: 800 }, speedX: -60, lifespan: 1600, quantity: meteo === "orage" ? 6 : 3, frequency: 16, alpha: 0.55 });
+    }
+    if (meteo === "neige") {
+      chute("flocon", { y: { min: -h / 2, max: h * 1.5 }, speedY: { min: 40, max: 90 }, speedX: { min: -30, max: 30 }, lifespan: 12000, quantity: 2, frequency: 60, alpha: { start: 0.9, end: 0.6 }, scale: { min: 0.6, max: 1.3 } });
+    }
+    if (meteo === "orage") {
+      const flash = voile(0xffffff, 0);
+      this.eclairs = this.time.addEvent({ delay: 7000, loop: true, callback: () => {
+        if (Math.random() < 0.6) this.tweens.add({ targets: flash, alpha: { from: 0.55, to: 0 }, duration: 350, ease: "Quad.easeOut" });
+      } });
+    }
   }
 
   // Monstre ou autre joueur sous un point (monde, pixels), le plus proche ; 0 : aucun.

@@ -47,6 +47,8 @@ Une condition porte sur **un seul** critère :
 {"interrupteur": "porte_ouverte", "vaut": false}  // vrai s'il est non
 {"variable": "or", "min": 10}                     // egal, min, max (bornes comprises)
 {"periode": "nuit"}                               // nuit, aube, jour, crépuscule
+{"saison": "hiver"}                               // printemps, ete, automne, hiver
+{"meteo": "pluie"}                                // clair, nuageux, pluie, orage, brouillard, neige
 {"objet": "base.pomme", "min": 3}                 // au moins 3 pommes dans le sac (min 1 par défaut)
 {"tag": "cle:maison"}                             // un objet avec ce tag (sac ou équipement)
 {"argent": 100}                                   // au moins 100 pièces
