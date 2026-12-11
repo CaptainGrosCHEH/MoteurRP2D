@@ -156,7 +156,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
 | 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (PR #25) |
 | 10 | Bots Ollama (optionnel) | **annulé** (décision du 11/12/2026) |
-| 11 | Tâches reportées | en cours : 11a cible et niveaux (branche `etape-11a-cible-niveaux`) ; à venir : 11b combat entre joueurs et partage en groupe, 11c objets au sol et obstacles dynamiques, 11d banque et coffre de guilde, 11e donjons, 11f saisons et météo, 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
+| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (branche `etape-11b-jcj-groupe`) ; à venir : 11c objets au sol et obstacles dynamiques, 11d banque et coffre de guilde, 11e donjons, 11f saisons et météo, 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
 
 ### Étape 1 — ce qui existe
 
@@ -735,6 +735,22 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Données : lapin 1, loup 3, sanglier 5 ; l'éclair demande le niveau 3. Classement
   public « niveaux ».
 
+### Étape 11b — ce qui existe (combat entre joueurs, partage en groupe)
+
+- `combat.jcj` : `zones` (objets Tiled `zone_jcj`, rectangle ; prévenu en y entrant
+  et en sortant), `partout` ou `jamais` ; `jcj_niveau_min` (3) pour attaquer comme
+  pour être attaqué ; pas entre membres d'un groupe, ni d'une guilde sauf
+  `jcj_guilde`. Coups et sorts passent par `strike` (monstre ou personnage) ;
+  l'attaqué prend son agresseur pour cible. Vaincu par un joueur : la part d'argent
+  perdue (`perte_argent_pct`) va au vainqueur ; compteur `victoires_jcj`, événement
+  `victoire_jcj`. Toucher un autre joueur le prend pour cible.
+- Groupe : les membres présents sur la carte à moins de `societe.rayon_partage`
+  cases (20) partagent l'argent (reste à celui qui abat), l'expérience (+10 % par
+  membre en plus, divisée également) et, avec `partage_butin` = `hasard`, chaque objet
+  du butin va à un membre tiré au sort (`vainqueur` : tout à celui qui abat).
+- Village : une arène (`zone_jcj`, 2..7 × 22..25). Classe ajoutée au projet Tiled et
+  au mode créateur.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -889,6 +905,9 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
 - 2026-12-11 — Bots Ollama (étape 10) annulés. Étape 11 : toutes les tâches
   reportées, découpées en 11a à 11j (une PR chacune).
+- 2026-12-11 — JcJ 11b : par zones par défaut (le reste du monde reste sûr), avec un
+  niveau minimal contre l'acharnement sur les débutants ; l'argent perdu revient au
+  vainqueur plutôt que d'être détruit.
 - 2026-12-11 — Niveaux 11a : un seul niveau par personnage, gagné au combat ;
   courbe géométrique simple et bonus fixes par niveau, réglables dans la
   configuration plutôt qu'un système de classes.

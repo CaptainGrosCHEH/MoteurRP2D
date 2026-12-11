@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand/v2"
+	"slices"
 	"strconv"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
@@ -38,6 +39,11 @@ type CombatRules struct {
 	BaseDmg  int     // dégâts à mains nues (plus la force)
 	LossPct  int     // part de l'argent perdue en tombant
 	Respawn  events.Destination
+	// Combat entre joueurs : « zones », « partout » ou « jamais » ;
+	// niveau minimal ; membres d'une même guilde.
+	PvP         string
+	PvPMinLevel int
+	PvPGuild    bool
 }
 
 // SetCombat règle le combat.
@@ -73,9 +79,14 @@ func (e *Engine) monsterActions(w *ecs.World, id ecs.EntityID, pos *core.Positio
 	if p := e.players[id]; p != nil {
 		target = p.target
 	}
-	ecs.Each2(w, func(mid ecs.EntityID, m *core.Monstre, mp *core.Position) {
-		if mp.Carte != pos.Carte || math.Hypot(mp.X-pos.X, mp.Y-pos.Y) > meleeRange {
+	ecs.Each2(w, func(mid ecs.EntityID, mp *core.Position, _ *core.Vie) {
+		if mid == id || mp.Carte != pos.Carte || math.Hypot(mp.X-pos.X, mp.Y-pos.Y) > meleeRange {
 			return
+		}
+		if !ecs.Has[core.Monstre](w, mid) {
+			if ok, _ := e.pvpAllowed(w, id, mid); !ok {
+				return
+			}
 		}
 		a := protocol.Action{ID: ActionAttack, Libelle: "Attaquer « " + core.NameOf(w, mid) + " »",
 			Cible: "entite:" + strconv.FormatUint(uint64(mid), 10)}
@@ -91,29 +102,112 @@ func (e *Engine) monsterActions(w *ecs.World, id ecs.EntityID, pos *core.Positio
 // attack : le joueur frappe un monstre (à portée, vérifié par Act).
 func (e *Engine) attack(ctx *sim.Context, id, mid ecs.EntityID) {
 	p := e.players[id]
-	w := ctx.World
-	m := ecs.Get[core.Monstre](w, mid)
-	if p == nil || m == nil || p.attackWait > 0 {
+	if p == nil || p.attackWait > 0 {
 		return
 	}
 	p.attackWait = e.combat.Cooldown
-	def := e.monsterDef(m.Espece)
-	defense := 0.0
-	if def != nil {
-		defense = float64(def.Defense)
+	e.strike(ctx, id, mid, float64(e.combat.BaseDmg)+e.Stats(ctx.World, id)["force"], "")
+}
+
+// strike : un personnage frappe (coup ou sort) un monstre ou, si le combat
+// entre joueurs le permet, un autre personnage.
+func (e *Engine) strike(ctx *sim.Context, id, to ecs.EntityID, raw float64, icone string) {
+	w := ctx.World
+	life := ecs.Get[core.Vie](w, to)
+	pos := ecs.Get[core.Position](w, to)
+	if life == nil || pos == nil {
+		return
 	}
-	dmg := roll(float64(e.combat.BaseDmg)+e.Stats(w, id)["force"], defense)
-	life := ecs.Get[core.Vie](w, mid)
+	if m := ecs.Get[core.Monstre](w, to); m != nil {
+		def := e.monsterDef(m.Espece)
+		defense := 0.0
+		if def != nil {
+			defense = float64(def.Defense)
+			if def.Attaque > 0 {
+				m.Cible = id // il riposte
+			}
+		}
+		dmg := roll(raw, defense)
+		life.Points -= float64(dmg)
+		dead := life.Points <= 0
+		e.broadcast(w, pos.Carte, protocol.Combat{Type: protocol.TypeCombat, Source: uint64(id), Cible: uint64(to), Degats: dmg, Mort: dead, Icone: icone})
+		if dead {
+			e.killMonster(ctx, id, to, m, def)
+		}
+		return
+	}
+	if ok, why := e.pvpAllowed(w, id, to); !ok {
+		e.notify(id, why)
+		return
+	}
+	dmg := roll(raw, e.Stats(w, to)["defense"])
 	life.Points -= float64(dmg)
-	if def != nil && def.Attaque > 0 {
-		m.Cible = id // il riposte
-	}
-	pos := ecs.Get[core.Position](w, mid)
 	dead := life.Points <= 0
-	e.broadcast(w, pos.Carte, protocol.Combat{Type: protocol.TypeCombat, Source: uint64(id), Cible: uint64(mid), Degats: dmg, Mort: dead})
-	if dead {
-		e.killMonster(ctx, id, mid, m, def)
+	e.broadcast(w, pos.Carte, protocol.Combat{Type: protocol.TypeCombat, Source: uint64(id), Cible: uint64(to), Degats: dmg, Mort: dead, Icone: icone})
+	if q := e.players[to]; q != nil && q.target == 0 {
+		q.target = id // l'attaqué voit d'où vient le coup
+		q.out.Send(protocol.Cible{Type: protocol.TypeCible, Entite: uint64(id)})
 	}
+	if dead {
+		exploit(w, id, func(x *core.Exploits) { x.VictoiresJcJ++ })
+		e.knockOutBy(ctx, to, core.NameOf(w, id), id)
+		e.publish(ctx, EventPvPWin, bus.Data{"entite": uint64(id), "vaincu": uint64(to)})
+	}
+}
+
+// EventPvPWin : un personnage en a vaincu un autre {entite, vaincu}.
+const EventPvPWin = "victoire_jcj"
+
+// pvpAllowed : a peut-il attaquer le personnage b ? Sinon, pourquoi.
+func (e *Engine) pvpAllowed(w *ecs.World, a, b ecs.EntityID) (bool, string) {
+	if !ecs.Has[core.Joueur](w, b) || !ecs.Has[core.Joueur](w, a) || a == b {
+		return false, "On ne peut pas attaquer cela."
+	}
+	name := core.NameOf(w, b)
+	switch e.combat.PvP {
+	case "jamais":
+		return false, "Le combat entre joueurs est désactivé."
+	case "partout":
+	default:
+		if !e.inPvPZone(w, a) || !e.inPvPZone(w, b) {
+			return false, "On ne se bat entre joueurs que dans une zone de combat."
+		}
+	}
+	if Level(w, a) < e.combat.PvPMinLevel {
+		return false, fmt.Sprintf("Il faut être niveau %d pour combattre d'autres joueurs.", e.combat.PvPMinLevel)
+	}
+	if Level(w, b) < e.combat.PvPMinLevel {
+		return false, fmt.Sprintf("%s est trop novice (niveau %d) pour être attaqué.", name, Level(w, b))
+	}
+	if g := e.groupOf(a); g != nil && slices.Contains(g.members, b) {
+		return false, fmt.Sprintf("%s est de votre groupe.", name)
+	}
+	if !e.combat.PvPGuild {
+		ma, mb := ecs.Get[core.Membre](w, a), ecs.Get[core.Membre](w, b)
+		if ma != nil && mb != nil && ma.Guilde == mb.Guilde {
+			return false, fmt.Sprintf("%s est de votre guilde.", name)
+		}
+	}
+	return true, ""
+}
+
+// inPvPZone : le personnage est-il dans une zone de combat entre joueurs ?
+func (e *Engine) inPvPZone(w *ecs.World, id ecs.EntityID) bool {
+	pos := ecs.Get[core.Position](w, id)
+	if pos == nil {
+		return false
+	}
+	m, ok := e.atlas.Get(pos.Carte)
+	if !ok {
+		return false
+	}
+	c := pos.Cell()
+	for _, o := range m.ObjectsOf(tilemap.ClassPvP) {
+		if slices.Contains(o.Cells, c) {
+			return true
+		}
+	}
+	return false
 }
 
 // killMonster : le monstre tombe ; son butin va dans le sac du vainqueur.
@@ -126,38 +220,87 @@ func (e *Engine) killMonster(ctx *sim.Context, killer, mid ecs.EntityID, m *core
 	if def == nil {
 		return
 	}
-	var got []string
-	if bag := ecs.Get[core.Inventaire](w, killer); bag != nil {
-		cat := e.catalog()
-		for _, d := range def.Butin {
-			if rand.IntN(100) >= d.Chance {
-				continue
-			}
-			n := d.Min + rand.IntN(d.Max-d.Min+1)
-			if n == 0 {
-				continue
-			}
-			if left := cat.Add(bag, d.Objet, n); left < n {
-				got = append(got, fmt.Sprintf("%d × %s", n-left, itemName(cat, d.Objet)))
-			} else {
-				e.notify(killer, "Votre sac est plein : une partie du butin est perdue.")
-			}
+	// Partage avec les membres du groupe présents à proximité.
+	sharers := e.sharers(w, killer)
+	got := map[ecs.EntityID][]string{}
+	cat := e.catalog()
+	for _, d := range def.Butin {
+		if rand.IntN(100) >= d.Chance {
+			continue
+		}
+		n := d.Min + rand.IntN(d.Max-d.Min+1)
+		if n == 0 {
+			continue
+		}
+		to := killer
+		if e.society.LootShare != "vainqueur" && len(sharers) > 1 {
+			to = sharers[rand.IntN(len(sharers))]
+		}
+		bag := ecs.Get[core.Inventaire](w, to)
+		if bag == nil {
+			continue
+		}
+		if left := cat.Add(bag, d.Objet, n); left < n {
+			got[to] = append(got[to], fmt.Sprintf("%d × %s", n-left, itemName(cat, d.Objet)))
+		} else {
+			e.notify(to, "Votre sac est plein : une partie du butin est perdue.")
 		}
 	}
 	if def.Argent > 0 && e.ledger != nil {
-		if err := e.ledger.Mint(ctx, killer, def.Argent, "butin : "+name); err == nil {
-			got = append(got, fmt.Sprintf("%d pièces", def.Argent))
+		share, rest := def.Argent/len(sharers), def.Argent%len(sharers)
+		for i, to := range sharers {
+			amount := share
+			if i == 0 {
+				amount += rest // celui qui abat reçoit le reste
+			}
+			if amount > 0 && e.ledger.Mint(ctx, to, amount, "butin : "+name) == nil {
+				got[to] = append(got[to], fmt.Sprintf("%d pièces", amount))
+			}
 		}
 	}
-	msg := name + " est vaincu."
-	if len(got) > 0 {
-		msg += " Butin : " + joinFr(got) + "."
+	for _, to := range sharers {
+		msg := name + " est vaincu."
+		if to != killer {
+			msg = name + " est vaincu par " + core.NameOf(w, killer) + "."
+		}
+		if len(got[to]) > 0 {
+			msg += " Votre part : " + joinFr(got[to]) + "."
+		}
+		if len(sharers) == 1 && len(got[to]) > 0 {
+			msg = name + " est vaincu. Butin : " + joinFr(got[to]) + "."
+		}
+		e.notify(to, msg)
 	}
-	e.notify(killer, msg)
 	ctx.RequestSave()
 	exploit(ctx.World, killer, func(x *core.Exploits) { x.MonstresTues++ })
-	e.gainXP(ctx, killer, e.monsterXP(w, killer, def), name)
+	// Expérience : bonus de 10 % par membre en plus, partagée également.
+	n := len(sharers)
+	for _, to := range sharers {
+		xp := float64(e.monsterXP(w, to, def)) * (1 + 0.1*float64(n-1)) / float64(n)
+		e.gainXP(ctx, to, max(1, int(math.Round(xp))), name)
+	}
 	e.publish(ctx, EventMonsterKilled, bus.Data{"entite": uint64(killer), "monstre": espece, "carte": carte})
+}
+
+// sharers : celui qui abat (en premier) et les membres de son groupe
+// présents sur la carte, à portée de partage et debout.
+func (e *Engine) sharers(w *ecs.World, killer ecs.EntityID) []ecs.EntityID {
+	out := []ecs.EntityID{killer}
+	g := e.groupOf(killer)
+	kp := ecs.Get[core.Position](w, killer)
+	if g == nil || kp == nil {
+		return out
+	}
+	for _, m := range g.members {
+		if m == killer || e.players[m] == nil {
+			continue
+		}
+		mp := ecs.Get[core.Position](w, m)
+		if mp != nil && mp.Carte == kp.Carte && math.Hypot(mp.X-kp.X, mp.Y-kp.Y) <= e.society.ShareRange {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 func joinFr(parts []string) string {
@@ -194,14 +337,37 @@ func (e *Engine) hitPlayer(ctx *sim.Context, mid, id ecs.EntityID, def *items.Mo
 // knockOut : le personnage tombe. Il se réveille au point de réapparition
 // avec la moitié de sa vie et perd une part de son argent.
 func (e *Engine) knockOut(ctx *sim.Context, id ecs.EntityID, by string) {
+	e.knockOutBy(ctx, id, by, 0)
+}
+
+// knockOutBy : comme knockOut ; vaincu par un personnage (killer), l'argent
+// perdu lui revient.
+func (e *Engine) knockOutBy(ctx *sim.Context, id ecs.EntityID, by string, killer ecs.EntityID) {
 	w := ctx.World
 	life := ecs.Get[core.Vie](w, id)
 	life.Points = math.Max(1, math.Round(e.Stats(w, id)[items.StatLifeMax]/2))
 	lost := 0
 	if e.ledger != nil && e.combat.LossPct > 0 {
 		lost = economy.Balance(w, id) * e.combat.LossPct / 100
-		if lost > 0 && e.ledger.Burn(ctx, id, lost, "perdu en tombant au combat") != nil {
+		var err error
+		if lost > 0 && killer != 0 {
+			err = e.ledger.Transfer(ctx, id, killer, lost, "butin de combat : "+core.NameOf(w, id))
+			if err == nil {
+				e.notify(killer, fmt.Sprintf("Vous avez vaincu %s et prenez %d pièces.", core.NameOf(w, id), lost))
+			}
+		} else if lost > 0 {
+			err = e.ledger.Burn(ctx, id, lost, "perdu en tombant au combat")
+		}
+		if err != nil {
 			lost = 0
+		}
+	} else if killer != 0 {
+		e.notify(killer, fmt.Sprintf("Vous avez vaincu %s.", core.NameOf(w, id)))
+	}
+	for _, q := range e.players { // ses adversaires l'oublient
+		if q.target == id {
+			q.target = 0
+			q.out.Send(protocol.Cible{Type: protocol.TypeCible, Entite: 0})
 		}
 	}
 	ecs.Each(w, func(_ ecs.EntityID, m *core.Monstre) {
@@ -437,4 +603,22 @@ func ValidateMonsters(atlas *tilemap.Atlas, known func(string) bool) (warnings [
 		}
 	}
 	return warnings, nil
+}
+
+// pvpTick prévient le joueur qui entre dans une zone de combat entre
+// joueurs, ou qui en sort.
+func (e *Engine) pvpTick(w *ecs.World, id ecs.EntityID, p *player) {
+	if e.combat.PvP == "jamais" || e.combat.PvP == "partout" {
+		return
+	}
+	in := e.inPvPZone(w, id)
+	if in == p.inPvP {
+		return
+	}
+	p.inPvP = in
+	if in {
+		e.notify(id, "⚔️ Zone de combat : les autres joueurs peuvent vous attaquer ici.")
+	} else {
+		e.notify(id, "Vous quittez la zone de combat.")
+	}
 }

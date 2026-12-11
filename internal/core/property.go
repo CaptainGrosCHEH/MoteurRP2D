@@ -187,6 +187,7 @@ type Exploits struct {
 	ObjetsFabriques int `json:"objets_fabriques,omitempty"`
 	Recoltes        int `json:"recoltes,omitempty"`
 	SortsLances     int `json:"sorts_lances,omitempty"`
+	VictoiresJcJ    int `json:"victoires_jcj,omitempty"`
 }
 
 // Niveau : niveau d'un personnage et expérience accumulée vers le suivant.

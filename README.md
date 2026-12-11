@@ -75,6 +75,9 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `combat.recharge_attaque_s` | 1 | Secondes entre deux coups d'un personnage |
 | `combat.degats_base` | 3 | Dégâts à mains nues (plus la force) |
 | `combat.perte_argent_pct` | 10 | Part de son argent perdue quand on tombe au combat |
+| `combat.jcj` | `zones` | Combat entre joueurs : `zones` (dans les `zone_jcj` des cartes), `partout` ou `jamais` |
+| `combat.jcj_niveau_min`, `combat.jcj_guilde` | 3, `false` | Niveau minimal pour attaquer ou être attaqué ; combat permis entre membres d'une même guilde |
+| `societe.partage_butin`, `societe.rayon_partage` | `hasard`, 20 | Butin d'un groupe : chaque objet à un membre tiré au sort (`hasard`) ou tout à celui qui abat (`vainqueur`) ; distance de partage (cases) |
 | `progression.xp_base`, `facteur`, `niveau_max` | 20, 1,4, 30 | Expérience du niveau 1 au 2, multiplicateur d'un niveau au suivant, niveau maximal |
 | `progression.bonus_niveau` | vie_max 5, force 1, mana_max 3, magie 0,5, defense 0,3 | Caractéristiques gagnées à chaque niveau |
 | `combat.carte_reapparition` / `point_reapparition` | vides | Où l'on se réveille après une défaite (vides : point de départ) |

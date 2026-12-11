@@ -52,7 +52,7 @@ export class SceneMonde extends Phaser.Scene {
         this.surGlisserCase.debut(x, y);
         return;
       }
-      // Toucher un monstre le prend pour cible (sans s'y déplacer).
+      // Toucher un monstre ou un joueur le prend pour cible (sans s'y déplacer).
       if (!this.surClicCase) {
         const p = this.cameras.main.getWorldPoint(pointeur.x, pointeur.y);
         const id = this.monstreSous(p.x, p.y);
@@ -566,11 +566,11 @@ export class SceneMonde extends Phaser.Scene {
     return ent;
   }
 
-  // Monstre sous un point (monde, pixels), le plus proche ; 0 : aucun.
+  // Monstre ou autre joueur sous un point (monde, pixels), le plus proche ; 0 : aucun.
   monstreSous(px, py) {
     let meilleur = 0, d2 = (this.carte.tw * 0.8) ** 2;
     for (const [id, ent] of this.entites) {
-      if (!ent.sprite?.startsWith("monstre:")) continue;
+      if (!ent.sprite?.startsWith("monstre:") && !(ent.sprite === "joueur" && id !== this.moi)) continue;
       const dx = ent.conteneur.x - px, dy = ent.conteneur.y - (py + 6);
       if (dx * dx + dy * dy < d2) { d2 = dx * dx + dy * dy; meilleur = id; }
     }

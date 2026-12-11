@@ -23,6 +23,7 @@ const (
 	ClassResource = "ressource"
 	ClassStation  = "poste"
 	ClassMonsters = "zone_monstres"
+	ClassPvP      = "zone_jcj"
 )
 
 // Classe de calque de tuiles : toute tuile posée sur un tel calque bloque.
@@ -146,6 +147,11 @@ var Classes = []ClassDef{
 			{Name: "nombre", Type: "int", Default: 3, Help: "nombre de monstres vivants dans la zone"},
 			{Name: "reapparition_minutes", Type: "int", Default: 30, Help: "minutes de jeu avant qu'un monstre abattu soit remplacé"},
 		},
+	},
+	{
+		Name: ClassPvP, Color: "#ffe0115f",
+		Help:    "Zone de combat entre joueurs (rectangle), quand combat.jcj vaut « zones » : arène, terres sauvages…",
+		Members: []Member{},
 	},
 	{
 		Name: ClassStation, NameRequired: true, Color: "#ff6a5acd",

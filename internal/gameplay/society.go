@@ -52,7 +52,9 @@ type SocietyRules struct {
 	LocalRange float64 // cases
 	World      bool    // canal monde ouvert
 	GroupMax   int
-	GuildCost  int // prix de fondation d'une guilde (pièces retirées de l'économie)
+	GuildCost  int     // prix de fondation d'une guilde (pièces retirées de l'économie)
+	LootShare  string  // hasard ou vainqueur
+	ShareRange float64 // cases
 }
 
 // SetSociety règle la discussion, les groupes et les guildes.
