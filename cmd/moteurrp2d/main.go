@@ -16,6 +16,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"slices"
@@ -40,6 +41,7 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/modules"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/netserver"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence/sqlitestore"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/publicapi"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/testworld"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/tilemap"
@@ -316,6 +318,20 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	game.InitNPCs(world)
 
 	acctSvc := accounts.New(store, cfg.Comptes.InscriptionLibre)
+	started := time.Now()
+	// API publique (lecture seule, pour un site) : sur le port du jeu.
+	var pub *publicapi.Server
+	var pubHandler http.Handler
+	if cfg.API.Active && cfg.Reseau.Adresse != "" {
+		pub = publicapi.New(publicapi.Options{Config: cfg.API, Version: Version, Started: started, Modules: func() []string {
+			var ids []string
+			for _, m := range mods.Modules() {
+				ids = append(ids, m.ID)
+			}
+			return ids
+		}})
+		pubHandler = pub.Handler()
+	}
 	var net *netserver.Server
 	if cfg.Reseau.Adresse != "" {
 		var clientFS fs.FS = client.Files
@@ -333,6 +349,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 			PlayerSpeed:   cfg.Reseau.VitesseJoueur,
 			MaxCharacters: cfg.Comptes.PersonnagesMax,
 			Game:          game,
+			Public:        pubHandler,
 		}, atlas, acctSvc, log)
 		if err != nil {
 			return err
@@ -349,7 +366,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	var adm *admin.Server
 	if cfg.Admin.Adresse != "" && net != nil {
 		adm = admin.New(admin.Options{Addr: cfg.Admin.Adresse, Accounts: acctSvc, Store: store, Game: game, Net: net,
-			Modules: mods, Config: cfg, Reload: func() { reload.Store(true) }, Started: time.Now(), Version: Version,
+			Modules: mods, Config: cfg, Reload: func() { reload.Store(true) }, Started: started, Version: Version,
 			Log: log, UI: adminui.Files, Atlas: atlas})
 		addr, err := adm.Listen()
 		if err != nil {
@@ -386,6 +403,10 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	if net != nil {
 		loop.AddSystem(game.System())
 		loop.AddSystem(net.OutputSystem())
+		if pub != nil {
+			loop.AddSystem(pub.System())
+			log.Info("API publique ouverte", "chemin", "/api/v1/", "rafraichir_s", cfg.API.RafraichirS)
+		}
 	}
 	if fresh {
 		if err := loop.SaveNow(ctx); err != nil {

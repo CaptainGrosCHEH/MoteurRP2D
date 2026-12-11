@@ -67,6 +67,7 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `economie.argent_depart` | 200 | Pièces données à chaque nouveau personnage |
 | `personnages.caracteristiques` | `vie_max` 100, `vitesse` 1, `force` 0, `defense` 0, `recolte` 0, `mana_max` 50, `mana_regen` 60 (par heure de jeu), `magie` 0 | Caractéristiques de base, avant équipement et effets |
 | `administration.adresse` | `127.0.0.1:8081` | Administration web (port privé) ; vide : désactivée |
+| `api_publique.active` | `true` | API publique en lecture seule sous `/api/v1/` (voir [docs/API.md](docs/API.md)) |
 | `societe.rayon_local` | 12 | Cases du canal de discussion « local » |
 | `societe.canal_monde` | true | Canal « monde » (tout le serveur) ouvert |
 | `societe.taille_groupe` | 6 | Membres au plus dans un groupe |
@@ -134,6 +135,19 @@ argent…) et journalisé.
 En jeu, les modérateurs et administrateurs ont aussi des commandes de discussion :
 `/annonce texte`, `/expulser Nom [motif]`, `/muet Nom [minutes] [motif]`,
 `/parole Nom`.
+
+## API publique (pour un site)
+
+Le port du jeu sert aussi, sous `/api/v1/`, une API en **lecture seule** : statut du
+serveur, personnages en ligne, guildes et classements (fortune, propriétaires,
+chasseurs, artisans, récolteurs, mages, guildes). Réglages dans `api_publique`
+(liste des joueurs publiée ou non, comptes de l'équipe exclus, CORS). Détails dans
+[docs/API.md](docs/API.md) ; une page d'exemple prête à héberger est dans
+`exemples/site/index.html`.
+
+```sh
+curl http://TESTRP:8080/api/v1/statut
+```
 
 ## Cartes
 

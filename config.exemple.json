@@ -44,6 +44,15 @@
   "administration": {
     "adresse": "127.0.0.1:8081"
   },
+  "api_publique": {
+    "active": true,
+    "nom_serveur": "MoteurRP2D",
+    "rafraichir_s": 10,
+    "liste_joueurs": true,
+    "taille_classements": 10,
+    "origines": "*",
+    "exclure_comptes": []
+  },
   "societe": {
     "rayon_local": 12,
     "canal_monde": true,

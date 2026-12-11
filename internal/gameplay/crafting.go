@@ -154,6 +154,7 @@ func (e *Engine) harvest(ctx *sim.Context, id ecs.EntityID, m *tilemap.Map, o *t
 	}
 	ctx.RequestSave()
 	e.notify(id, fmt.Sprintf("+%d %s", qty, d.Nom))
+	exploit(ctx.World, id, func(x *core.Exploits) { x.Recoltes += qty })
 	e.publish(ctx, EventHarvested, bus.Data{"entite": uint64(id), "objet": product, "quantite": qty, "ressource": o.Name})
 }
 
@@ -281,6 +282,7 @@ func (e *Engine) Craft(ctx *sim.Context, id ecs.EntityID, recipe string) {
 		name = d.Nom
 	}
 	e.notify(id, fmt.Sprintf("Fabriqué : %d × %s", r.Qty(), name))
+	exploit(ctx.World, id, func(x *core.Exploits) { x.ObjetsFabriques += r.Qty() })
 	e.publish(ctx, EventCrafted, bus.Data{"entite": uint64(id), "recette": r.ID, "objet": r.Resultat, "quantite": r.Qty()})
 }
 

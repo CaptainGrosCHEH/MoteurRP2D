@@ -31,6 +31,7 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/netserver"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence/sqlitestore"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/protocol"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/publicapi"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/tilemap"
 )
@@ -84,11 +85,14 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	game.SetEconomy(ledger, 200)
 	game.SetCharacters(gameplay.DefaultBaseStats, 4)
 	game.SetCombat(gameplay.CombatRules{Cooldown: 0.3, BaseDmg: 2, LossPct: 10, Respawn: events.Destination{Carte: "village", Point: "depart"}})
+	apiCfg := config.Default().API
+	apiCfg.RafraichirS = 1
+	pub := publicapi.New(publicapi.Options{Config: apiCfg, Version: "test", Started: time.Now()})
 	ns, err := netserver.New(netserver.Config{
 		Game:     game,
 		StartMap: "village", StartPoint: "depart", ResourcesDir: "../../monde",
 		Client:    fstest.MapFS{"index.html": {Data: []byte("<html>client</html>")}},
-		SendEvery: 1, PlayerSpeed: 4, MaxCharacters: 2,
+		SendEvery: 1, PlayerSpeed: 4, MaxCharacters: 2, Public: pub.Handler(),
 	}, atlas, acc, log)
 	if err != nil {
 		t.Fatal(err)
@@ -116,6 +120,7 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	l.AddSystem(core.MovementSystem(atlas))
 	l.AddSystem(game.System())
 	l.AddSystem(ns.OutputSystem())
+	l.AddSystem(pub.System())
 
 	mods.SetNotifier(ns)
 	h := &harness{game: game, t: t, net: ns, loop: l, world: w, stop: make(chan struct{}), done: make(chan struct{}), store: store}

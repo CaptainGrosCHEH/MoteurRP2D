@@ -178,3 +178,12 @@ type PNJ struct {
 	Pause    float64 `json:"pause,omitempty"`    // secondes avant le prochain déplacement
 	Replique float64 `json:"replique,omitempty"` // secondes avant de pouvoir reparler
 }
+
+// Exploits : compteurs d'un personnage (classements du site).
+type Exploits struct {
+	MonstresTues    int `json:"monstres_tues,omitempty"`
+	Defaites        int `json:"defaites,omitempty"`
+	ObjetsFabriques int `json:"objets_fabriques,omitempty"`
+	Recoltes        int `json:"recoltes,omitempty"`
+	SortsLances     int `json:"sorts_lances,omitempty"`
+}

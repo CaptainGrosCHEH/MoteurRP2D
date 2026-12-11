@@ -28,6 +28,7 @@ type Config struct {
 	Combat      Combat      `json:"combat"`
 	Societe     Societe     `json:"societe"`
 	Admin       Admin       `json:"administration"`
+	API         API         `json:"api_publique"`
 	Proprietes  Proprietes  `json:"proprietes"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
@@ -98,6 +99,25 @@ type Societe struct {
 	CanalMonde   bool    `json:"canal_monde"`   // canal « monde » (tout le serveur) ouvert
 	TailleGroupe int     `json:"taille_groupe"` // membres au plus dans un groupe
 	CoutGuilde   int     `json:"cout_guilde"`   // prix de fondation d'une guilde
+}
+
+// API : API publique en lecture seule (statut, joueurs, guildes,
+// classements) servie sous /api/v1/ sur le port du jeu, pour un site.
+type API struct {
+	Active bool `json:"active"`
+	// NomServeur : nom affiché par le site.
+	NomServeur string `json:"nom_serveur"`
+	// RafraichirS : secondes entre deux mises à jour des données publiées.
+	RafraichirS int `json:"rafraichir_s"`
+	// ListeJoueurs : publier les noms des personnages en ligne.
+	ListeJoueurs bool `json:"liste_joueurs"`
+	// TailleClassements : entrées par classement.
+	TailleClassements int `json:"taille_classements"`
+	// Origines : valeur de l'en-tête CORS Access-Control-Allow-Origin
+	// (« * » : tout site ; vide : aucun en-tête).
+	Origines string `json:"origines"`
+	// ExclureComptes : comptes absents des listes et classements (équipe).
+	ExclureComptes []string `json:"exclure_comptes"`
 }
 
 // Combat : règles du combat contre les monstres.
@@ -194,6 +214,7 @@ func Default() Config {
 		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12},
 		Economie:    Economie{ArgentDepart: 200},
 		Admin:       Admin{Adresse: "127.0.0.1:8081"},
+		API:         API{Active: true, NomServeur: "MoteurRP2D", RafraichirS: 10, ListeJoueurs: true, TailleClassements: 10, Origines: "*"},
 		Societe:     Societe{RayonLocal: 12, CanalMonde: true, TailleGroupe: 6, CoutGuilde: 100},
 		Combat:      Combat{RechargeAttaqueS: 1, DegatsBase: 3, PerteArgentPct: 10},
 		Personnages: Personnages{Caracteristiques: map[string]float64{
@@ -330,6 +351,9 @@ func (c Config) Validate() error {
 	}
 	if c.Societe.RayonLocal < 1 || c.Societe.TailleGroupe < 2 || c.Societe.CoutGuilde < 0 {
 		return errors.New("societe : rayon_local au moins 1, taille_groupe au moins 2, cout_guilde positif")
+	}
+	if c.API.RafraichirS < 1 || c.API.TailleClassements < 1 || c.API.TailleClassements > 100 {
+		return errors.New("api_publique : rafraichir_s au moins 1, taille_classements entre 1 et 100")
 	}
 	if c.Combat.RechargeAttaqueS < 0.2 || c.Combat.DegatsBase < 1 || c.Combat.PerteArgentPct < 0 || c.Combat.PerteArgentPct > 100 {
 		return errors.New("combat : recharge_attaque_s au moins 0,2, degats_base au moins 1, perte_argent_pct entre 0 et 100")

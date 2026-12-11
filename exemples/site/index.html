@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le royaume — état du serveur</title>
+<!--
+  Exemple de site qui lit l'API publique de MoteurRP2D (/api/v1/).
+  Adresse du serveur : modifiez API ci-dessous, ou ouvrez la page avec
+  ?api=http://mon-serveur:8080 . Aucune dépendance, un seul fichier.
+-->
+<style>
+  :root { --fond: #f4ecd8; --encre: #2b2118; --pale: #7a6a55; --bord: #d8c8a4; --carte: #fbf6ea; --or: #a2761e; --vert: #3f7d3a; --rouge: #a33a2a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--encre); font: 16px/1.5 Georgia, "Times New Roman", serif; }
+  header { padding: 28px 20px 18px; text-align: center; border-bottom: 2px solid var(--bord); }
+  h1 { margin: 0; font-size: clamp(26px, 6vw, 40px); letter-spacing: .02em; }
+  .etat { display: inline-flex; gap: 8px; align-items: center; color: var(--pale); margin-top: 6px; }
+  .point { width: 10px; height: 10px; border-radius: 50%; background: var(--rouge); }
+  .point.ok { background: var(--vert); }
+  main { max-width: 1060px; margin: 0 auto; padding: 18px; display: grid; gap: 22px; }
+  .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .chiffre { background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; padding: 12px 14px; }
+  .chiffre b { display: block; font-size: 28px; }
+  .chiffre span { color: var(--pale); font-size: 14px; }
+  h2 { font-size: 20px; margin: 0 0 8px; border-bottom: 1px solid var(--bord); padding-bottom: 4px; }
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  ul.noms { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  ul.noms li { background: var(--carte); border: 1px solid var(--bord); border-radius: 999px; padding: 2px 10px; }
+  .guilde { color: var(--pale); font-style: italic; }
+  details { background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; }
+  summary { cursor: pointer; }
+  .onglets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .onglets button { font: inherit; font-size: 14px; background: transparent; border: 1px solid var(--bord); border-radius: 6px; padding: 4px 10px; cursor: pointer; color: var(--encre); }
+  .onglets button.actif { background: var(--encre); color: var(--fond); border-color: var(--encre); }
+  table { width: 100%; border-collapse: collapse; background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; overflow: hidden; }
+  td, th { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--bord); }
+  th { color: var(--pale); font-weight: normal; font-size: 14px; }
+  td.rang { width: 3em; color: var(--or); font-weight: bold; }
+  td.valeur { text-align: right; font-variant-numeric: tabular-nums; }
+  .vide { color: var(--pale); font-style: italic; }
+  footer { text-align: center; color: var(--pale); font-size: 13px; padding: 20px; }
+  @media (max-width: 720px) { .deux { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="nom">Le royaume</h1>
+  <div class="etat"><span class="point" id="point"></span><span id="etat">connexion…</span></div>
+</header>
+<main>
+  <section class="chiffres" id="chiffres"></section>
+  <section class="deux">
+    <div><h2>En ce moment dans le royaume</h2><ul class="noms" id="joueurs"></ul></div>
+    <div><h2>Guildes</h2><div id="guildes"></div></div>
+  </section>
+  <section>
+    <h2>Classements</h2>
+    <div class="onglets" id="onglets"></div>
+    <table id="classement"></table>
+  </section>
+</main>
+<footer id="pied"></footer>
+<script>
+const API = new URLSearchParams(location.search).get("api") ?? "http://localhost:8080";
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...enfants) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...enfants); return e; };
+let classements = [], choisi = "fortune";
+
+async function lire(chemin) {
+  const r = await fetch(API + "/api/v1/" + chemin);
+  if (r.status === 404) return null; // liste des joueurs non publiée
+  if (!r.ok) throw new Error(`${chemin} : ${r.status}`);
+  return r.json();
+}
+
+function chiffre(valeur, libelle) {
+  return el("div", { className: "chiffre" }, el("b", { textContent: valeur }), el("span", { textContent: libelle }));
+}
+
+function afficherClassement() {
+  const c = classements.find((x) => x.id === choisi) ?? classements[0];
+  if (!c) return;
+  $("onglets").replaceChildren(...classements.map((x) => {
+    const b = el("button", { textContent: x.libelle, className: x.id === c.id ? "actif" : "" });
+    b.onclick = () => { choisi = x.id; afficherClassement(); };
+    return b;
+  }));
+  const t = $("classement");
+  t.replaceChildren(el("tr", {}, el("th", { textContent: "#" }), el("th", { textContent: "Nom" }), el("th", { textContent: c.unite, style: "text-align:right" })));
+  if (!c.entrees.length) t.append(el("tr", {}, el("td", { colSpan: 3, className: "vide", textContent: "Personne pour l'instant." })));
+  for (const e of c.entrees) {
+    t.append(el("tr", {}, el("td", { className: "rang", textContent: e.rang }),
+      el("td", {}, e.nom, e.guilde ? el("span", { className: "guilde", textContent: ` ‹${e.guilde}›` }) : ""),
+      el("td", { className: "valeur", textContent: e.valeur.toLocaleString("fr-FR") })));
+  }
+}
+
+async function rafraichir() {
+  try {
+    const [statut, joueurs, guildes, cl] = await Promise.all([lire("statut"), lire("joueurs"), lire("guildes"), lire("classements")]);
+    document.title = `${statut.nom} — état du serveur`;
+    $("nom").textContent = statut.nom;
+    $("point").className = "point ok";
+    $("etat").textContent = `En ligne — jour ${statut.jour}, ${statut.heure} (${statut.periode})`;
+    $("chiffres").replaceChildren(
+      chiffre(statut.joueurs_en_ligne, "aventuriers connectés"),
+      chiffre(statut.personnages, "personnages"),
+      chiffre(statut.guildes, "guildes"),
+      chiffre(`Jour ${statut.jour}`, "depuis la création du monde"));
+    if (joueurs === null) $("joueurs").replaceChildren(el("li", { className: "vide", textContent: "Liste non publiée." }));
+    else if (!joueurs.length) $("joueurs").replaceChildren(el("span", { className: "vide", textContent: "Personne n'est connecté." }));
+    else $("joueurs").replaceChildren(...joueurs.map((j) => el("li", {}, j.nom, j.guilde ? el("span", { className: "guilde", textContent: ` ‹${j.guilde}›` }) : "")));
+    $("guildes").replaceChildren(...(guildes.length ? guildes.map((g) => el("details", {},
+      el("summary", { textContent: `${g.nom} — ${g.nombre} membre${g.nombre > 1 ? "s" : ""}${g.en_ligne ? `, ${g.en_ligne} en ligne` : ""}` }),
+      el("div", { className: "guilde", textContent: `Fondée le jour ${g.fondee_jour}${g.chef ? ", menée par " + g.chef : ""}.` }),
+      el("ul", {}, ...g.membres.map((m) => el("li", { textContent: `${m.nom} (${m.rang})${m.en_ligne ? " ●" : ""}` })))))
+      : [el("p", { className: "vide", textContent: "Aucune guilde fondée." })]));
+    classements = cl;
+    afficherClassement();
+    $("pied").textContent = `Données du ${new Date(statut.mis_a_jour_le).toLocaleString("fr-FR")} — ${statut.nom} ${statut.version}`;
+  } catch (e) {
+    $("point").className = "point";
+    $("etat").textContent = "Serveur injoignable";
+    console.warn(e);
+  }
+}
+rafraichir();
+setInterval(rafraichir, 15000);
+</script>
+</body>
+</html>

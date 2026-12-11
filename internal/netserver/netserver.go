@@ -43,6 +43,8 @@ type Config struct {
 	MaxCharacters int
 	// Game : moteur de jeu (actions, événements) ; facultatif.
 	Game *gameplay.Engine
+	// Public : API publique servie sous /api/v1/ ; facultative.
+	Public http.Handler
 }
 
 // Limites de protection.
@@ -113,6 +115,11 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /ws", s.handleWS)
 	mux.HandleFunc("GET /api/cartes/{nom}", s.handleMap)
+	if s.cfg.Public != nil {
+		mux.Handle("GET /api/v1/", s.cfg.Public)
+		mux.Handle("OPTIONS /api/v1/", s.cfg.Public)
+		mux.Handle("GET /api/v1", http.RedirectHandler("/api/v1/", http.StatusMovedPermanently))
+	}
 	mux.Handle("GET /monde/", http.StripPrefix("/monde/", noDirListing(http.FileServer(http.Dir(s.cfg.ResourcesDir)))))
 	mux.Handle("GET /", noDirListing(http.FileServerFS(s.cfg.Client)))
 	return mux
