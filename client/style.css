@@ -603,3 +603,47 @@ details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; 
 #createur .createur-palette button.tuile { padding: 0; border: 2px solid transparent; border-radius: 3px; background-repeat: no-repeat; image-rendering: pixelated; position: relative; box-sizing: content-box; }
 #createur .createur-palette button.tuile.actif { border-color: #ffffff; box-shadow: 0 0 0 2px #4f7a3a; }
 .createur-palette button.tuile span { position: absolute; right: -2px; bottom: -4px; font-size: 10px; }
+
+/* Éditeur d'événements (mode créateur) */
+#script-editeur { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; }
+#script-editeur[hidden] { display: none; }
+.sc-fenetre { width: min(760px, 100vw - 24px); max-height: calc(100vh - 24px); display: flex; flex-direction: column; background: #1b2118; border: 1px solid #7fa36b; border-radius: 10px; color: var(--texte); }
+.sc-fenetre header { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #4b5f40; }
+.sc-fenetre h2 { margin: 0; font-size: 17px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-fenetre button { padding: 5px 10px; border: 1px solid var(--bord); border-radius: 6px; background: transparent; color: var(--texte); font: inherit; font-size: 14px; }
+.sc-fenetre button.principal { background: #4f7a3a; border-color: #7fa36b; }
+.sc-fenetre button.fermer { border: 0; font-size: 18px; }
+.sc-fenetre button:disabled { opacity: 0.35; }
+.sc-fenetre input, .sc-fenetre select, .sc-fenetre textarea { font: inherit; font-size: 14px; padding: 4px 6px; border: 1px solid var(--bord); border-radius: 5px; background: #0f130e; color: var(--texte); min-width: 0; }
+.sc-fenetre input.invalide { border-color: var(--danger); }
+.sc-corps { overflow: auto; padding: 10px 14px; flex: 1; }
+.sc-fenetre footer { border-top: 1px solid #4b5f40; padding: 8px 14px; display: flex; flex-direction: column; gap: 4px; }
+.sc-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.sc-aide { margin: 0 0 6px; color: var(--discret); font-size: 12px; }
+.sc-avert { margin: 0; color: #e8c15a; font-size: 12px; }
+.sc-erreur { margin: 0; color: var(--danger); font-size: 12px; white-space: pre-wrap; max-height: 20vh; overflow: auto; }
+.sc-json { width: 100%; min-height: 50vh; font-family: ui-monospace, monospace; font-size: 13px; }
+.sc-liste { display: flex; flex-direction: column; gap: 6px; }
+.sc-cmd { border: 1px solid #3c4a33; border-left: 4px solid #7fa36b; border-radius: 6px; padding: 6px 8px; background: rgba(255, 255, 255, 0.03); }
+.sc-cmd.sc-si { border-left-color: #c98f3a; } .sc-cmd.sc-choix { border-left-color: #4f8fc9; } .sc-cmd.sc-lua { border-left-color: #9a6fcf; }
+.sc-titre { display: flex; align-items: center; gap: 6px; }
+.sc-titre b { flex: 1; font-size: 13px; }
+.sc-outils button { padding: 1px 7px; font-size: 13px; }
+.sc-champs, .sc-condition { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.sc-fenetre label { display: grid; grid-template-columns: 110px 1fr; gap: 2px 8px; align-items: center; font-size: 13px; }
+.sc-fenetre label small { grid-column: 2; color: var(--discret); font-size: 11px; }
+.sc-fenetre label input[type=checkbox] { justify-self: start; width: 18px; height: 18px; }
+.sc-duo { display: flex; gap: 6px; }
+.sc-duo input { width: 90px; }
+.sc-branche { margin: 6px 0 0 14px; padding-left: 8px; border-left: 2px dashed #4b5f40; }
+.sc-etiquette { font-size: 12px; color: var(--discret); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+.sc-option { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+.sc-option label { flex: 1; }
+.sc-petit { margin: 6px 0 0 14px; font-size: 12px !important; }
+.sc-ajout select { width: 100%; opacity: 0.85; }
+@media (max-width: 700px) {
+  .sc-fenetre { width: 100vw; max-height: 100vh; height: 100%; border-radius: 0; }
+  .sc-fenetre label { grid-template-columns: 1fr; }
+  .sc-fenetre label small { grid-column: 1; }
+  .sc-branche { margin-left: 6px; }
+}

@@ -148,7 +148,9 @@ de monstres, avec un formulaire qui propose les valeurs connues (objets, monstre
 chez tous les joueurs présents. Les portes et les propriétés se modifient toujours
 dans Tiled. Le mode **🖌️ Tuiles** peint les calques de tuiles (sol, décor,
 collisions) au pinceau, à la gomme, au rectangle ou par remplissage, avec une pipette et
-l'annulation des derniers coups ; les collisions suivent aussitôt. Comme pour l'éditeur
+l'annulation des derniers coups ; les collisions suivent aussitôt. Le mode **📜 Scripts**
+écrit les événements (dialogues, choix, conditions, argent, objets, téléportations…)
+en blocs, les essaie sur votre personnage et les enregistre. Comme pour l'éditeur
 de données, pensez à committer les cartes modifiées.
 
 ## API publique (pour un site)

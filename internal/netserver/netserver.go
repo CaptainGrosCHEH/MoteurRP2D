@@ -50,6 +50,7 @@ type Config struct {
 // Limites de protection.
 const (
 	maxMessageSize   = 4096
+	maxAdminMessage  = 64 << 10 // scripts d'événements du mode créateur
 	loginTimeout     = 20 * time.Second
 	writeTimeout     = 5 * time.Second
 	outQueue         = 64 // messages en attente par joueur avant déconnexion
@@ -413,6 +414,9 @@ func (s *Server) login(ctx context.Context, sess *session) bool {
 	sess.account, sess.key, sess.created, sess.role = name, accounts.Key(name), created, accounts.RolePlayer
 	if acc, err := s.accounts.Account(lctx, name); err == nil && acc != nil && acc.Role != "" {
 		sess.role = acc.Role
+	}
+	if sess.role == accounts.RoleAdmin {
+		sess.conn.SetReadLimit(maxAdminMessage)
 	}
 	sess.log = sess.log.With("compte", name)
 	if created {

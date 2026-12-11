@@ -102,6 +102,23 @@ Dans les messages, les choix et les noms :
 Toutes les sommes payées et reçues sont inscrites au journal de la monnaie (avec le
 motif) : `./moteurrp2d -transactions 30` affiche les 30 dernières.
 
+## Écrire depuis le jeu
+
+En mode créateur (administrateurs, touche K), le bouton **📜 Scripts** ouvre la
+liste des événements ; on peut aussi taper un nouveau nom (minuscules, chiffres, `-`
+et `_`), ou toucher « 📜 Écrire le script » dans le formulaire d'un objet
+« Événement ». L'éditeur présente les commandes en **blocs** : ajouter, monter,
+descendre, dupliquer, supprimer ; les choix et les si/alors/sinon s'imbriquent. Un
+bouton **JSON** montre le texte du fichier.
+
+- **▶ Essayer** lance l'événement (même non enregistré) sur votre personnage, pour de
+  vrai : l'argent payé et les objets donnés le sont réellement.
+- **💾 Enregistrer** vérifie l'événement comme au démarrage (une erreur bloque, les
+  modules absents donnent des avertissements), écrit le fichier dans le dossier des
+  événements (l'ancienne version part dans `historique-cartes/`) et le met en service
+  aussitôt.
+- En bas : où l'événement est utilisé (objets des cartes, dialogues des PNJ).
+
 ## Vérifier
 
 ```sh

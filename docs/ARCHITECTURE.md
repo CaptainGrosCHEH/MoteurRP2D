@@ -154,7 +154,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (PR #13) |
 | 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (PR #16), 7d immobilier entre joueurs (PR #17), 7e société (PR #18) |
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
-| 9 | Mode créateur en jeu | en cours : 9a objets des cartes (PR #23), 9b peinture des tuiles (branche `etape-9b-tuiles`) ; à venir : 9c événements et dialogues depuis le jeu |
+| 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (branche `etape-9c-scripts`) |
 | 10 | Bots Ollama (optionnel) | à faire |
 
 ### Étape 1 — ce qui existe
@@ -700,6 +700,22 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Message `tuiles` à tous les joueurs : ceux de la carte la mettent à jour sans
   rechargement, les autres corrigent leur copie en cache ; le peintre reçoit
   l'état précédent pour annuler.
+
+### Étape 9c — ce qui existe (événements écrits depuis le jeu)
+
+- Mode « 📜 Scripts » du créateur et bouton « Écrire le script » d'un objet
+  Événement : éditeur en blocs (`client/js/scripts.js`) de toutes les commandes et
+  conditions, imbrication des choix et si/alors/sinon, monter/descendre/dupliquer/
+  supprimer, suggestions (objets, cartes et leurs points, commandes et conditions
+  Lua), vue JSON ; plein écran sur smartphone.
+- Serveur : `events.Decode` (JSON strict), `events.Check` (mêmes vérifications qu'au
+  chargement, erreurs et avertissements), `Library.With` (nouvelle bibliothèque avec
+  l'événement remplacé, l'ancienne n'est pas touchée), `events.Save` (fichier
+  existant ou `<nom>.json`, mise en forme, archive, remplacement atomique). Essai :
+  l'événement est lancé tel quel sur le créateur. Utilisations listées (objets des
+  cartes, dialogues de PNJ). Les créateurs reçoivent la liste des événements à jour.
+- Messages jusqu'à 64 Kio pour les administrateurs (limite relevée à la connexion ou
+  au changement de rôle), 4 Kio pour les autres.
 
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 

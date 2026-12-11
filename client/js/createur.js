@@ -65,6 +65,7 @@ export class Createur {
       this.$("createur").hidden = true;
       this.scene.surClicCase = null;
       this.scene.surGlisserCase = null;
+      this.scripts?.fermer();
       this.scene.retablirCouches();
       this.scene.dessinerCreateur(null);
       this.scene.suivreMoi();
@@ -79,9 +80,17 @@ export class Createur {
       this.message(msg.erreur, "erreur");
     } else {
       if (msg.message) this.message(msg.message, "info");
-      if (msg.selection) this.choisir(msg.selection, false);
-      else if (nouvelleCarte || !this.objet(this.selection)) { this.selection = 0; this.brouillon = null; }
-      else if (this.brouillon && !this.brouillon.nouveau) this.choisir(this.selection, false); // valeurs du serveur
+      if (msg.selection) {
+        this.choisir(msg.selection, false); // valeurs écrites par le serveur
+      } else if (nouvelleCarte) {
+        this.selection = 0;
+        this.brouillon = null;
+      } else if (this.brouillon && !this.brouillon.nouveau && !this.objet(this.selection)) {
+        this.selection = 0; // objet supprimé
+        this.brouillon = null;
+      }
+      // Sinon (modification d'un autre créateur, liste des événements…), le
+      // brouillon en cours est gardé tel quel.
       if (!msg.selection && this.mode === "deplacer") this.mode = "choisir";
     }
     this.appliquerMode();
@@ -248,6 +257,23 @@ export class Createur {
     this.remplir();
   }
 
+  // Choix d'un événement à écrire (existant ou nouveau).
+  panneauScripts() {
+    const bloc = el("form", { className: "createur-form" });
+    const nom = el("input", { placeholder: "nom_de_l_evenement", pattern: "[a-z0-9][a-z0-9_\\-]{0,47}", required: true });
+    nom.setAttribute("list", "createur-sugg-evenements-tous");
+    document.getElementById("createur-sugg-evenements-tous")?.remove();
+    document.body.append(el("datalist", { id: "createur-sugg-evenements-tous" }, ...(this.suggestions.evenements ?? []).map((s) => el("option", { value: s }))));
+    bloc.onsubmit = (ev) => { ev.preventDefault(); this.scripts?.ouvrir(nom.value); };
+    bloc.append(el("p", { className: "createur-aide", textContent: "Choisissez un événement à modifier, ou tapez un nouveau nom (minuscules, chiffres, - et _). Il sera ensuite utilisable par un objet « Événement » ou en dialogue d'un PNJ." }),
+      el("label", {}, el("span", { textContent: "Événement" }), nom),
+      this.boutons([["Ouvrir", null, "principal"]]));
+    const liste = el("ul", { className: "createur-liste" }, ...(this.suggestions.evenements ?? []).map((s) =>
+      el("li", {}, el("button", { type: "button", textContent: `📜 ${s}`, onclick: () => this.scripts?.ouvrir(s) }))));
+    bloc.append(liste);
+    return bloc;
+  }
+
   // Panneau de peinture : calque, outils, palette.
   panneauPeinture() {
     const bloc = el("div", { className: "createur-peinture" });
@@ -346,6 +372,7 @@ export class Createur {
     bouton("choisir", "👆 Choisir", "Toucher un objet pour le modifier");
     bouton("marcher", "🚶 Marcher", "Toucher la carte déplace le personnage");
     bouton("peindre", "🖌️ Tuiles", "Peindre les tuiles de la carte");
+    bouton("scripts", "📜 Scripts", "Écrire les événements (dialogues, coffres à énigme…)");
     const choix = el("select", { title: "Objet à poser" });
     for (const c of this.classes) choix.append(el("option", { value: c.nom, textContent: `${ICONES[c.nom] ?? ""} ${NOMS[c.nom] ?? c.nom}`, selected: c.nom === this.classePose }));
     choix.onchange = () => { this.classePose = choix.value; this.mode = "poser"; this.appliquerMode(); this.remplir(); };
@@ -357,6 +384,7 @@ export class Createur {
     if (this.mode === "deplacer") zone.append(el("p", { className: "createur-aide", textContent: "Touchez la nouvelle case (coin haut-gauche)." }));
 
     if (this.mode === "peindre") zone.append(this.panneauPeinture());
+    else if (this.mode === "scripts") zone.append(this.panneauScripts());
     else if (this.brouillon) zone.append(this.formulaire(this.brouillon));
     else zone.append(this.liste());
   }
@@ -444,6 +472,16 @@ export class Createur {
         champ.oninput = () => { b.proprietes[m.nom] = champ.value; };
       }
       ligne(m.nom.replaceAll("_", " ") + (m.obligatoire ? " *" : ""), champ, m.aide);
+      if (b.classe === "evenement" && m.nom === "script") {
+        const ecrire = el("button", { type: "button", className: "secondaire", textContent: "📜 Écrire le script" });
+        ecrire.onclick = () => {
+          const nom = (b.proprietes.script || b.nom || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9_-]+/g, "_");
+          b.proprietes.script = nom;
+          champ.value = nom;
+          this.scripts?.ouvrir(nom);
+        };
+        form.append(ecrire);
+      }
     }
 
     const actions = [[b.nouveau ? "Créer" : "Enregistrer", null, "principal"]];

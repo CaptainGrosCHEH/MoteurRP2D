@@ -59,7 +59,7 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `guilde` | `operation`, `cible`, `nom` | `fonder` (nom, 3 à 30 caractères, prix `societe.cout_guilde`), `inviter` (chef ou officier), `accepter`, `refuser`, `quitter`, `exclure` (rang inférieur), `promouvoir` / `retrograder` (chef ; promouvoir un officier lui cède la direction). |
 | `lancer` | `sort` | Lancer un sort connu (voir `sorts` dans `personnage`). Refusé en silence pendant sa recharge ; notification si le mana manque ou si aucune cible n'est à portée. |
 | `ping` | `n` | Le serveur répond `pong` avec le même `n`. |
-| `createur` | `createur` {`op`, `objet`, `classe`, `nom`, `x`, `y`, `w`, `h`, `deplacer`, `proprietes`} | Mode créateur (administrateurs) : `ouvrir`, `fermer`, `ajouter` (classe, nom, case, taille, propriétés), `modifier` (objet, nom, propriétés ; `deplacer` : nouvelle case et taille), `supprimer` (objet), `peindre` (`couche` ; `sorte` : `cases` avec `tuiles` [[x, y, gid]] — 250 cases par message au plus —, `rectangle` avec `x`, `y`, `w`, `h`, `tuile`, `remplissage` avec `x`, `y`, `tuile` ; gid 0 : effacer). Positions en cases. Réponse : `createur` (ou `tuiles` pour une peinture). |
+| `createur` | `createur` {`op`, `objet`, `classe`, `nom`, `x`, `y`, `w`, `h`, `deplacer`, `proprietes`} | Mode créateur (administrateurs) : `ouvrir`, `fermer`, `ajouter` (classe, nom, case, taille, propriétés), `modifier` (objet, nom, propriétés ; `deplacer` : nouvelle case et taille), `supprimer` (objet), `peindre` (`couche` ; `sorte` : `cases` avec `tuiles` [[x, y, gid]] — 250 cases par message au plus —, `rectangle` avec `x`, `y`, `w`, `h`, `tuile`, `remplissage` avec `x`, `y`, `tuile` ; gid 0 : effacer). `script_lire`, `script_ecrire`, `script_tester` (`script` : nom de l'événement, `contenu` : {"commandes": [...]}). Positions en cases. Réponse : `createur` (`tuiles` pour une peinture, `script` pour un événement). Un administrateur peut envoyer des messages de 64 Kio (4 Kio pour les autres). |
 
 ## Serveur → client
 
@@ -94,6 +94,7 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `pong` | `n` |
 | `createur` | `actif`, `carte`, `objets` [{`id`, `classe`, `nom`, `forme` (point, rectangle, ellipse, polygone), `x`, `y`, `w`, `h` (cases), `proprietes`, `modifiable`}], `classes` [{`nom`, `aide`, `couleur`, `nom_obligatoire`, `point`, `membres` [{`nom`, `type`, `valeurs`, `defaut`, `obligatoire`, `aide`, `suggestions`}]}] et `suggestions` {clé: valeurs} (à l'ouverture), `selection` (objet créé ou modifié), `message`, `erreur` — à l'ouverture, au changement de carte et après chaque opération |
 | `carte_modifiee` | `carte` : la carte a été modifiée en jeu ; le client la recharge (`/api/cartes/{nom}`) |
+| `script` | `nom`, `existe`, `contenu` (le fichier), `utilisations` (objets des cartes, dialogues de PNJ), `avertissements`, `message`, `erreur` : réponse aux opérations `script_*` du créateur |
 | `tuiles` | `carte`, `couche`, `cases` [[x, y, gid]] : tuiles repeintes en jeu (envoyé à tous ; le client met à jour sa copie de la carte), `avant` (au peintre seulement : état précédent, pour annuler) |
 
 Un objet posé apparaît dans `etat` avec `sprite` = `objet:<identifiant>` (le client

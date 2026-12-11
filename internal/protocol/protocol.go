@@ -4,6 +4,8 @@
 // dans docs/PROTOCOLE.md ; ce fichier fait foi.
 package protocol
 
+import "encoding/json"
+
 // Version est incrémentée à chaque changement incompatible.
 const Version = 8
 
@@ -56,6 +58,7 @@ const (
 	TypeEnLigne        = "en_ligne"
 	TypeCarteModifiee  = "carte_modifiee"
 	TypeTuiles         = "tuiles"
+	TypeScript         = "script"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -132,6 +135,22 @@ type Createur struct {
 	Sorte  string      `json:"sorte,omitempty"`
 	Tuiles [][3]uint32 `json:"tuiles,omitempty"`
 	Tuile  uint32      `json:"tuile,omitempty"`
+	// script_lire, script_ecrire, script_tester : nom de l'événement et
+	// son contenu ({"commandes": [...]}).
+	Script  string          `json:"script,omitempty"`
+	Contenu json.RawMessage `json:"contenu,omitempty"`
+}
+
+// Script : un événement ouvert dans l'éditeur du mode créateur.
+type Script struct {
+	Type           string          `json:"type"`
+	Nom            string          `json:"nom"`
+	Existe         bool            `json:"existe"`
+	Contenu        json.RawMessage `json:"contenu,omitempty"`
+	Utilisations   []string        `json:"utilisations"`
+	Avertissements []string        `json:"avertissements,omitempty"`
+	Message        string          `json:"message,omitempty"`
+	Erreur         string          `json:"erreur,omitempty"`
 }
 
 // Tuiles : des tuiles d'une carte ont été repeintes (mode créateur).

@@ -1,8 +1,10 @@
 package gameplay
 
 import (
+	"errors"
 	"fmt"
 	"math"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -10,6 +12,7 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/items"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/protocol"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
@@ -76,8 +79,12 @@ func (e *Engine) CreatorOp(ctx *sim.Context, id ecs.EntityID, msg protocol.Clien
 	if !ok {
 		return
 	}
-	if op.Op == "peindre" {
+	switch op.Op {
+	case "peindre":
 		e.creatorPaint(ctx, id, m, op)
+		return
+	case "script_lire", "script_ecrire", "script_tester":
+		e.creatorScript(ctx, id, op)
 		return
 	}
 	edit := tilemap.Edit{Op: op.Op, ID: op.Objet, Class: op.Classe, Name: strings.TrimSpace(op.Nom),
@@ -356,6 +363,15 @@ func (e *Engine) creatorSuggestionLists() map[string][]string {
 		}
 	}
 	s["evenements"] = append(s["evenements"], e.lib.Names()...)
+	if e.mods != nil {
+		s["commandes_lua"] = e.mods.CommandNames()
+		s["conditions_lua"] = e.mods.ConditionNames()
+	}
+	s["cartes"] = e.atlas.Names()
+	for _, n := range e.atlas.Names() {
+		m, _ := e.atlas.Get(n)
+		s["points/"+n] = m.PointNames()
+	}
 	for k := range s {
 		slices.Sort(s[k])
 	}
@@ -422,4 +438,107 @@ func (e *Engine) creatorPaint(ctx *sim.Context, id ecs.EntityID, m *tilemap.Map,
 			e.players[o].out.Send(msg)
 		}
 	}
+}
+
+// SetEventsDir : dossier des événements (nouveaux scripts écrits en jeu).
+func (e *Engine) SetEventsDir(dir string) { e.eventsDir = dir }
+
+// creatorScript lit, écrit ou essaie un événement depuis le jeu.
+func (e *Engine) creatorScript(ctx *sim.Context, id ecs.EntityID, op *protocol.Createur) {
+	p := e.players[id]
+	name := strings.TrimSpace(op.Script)
+	old, exists := e.lib.Get(name)
+	reply := protocol.Script{Type: protocol.TypeScript, Nom: name, Existe: exists, Utilisations: e.scriptUses(name)}
+	fail := func(err string) {
+		reply.Erreur = err
+		p.out.Send(reply)
+	}
+	if !exists && !events.ValidName(name) {
+		fail("nom d'événement invalide : minuscules, chiffres, - et _ (48 caractères au plus)")
+		return
+	}
+	if op.Op == "script_lire" {
+		if exists {
+			raw, err := os.ReadFile(old.Path)
+			if err != nil {
+				fail(err.Error())
+				return
+			}
+			reply.Contenu = raw
+		}
+		p.out.Send(reply)
+		return
+	}
+
+	ev, err := events.Decode(name, op.Contenu)
+	if err != nil {
+		fail(err.Error())
+		return
+	}
+	var reg events.LuaRegistry
+	if e.mods != nil {
+		reg = e.mods
+	}
+	errs, warnings := events.Check(ev, e.atlas, reg)
+	reply.Avertissements = warnings
+	if len(errs) > 0 {
+		fail(errors.Join(errs...).Error())
+		return
+	}
+	reply.Contenu = op.Contenu
+	if op.Op == "script_tester" {
+		if p.run != nil {
+			fail("terminez d'abord le dialogue en cours")
+			return
+		}
+		ev.Name = name + " (essai)"
+		reply.Message = "Essai lancé (pour de vrai : objets et argent compris)."
+		p.out.Send(reply)
+		e.start(ctx, id, ev, 0)
+		return
+	}
+	if e.eventsDir == "" {
+		fail("dossier des événements inconnu")
+		return
+	}
+	if exists {
+		ev.Path = old.Path
+	}
+	if err := events.Save(ev, op.Contenu, e.eventsDir, e.creatorHistory); err != nil {
+		fail(err.Error())
+		return
+	}
+	e.lib = e.lib.With(ev)
+	reply.Existe = true
+	reply.Message = "Événement enregistré."
+	e.log.Info("mode créateur : événement écrit", "par", core.NameOf(ctx.World, id), "evenement", name, "fichier", ev.Path)
+	e.publish(ctx, EventMapEdited, bus.Data{"op": "script", "evenement": name, "par": core.NameOf(ctx.World, id)})
+	p.out.Send(reply)
+	// Les créateurs reçoivent la liste des événements à jour.
+	for _, o := range sortedPlayers(e.players) {
+		if q := e.players[o]; q.creator {
+			e.sendCreator(ctx.World, o, true, 0, "", "")
+		}
+	}
+}
+
+// scriptUses : où un événement est utilisé (objets des cartes, PNJ).
+func (e *Engine) scriptUses(name string) []string {
+	out := []string{}
+	for _, mn := range e.atlas.Names() {
+		m, _ := e.atlas.Get(mn)
+		for _, o := range m.ObjectsOf(tilemap.ClassEvent) {
+			if o.Str("script") == name {
+				out = append(out, fmt.Sprintf("carte %s, « %s » (%d ; %d)", mn, o.Name, o.Cell().X, o.Cell().Y))
+			}
+		}
+	}
+	if e.mods != nil {
+		for _, n := range e.mods.NPCs() {
+			if n.Dialogue == name {
+				out = append(out, fmt.Sprintf("dialogue de %s (%s)", n.Nom, n.ID))
+			}
+		}
+	}
+	return out
 }
