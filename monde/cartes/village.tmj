@@ -3464,6 +3464,17 @@
      "width": 192,
      "x": 64,
      "y": 704
+    },
+    {
+     "id": 40,
+     "height": 32,
+     "name": "Banque du village",
+     "rotation": 0,
+     "type": "banque",
+     "visible": true,
+     "width": 32,
+     "x": 544,
+     "y": 416
     }
    ],
    "opacity": 1,
@@ -3474,7 +3485,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 40,
+ "nextobjectid": 41,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

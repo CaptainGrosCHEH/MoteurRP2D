@@ -21,7 +21,7 @@ import (
 // EditableClasses : classes que le mode créateur sait poser et modifier.
 // Les portes et les propriétés (liées à d'autres cartes et aux actes) se
 // modifient encore dans Tiled.
-var EditableClasses = []string{ClassChest, ClassResource, ClassEvent, ClassNPCSpawn, ClassStation, ClassPoint, ClassZone, ClassObstacle, ClassMonsters, ClassPvP}
+var EditableClasses = []string{ClassChest, ClassResource, ClassEvent, ClassNPCSpawn, ClassStation, ClassPoint, ClassZone, ClassObstacle, ClassMonsters, ClassPvP, ClassBank}
 
 // pointClasses : classes posées comme un point (une case).
 var pointClasses = []string{ClassPoint, ClassNPCSpawn}

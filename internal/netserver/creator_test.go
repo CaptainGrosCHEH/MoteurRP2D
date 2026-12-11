@@ -66,7 +66,7 @@ func TestCreatorMode(t *testing.T) {
 	h.mu.Unlock()
 
 	st := c.creator(protocol.Createur{Op: "ouvrir"})
-	if st["actif"] != true || st["carte"] != "village" || len(st["classes"].([]any)) != 10 || objectNamed(st, "coffre_place") == nil {
+	if st["actif"] != true || st["carte"] != "village" || len(st["classes"].([]any)) != 11 || objectNamed(st, "coffre_place") == nil {
 		t.Fatalf("%v", st["classes"])
 	}
 	if sug := st["suggestions"].(map[string]any); len(sug["monstres"].([]any)) == 0 || len(sug["evenements"].([]any)) == 0 {

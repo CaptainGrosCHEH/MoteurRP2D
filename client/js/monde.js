@@ -332,8 +332,8 @@ export class SceneMonde extends Phaser.Scene {
       if (couche.type !== "objectgroup") continue;
       for (const o of couche.objects ?? []) {
         // Ressources et postes de travail : leur icône (emoji), s'il y en a une.
-        if (o.type === "ressource" || o.type === "poste") {
-          const prop = (n, defaut) => o.properties?.find?.((p) => p.name === n)?.value ?? defaut;
+        if (o.type === "ressource" || o.type === "poste" || o.type === "banque") {
+          const prop = (n, defaut) => o.properties?.find?.((p) => p.name === n)?.value ?? (n === "icone" && o.type === "banque" ? "🏦" : defaut);
           const texte = (emoji) => {
             const t = this.add.text(o.x + o.width / 2, o.y + o.height / 2, emoji, { fontSize: "20px" })
               .setOrigin(0.5).setResolution(2).setDepth(-8);

@@ -1,5 +1,7 @@
 package core
 
+import "github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
+
 // Pile : un ou plusieurs exemplaires d'un même objet dans une case.
 // Une case vide a un objet vide et une quantité nulle.
 type Pile struct {
@@ -30,6 +32,12 @@ type Conteneur struct {
 	Carte string `json:"carte"`
 	Objet int    `json:"objet"` // numéro de l'objet Tiled
 	Nom   string `json:"nom"`
+	// Banque : compte d'un personnage (Titulaire) ou coffre d'une guilde
+	// (Guilde), ouvert à n'importe quelle banque ; il garde aussi de
+	// l'argent (core.Bourse).
+	Banque    bool         `json:"banque,omitempty"`
+	Titulaire ecs.EntityID `json:"titulaire,omitempty"`
+	Guilde    ecs.EntityID `json:"guilde,omitempty"`
 }
 
 // Emplacements d'équipement reconnus.

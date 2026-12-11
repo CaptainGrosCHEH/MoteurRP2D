@@ -254,7 +254,12 @@ export class Inventaire {
     aide.className = "note";
     aide.textContent = "Cliquer un objet pour le prendre ou le déposer.";
     const h1 = document.createElement("h3");
-    h1.textContent = "Coffre";
+    h1.textContent = this.coffre.banque ? "Au coffre" : "Coffre";
+    if (this.coffre.banque) {
+      aide.textContent = this.coffre.retrait
+        ? "Cliquer un objet pour le retirer ou le déposer. Le compte est le même à toutes les banques."
+        : "Vous pouvez déposer ; seuls le chef et les officiers retirent du coffre de guilde.";
+    }
     const g1 = document.createElement("div");
     g1.className = "grille-inventaire";
     this.coffre.cases.forEach((pile, i) => {
@@ -271,6 +276,24 @@ export class Inventaire {
       if (pile?.objet) b.addEventListener("click", () => this.envoyer({ type: "objet", operation: "deposer", case: i }));
       g2.append(b);
     });
-    c.append(aide, h1, g1, h2, g2);
+    c.append(aide);
+    if (this.coffre.banque) c.append(this.blocArgent());
+    c.append(h1, g1, h2, g2);
+  }
+
+  // Argent du compte ou du coffre de guilde : déposer, retirer.
+  blocArgent() {
+    const bloc = document.createElement("form");
+    bloc.className = "banque-argent";
+    bloc.innerHTML = `<span>💰 <b>${this.coffre.argent ?? 0}</b> pièces au coffre — vous en avez ${this.solde}</span>
+      <input type="number" min="1" step="1" placeholder="montant" required>
+      <button type="submit" data-op="deposer_argent">Déposer</button>
+      ${this.coffre.retrait ? '<button type="submit" data-op="retirer_argent">Retirer</button>' : ""}`;
+    bloc.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const n = Math.floor(Number(bloc.querySelector("input").value));
+      if (n > 0) this.envoyer({ type: "objet", operation: ev.submitter?.dataset.op ?? "deposer_argent", quantite: n });
+    });
+    return bloc;
   }
 }

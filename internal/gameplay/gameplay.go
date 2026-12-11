@@ -57,7 +57,8 @@ type Engine struct {
 	creatorHistory string // dossier d'archives des cartes modifiées en jeu
 	eventsDir      string // dossier des événements (écrits en jeu)
 	progression    Progression
-	groundMinutes  int                  // minutes de jeu avant qu'un objet au sol disparaisse
+	groundMinutes  int // minutes de jeu avant qu'un objet au sol disparaisse
+	bank           BankRules
 	obstacleWait   float64              // secondes avant de recalculer les collisions dynamiques
 	tileBackups    map[string]time.Time // dernière archive de carte pendant la peinture
 	npcScan        float64              // secondes avant de rechercher les PNJ à faire apparaître
@@ -127,7 +128,7 @@ func New(atlas *tilemap.Atlas, lib *events.Library, log *slog.Logger) *Engine {
 	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{}, respawns: map[zoneKey][]int64{},
 		bagSize: DefaultBagSize, chestSize: DefaultChestSize, placement: DefaultPlacementRules, viaNotary: true,
 		combat:  CombatRules{Cooldown: 1, BaseDmg: 3, LossPct: 10},
-		society: SocietyRules{LocalRange: 12, World: true, GroupMax: 6, GuildCost: 100, LootShare: "hasard", ShareRange: 20}, progression: DefaultProgression, groundMinutes: 120}
+		society: SocietyRules{LocalRange: 12, World: true, GroupMax: 6, GuildCost: 100, LootShare: "hasard", ShareRange: 20}, progression: DefaultProgression, groundMinutes: 120, bank: BankRules{Size: 48, GuildSize: 60, GuildTake: "officier"}}
 }
 
 // SetBus relie le moteur au bus d'événements (joueur_entre, joueur_sort,
@@ -215,6 +216,8 @@ func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
 			list = append(list, protocol.Action{ID: ActionExamine, Libelle: "Examiner « " + label + " »", Cible: target})
 		case tilemap.ClassChest:
 			list = append(list, protocol.Action{ID: ActionOpen, Libelle: "Ouvrir « " + label + " »", Cible: target})
+		case tilemap.ClassBank:
+			list = append(list, e.bankActions(w, id, m, o)...)
 		case tilemap.ClassDoor:
 			if label == "" {
 				label = "la porte"
@@ -294,6 +297,11 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 		} else {
 			p.shop, p.lastShop = parseEntity(target, "entite:"), ""
 		}
+		e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
+		return
+	}
+	if action == ActionBank || action == ActionGuildVault {
+		e.openVault(ctx, id, action == ActionGuildVault)
 		e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
 		return
 	}

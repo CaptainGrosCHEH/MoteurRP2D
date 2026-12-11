@@ -49,7 +49,9 @@
   "inventaires": {
     "taille_sac": 24,
     "taille_coffre": 12,
-    "duree_au_sol_minutes": 120
+    "duree_au_sol_minutes": 120,
+    "taille_banque": 48,
+    "taille_coffre_guilde": 60
   },
   "economie": {
     "argent_depart": 200
@@ -96,7 +98,8 @@
     "taille_groupe": 6,
     "cout_guilde": 100,
     "partage_butin": "hasard",
-    "rayon_partage": 20
+    "rayon_partage": 20,
+    "retrait_coffre_guilde": "officier"
   },
   "combat": {
     "recharge_attaque_s": 1,

@@ -103,8 +103,11 @@ type Societe struct {
 	CoutGuilde   int     `json:"cout_guilde"`   // prix de fondation d'une guilde
 	// PartageButin : « hasard » (chaque objet du butin va à un membre du
 	// groupe proche, tiré au sort) ou « vainqueur » (tout à celui qui abat).
-	PartageButin string  `json:"partage_butin"`
-	RayonPartage float64 `json:"rayon_partage"` // cases : membres du groupe qui partagent
+	PartageButin string `json:"partage_butin"`
+	// RetraitCoffreGuilde : rang minimal pour retirer du coffre de guilde
+	// (« officier » ou « membre ») ; tous les membres peuvent déposer.
+	RetraitCoffreGuilde string  `json:"retrait_coffre_guilde"`
+	RayonPartage        float64 `json:"rayon_partage"` // cases : membres du groupe qui partagent
 }
 
 // API : API publique en lecture seule (statut, joueurs, guildes,
@@ -178,6 +181,10 @@ type Proprietes struct {
 // Inventaires : tailles des sacs et des coffres (en cases).
 type Inventaires struct {
 	TailleSac int `json:"taille_sac"`
+	// Banque : cases du compte de chaque personnage et du coffre de chaque
+	// guilde.
+	TailleBanque       int `json:"taille_banque"`
+	TailleCoffreGuilde int `json:"taille_coffre_guilde"`
 	// DureeAuSolMinutes : minutes de jeu avant qu'un objet au sol disparaisse.
 	DureeAuSolMinutes int `json:"duree_au_sol_minutes"`
 	TailleCoffre      int `json:"taille_coffre"`
@@ -238,12 +245,12 @@ func Default() Config {
 		Reseau:      Reseau{Adresse: ":8080", EnvoiTousLesTicks: 1, VitesseJoueur: 4},
 		Comptes:     Comptes{InscriptionLibre: true, PersonnagesMax: 3},
 		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie", "commerce", "habitants"}},
-		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12, DureeAuSolMinutes: 120},
+		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12, DureeAuSolMinutes: 120, TailleBanque: 48, TailleCoffreGuilde: 60},
 		Economie:    Economie{ArgentDepart: 200},
 		Admin:       Admin{Adresse: "127.0.0.1:8081"},
 		Progression: Progression{XPBase: 20, Facteur: 1.4, NiveauMax: 30, BonusNiveau: map[string]float64{"vie_max": 5, "force": 1, "mana_max": 3, "magie": 0.5, "defense": 0.3}},
 		API:         API{Active: true, NomServeur: "MoteurRP2D", RafraichirS: 10, ListeJoueurs: true, TailleClassements: 10, Origines: "*"},
-		Societe:     Societe{RayonLocal: 12, CanalMonde: true, TailleGroupe: 6, CoutGuilde: 100, PartageButin: "hasard", RayonPartage: 20},
+		Societe:     Societe{RayonLocal: 12, CanalMonde: true, TailleGroupe: 6, CoutGuilde: 100, PartageButin: "hasard", RayonPartage: 20, RetraitCoffreGuilde: "officier"},
 		Combat:      Combat{RechargeAttaqueS: 1, DegatsBase: 3, PerteArgentPct: 10, JcJ: "zones", JcJNiveauMin: 3},
 		Personnages: Personnages{Caracteristiques: map[string]float64{
 			"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0,
@@ -385,6 +392,12 @@ func (c Config) Validate() error {
 	}
 	if !slices.Contains([]string{"zones", "partout", "jamais"}, c.Combat.JcJ) {
 		return errors.New("combat.jcj : zones, partout ou jamais")
+	}
+	if !slices.Contains([]string{"officier", "membre"}, c.Societe.RetraitCoffreGuilde) {
+		return errors.New("societe.retrait_coffre_guilde : officier ou membre")
+	}
+	if c.Inventaires.TailleBanque < 1 || c.Inventaires.TailleBanque > 500 || c.Inventaires.TailleCoffreGuilde < 1 || c.Inventaires.TailleCoffreGuilde > 500 {
+		return errors.New("inventaires : taille_banque et taille_coffre_guilde entre 1 et 500")
 	}
 	if !slices.Contains([]string{"hasard", "vainqueur"}, c.Societe.PartageButin) || c.Societe.RayonPartage < 0 {
 		return errors.New("societe.partage_butin : hasard ou vainqueur ; rayon_partage positif")
