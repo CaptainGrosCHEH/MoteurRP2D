@@ -146,6 +146,7 @@ func (e *Engine) killMonster(ctx *sim.Context, killer, mid ecs.EntityID, m *core
 	}
 	e.notify(killer, msg)
 	ctx.RequestSave()
+	exploit(ctx.World, killer, func(x *core.Exploits) { x.MonstresTues++ })
 	e.publish(ctx, EventMonsterKilled, bus.Data{"entite": uint64(killer), "monstre": espece, "carte": carte})
 }
 
@@ -212,6 +213,7 @@ func (e *Engine) knockOut(ctx *sim.Context, id ecs.EntityID, by string) {
 	}
 	e.notify(id, msg)
 	ctx.RequestSave()
+	exploit(ctx.World, id, func(x *core.Exploits) { x.Defaites++ })
 	e.publish(ctx, EventPlayerDown, bus.Data{"entite": uint64(id), "par": by, "perte": lost})
 }
 

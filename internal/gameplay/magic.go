@@ -137,5 +137,6 @@ func (e *Engine) Cast(ctx *sim.Context, id ecs.EntityID, spellID string) {
 		e.broadcast(w, pos.Carte, protocol.Combat{Type: protocol.TypeCombat, Source: uint64(id), Cible: uint64(id),
 			Soin: healed, Icone: s.Icone})
 	}
+	exploit(ctx.World, id, func(x *core.Exploits) { x.SortsLances++ })
 	e.publish(ctx, EventSpellCast, bus.Data{"entite": uint64(id), "sort": s.ID, "cible": uint64(target)})
 }

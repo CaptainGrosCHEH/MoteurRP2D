@@ -153,7 +153,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (PR #13) |
 | 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (PR #16), 7d immobilier entre joueurs (PR #17), 7e société (PR #18) |
-| 8 | Administration, éditeurs de données et de PNJ | en cours : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (branche `etape-8c-pnj`) ; à venir : 8d API publique pour un site |
+| 8 | Administration, éditeurs de données et de PNJ | fait : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (branche `etape-8d-api-publique`) |
 | 9 | Mode créateur en jeu | à faire |
 | 10 | Bots Ollama (optionnel) | à faire |
 
@@ -640,6 +640,22 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - L'éditeur lit désormais les fichiers tels quels : l'ordre des clés est gardé à
   l'aller comme au retour.
 
+### Étape 8d — ce qui existe (API publique pour un site)
+
+- Paquet `internal/publicapi` : sous `/api/v1/` sur le port du jeu (méthodes GET et
+  OPTIONS seulement), `statut`, `joueurs`, `guildes`, `guildes/{nom}`, `classements`,
+  `classements/{id}`. Le système `api.publique` recalcule toutes les pages JSON dans
+  la boucle toutes les `rafraichir_s` secondes ; les requêtes lisent cette copie sous
+  verrou (aucun accès au monde, aucune file d'attente vers la boucle). CORS
+  configurable, `Cache-Control`, 503 avant la première mise à jour.
+- Rien de privé : ni compte, ni position, ni inventaire ; liste des joueurs en ligne
+  désactivable ; comptes de l'équipe exclus (`exclure_comptes`).
+- Composant `core.Exploits` (monstres vaincus, défaites, objets fabriqués,
+  ressources récoltées, sorts lancés), tenu par le cœur, sauvegardé : base des
+  classements avec la fortune, les biens possédés et la taille des guildes.
+- `exemples/site/index.html` : page autonome qui lit l'API (essayée sur une autre
+  origine que le jeu, ordinateur et smartphone). Documentation : `docs/API.md`.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -792,6 +808,11 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   (pas de ciblage manuel pour l'instant) ; recharges non sauvegardées.
 - 2026-12-10 — Économie 7c : un seul mécanisme d'échange sert au don, au paiement et
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
+- 2026-12-11 — API publique 8d : servie par le port du jeu (rien de plus à ouvrir sur
+  Internet), en lecture seule, depuis une copie recalculée périodiquement dans la
+  boucle plutôt qu'à chaque requête : coût fixe quel que soit le trafic du site, pas
+  de risque pour la simulation. Pas de clé d'accès : seules des données publiques
+  sont exposées. Versionnée (`/api/v1/`) pour pouvoir évoluer sans casser les sites.
 - 2026-12-11 — PNJ 8c : PNJ nommés dans les modules (`pnj.json`), placés sur les cartes
   par Tiled comme le reste ; emploi du temps par plages horaires et lieux nommés
   (points, zones) plutôt qu'un script Lua par PNJ — les réactions particulières passent

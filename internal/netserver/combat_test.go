@@ -103,4 +103,15 @@ func TestCombat(t *testing.T) {
 	if !strings.Contains(c.latest[protocol.TypeNotification]["texte"].(string), "perdu 20 pièces") {
 		t.Fatalf("%v", c.latest[protocol.TypeNotification])
 	}
+	h.mu.Lock()
+	x := *ecs.Get[core.Exploits](h.world, ecs.EntityID(me))
+	h.mu.Unlock()
+	if x.MonstresTues != 1 || x.Defaites != 1 {
+		t.Fatalf("exploits : %+v", x)
+	}
+	// Le classement public des chasseurs le montre (mis à jour chaque seconde).
+	h.publicWait("/api/v1/classements/chasseurs", func(v any) bool {
+		e := v.(map[string]any)["entrees"].([]any)
+		return len(e) == 1 && e[0].(map[string]any)["nom"] == "Bohort"
+	})
 }

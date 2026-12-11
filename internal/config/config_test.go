@@ -42,6 +42,8 @@ func TestErrors(t *testing.T) {
 		`{"persistance": {"chemin": " "}}`,    // chemin vide
 		`{"monde": {"heure_depart": 24}}`,     // hors bornes
 		`{"monde": `,                          // JSON cassé
+		`{"api_publique": {"rafraichir_s": 0}}`,
+		`{"api_publique": {"taille_classements": 500}}`,
 	} {
 		if _, err := Load(write(t, c)); err == nil {
 			t.Errorf("accepté à tort : %s", c)
