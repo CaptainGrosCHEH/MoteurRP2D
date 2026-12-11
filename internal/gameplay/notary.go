@@ -173,13 +173,23 @@ func (e *Engine) documentText(w *ecs.World, num ecs.EntityID) string {
 	case core.DocDeed:
 		fmt.Fprintf(&b, "ACTE DE PROPRIÉTÉ n° %d\n", num)
 		fmt.Fprintf(&b, "Bien : « %s » (%s)\nPropriétaire : %s\n", d.ProprieteNom, typ, d.ProprietaireNom)
-		if d.Prix > 0 {
+		if d.Prix > 0 && d.VendeurNom != "" {
+			fmt.Fprintf(&b, "Acquis de %s pour %d pièces.\n", d.VendeurNom, d.Prix)
+		} else if d.Prix > 0 {
 			fmt.Fprintf(&b, "Acquis de la commune pour %d pièces.\n", d.Prix)
 		}
 	case core.DocLease:
 		fmt.Fprintf(&b, "BAIL n° %d\n", num)
 		fmt.Fprintf(&b, "Bien : « %s » (%s)\nBailleur : %s\nLocataire : %s\nLoyer : %d pièces par jour, prélevé chaque nuit à minuit.\n",
 			d.ProprieteNom, typ, d.ProprietaireNom, d.LocataireNom, d.Loyer)
+		if d.FinPrevue > 0 {
+			fmt.Fprintf(&b, "Durée : jusqu'au jour %d inclus.\n", d.FinPrevue)
+		} else {
+			b.WriteString("Durée : sans terme fixé.\n")
+		}
+		if d.Caution > 0 {
+			fmt.Fprintf(&b, "Caution : %d pièces, déposée chez le notaire.\n", d.Caution)
+		}
 	}
 	fmt.Fprintf(&b, "Établi le jour %d par %s.\n", d.Jour, d.Emetteur)
 	fmt.Fprintf(&b, "Statut au registre : %s", d.Statut)
@@ -224,8 +234,19 @@ func (e *Engine) notaryMenu(ctx *sim.Context, id, npc ecs.EntityID) *events.Even
 	say := func(text string) events.Command { return events.Command{Message: text, Nom: who} }
 	back := events.Option{Texte: "Retour"}
 
-	var forSale, forRent, mineFree, mineOffered []ecs.EntityID
+	var forSale, forRent, mineFree, mineOffered, mineUnsold, mineSelling []ecs.EntityID
 	ecs.Each2(w, func(pid ecs.EntityID, _ *core.Propriete, t *core.Titre) {
+		if t.Proprietaire == id {
+			if t.OffreVente > 0 {
+				mineSelling = append(mineSelling, pid)
+			} else {
+				mineUnsold = append(mineUnsold, pid)
+			}
+		}
+		if t.Proprietaire != 0 && t.Proprietaire != id && t.OffreVente > 0 &&
+			(t.AcheteurReserve == 0 || t.AcheteurReserve == id) && t.Locataire != id {
+			forSale = append(forSale, pid)
+		}
 		switch {
 		case t.Proprietaire == 0 && t.Locataire == 0:
 			if t.Prix > 0 {
@@ -251,19 +272,31 @@ func (e *Engine) notaryMenu(ctx *sim.Context, id, npc ecs.EntityID) *events.Even
 
 	var options []events.Option
 
-	// Acheter à la commune.
+	// Acheter (à la commune ou à un particulier).
 	buy := []events.Option{}
 	for _, pid := range limit9(forSale) {
 		l, p, t := label(pid)
-		buy = append(buy, events.Option{Texte: fmt.Sprintf("%s — %d pièces", l, t.Prix), Commandes: []events.Command{{
-			Choix: fmt.Sprintf("Acheter « %s » pour %d pièces ? Vous avez %d pièces.", p.Nom, t.Prix, economy.Balance(w, id)), Nom: who,
-			Options: []events.Option{{Texte: "Oui, signer l'acte", Commandes: []events.Command{cmd("core.acheter", map[string]any{"propriete": num(pid)})}}, {Texte: "Non"}},
+		if t.Proprietaire == 0 {
+			buy = append(buy, events.Option{Texte: fmt.Sprintf("%s — %d pièces, à la commune", l, t.Prix), Commandes: []events.Command{{
+				Choix: fmt.Sprintf("Acheter « %s » pour %d pièces ? Vous avez %d pièces.", p.Nom, t.Prix, economy.Balance(w, id)), Nom: who,
+				Options: []events.Option{{Texte: "Oui, signer l'acte", Commandes: []events.Command{cmd("core.acheter", map[string]any{"propriete": num(pid)})}}, {Texte: "Non"}},
+			}}})
+			continue
+		}
+		seller := core.NameOf(w, t.Proprietaire)
+		note := ""
+		if t.Locataire != 0 {
+			note = fmt.Sprintf(" Il est loué à %s : le bail continuera avec vous.", core.NameOf(w, t.Locataire))
+		}
+		buy = append(buy, events.Option{Texte: fmt.Sprintf("%s — %d pièces, vendu par %s", l, t.OffreVente, seller), Commandes: []events.Command{{
+			Choix: fmt.Sprintf("Acheter « %s » à %s pour %d pièces ?%s Vous avez %d pièces.", p.Nom, seller, t.OffreVente, note, economy.Balance(w, id)), Nom: who,
+			Options: []events.Option{{Texte: "Oui, signer l'acte", Commandes: []events.Command{cmd("core.acheter_particulier", map[string]any{"propriete": num(pid)})}}, {Texte: "Non"}},
 		}}})
 	}
 	if len(buy) == 0 {
-		options = append(options, events.Option{Texte: "Acheter un bien à la commune", Commandes: []events.Command{say("La commune n'a aucun bien à vendre en ce moment.")}})
+		options = append(options, events.Option{Texte: "Acheter un bien", Commandes: []events.Command{say("Aucun bien n'est à vendre en ce moment.")}})
 	} else {
-		options = append(options, events.Option{Texte: "Acheter un bien à la commune", Commandes: []events.Command{{Choix: "Quel bien ?", Nom: who, Options: append(buy, back)}}})
+		options = append(options, events.Option{Texte: "Acheter un bien", Commandes: []events.Command{{Choix: "Quel bien ?", Nom: who, Options: append(buy, back)}}})
 	}
 
 	// Louer (à la commune ou à un joueur).
@@ -271,9 +304,16 @@ func (e *Engine) notaryMenu(ctx *sim.Context, id, npc ecs.EntityID) *events.Even
 	for _, pid := range limit9(forRent) {
 		l, p, t := label(pid)
 		bailleur := ownerName(w, t.Proprietaire)
+		terms := ""
+		if t.Proprietaire != 0 && t.DureeBail > 0 {
+			terms += fmt.Sprintf(" Durée : %d jour(s).", t.DureeBail)
+		}
+		if t.Proprietaire != 0 && t.Caution > 0 {
+			terms += fmt.Sprintf(" Caution : %d pièces, rendue à la fin du bail (gardée par le bailleur en cas d'impayé).", t.Caution)
+		}
 		rent = append(rent, events.Option{Texte: fmt.Sprintf("%s — %d pièces/jour, chez %s", l, t.Loyer, bailleur), Commandes: []events.Command{{
-			Choix: fmt.Sprintf("Louer « %s » à %s pour %d pièces par jour ? Le premier jour se paie à la signature, puis chaque nuit à minuit. Vous avez %d pièces.",
-				p.Nom, bailleur, t.Loyer, economy.Balance(w, id)), Nom: who,
+			Choix: fmt.Sprintf("Louer « %s » à %s pour %d pièces par jour ? Le premier jour se paie à la signature, puis chaque nuit à minuit.%s Vous avez %d pièces.",
+				p.Nom, bailleur, t.Loyer, terms, economy.Balance(w, id)), Nom: who,
 			Options: []events.Option{{Texte: "Oui, signer le bail", Commandes: []events.Command{cmd("core.louer", map[string]any{"propriete": num(pid)})}}, {Texte: "Non"}},
 		}}})
 	}
@@ -290,6 +330,8 @@ func (e *Engine) notaryMenu(ctx *sim.Context, id, npc ecs.EntityID) *events.Even
 			l, p, _ := label(pid)
 			offer = append(offer, events.Option{Texte: l, Commandes: []events.Command{
 				{Saisie: &events.Input{Texte: fmt.Sprintf("Quel loyer par jour demandez-vous pour « %s » ?", p.Nom), Variable: "_loyer_offre", Min: 1, Max: 100000}, Nom: who},
+				{Saisie: &events.Input{Texte: "Pour combien de jours ? (0 : sans durée, chacun peut y mettre fin)", Variable: "_duree_bail", Min: 0, Max: 365}, Nom: who},
+				{Saisie: &events.Input{Texte: "Quelle caution ? (0 : aucune ; elle est gardée par le notaire et vous revient si le loyer n'est pas payé)", Variable: "_caution_bail", Min: 0, Max: 100000}, Nom: who},
 				cmd("core.offre_location", map[string]any{"propriete": num(pid)}),
 			}})
 		}
@@ -303,6 +345,35 @@ func (e *Engine) notaryMenu(ctx *sim.Context, id, npc ecs.EntityID) *events.Even
 				Commandes: []events.Command{cmd("core.retirer_offre", map[string]any{"propriete": num(pid)})}})
 		}
 		options = append(options, events.Option{Texte: "Retirer une offre de location", Commandes: []events.Command{{Choix: "Quelle offre ?", Nom: who, Options: append(withdraw, back)}}})
+	}
+
+	// Vendre un de mes biens (à tous, ou à un joueur présent).
+	if len(mineUnsold) > 0 {
+		sell := []events.Option{}
+		for _, pid := range limit9(mineUnsold) {
+			l, p, _ := label(pid)
+			buyers := []events.Option{{Texte: "À qui le voudra", Commandes: []events.Command{cmd("core.offre_vente", map[string]any{"propriete": num(pid), "acheteur": 0.0})}}}
+			for _, other := range sortedPlayers(e.players) {
+				if other != id && len(buyers) < 8 {
+					buyers = append(buyers, events.Option{Texte: "Seulement à " + core.NameOf(w, other),
+						Commandes: []events.Command{cmd("core.offre_vente", map[string]any{"propriete": num(pid), "acheteur": num(other)})}})
+				}
+			}
+			sell = append(sell, events.Option{Texte: l, Commandes: []events.Command{
+				{Saisie: &events.Input{Texte: fmt.Sprintf("À quel prix vendez-vous « %s » ?", p.Nom), Variable: "_prix_vente", Min: 1, Max: 10000000}, Nom: who},
+				{Choix: "À qui ?", Nom: who, Options: append(buyers, back)},
+			}})
+		}
+		options = append(options, events.Option{Texte: "Vendre un de mes biens", Commandes: []events.Command{{Choix: "Quel bien ?", Nom: who, Options: append(sell, back)}}})
+	}
+	if len(mineSelling) > 0 {
+		withdraw := []events.Option{}
+		for _, pid := range limit9(mineSelling) {
+			l, _, t := label(pid)
+			withdraw = append(withdraw, events.Option{Texte: fmt.Sprintf("%s — %d pièces", l, t.OffreVente),
+				Commandes: []events.Command{cmd("core.retirer_vente", map[string]any{"propriete": num(pid)})}})
+		}
+		options = append(options, events.Option{Texte: "Retirer une offre de vente", Commandes: []events.Command{{Choix: "Quelle offre ?", Nom: who, Options: append(withdraw, back)}}})
 	}
 
 	// Mes actes et contrats.
@@ -380,6 +451,9 @@ func (e *Engine) notaryCommand(ctx *sim.Context, id ecs.EntityID, name string, a
 		if t == nil || t.Locataire != d.Locataire {
 			return "Ce bail n'est plus en vigueur.", true
 		}
+		if id == d.Proprietaire && t.FinBail > 0 && ctx.Clock.Day() <= t.FinBail {
+			return fmt.Sprintf("Ce bail court jusqu'au jour %d : le bailleur ne peut pas le résilier avant son terme. Le locataire, lui, peut partir quand il veut.", t.FinBail), true
+		}
 		other := d.Locataire
 		if other == id {
 			other = d.Proprietaire
@@ -397,14 +471,62 @@ func (e *Engine) notaryCommand(ctx *sim.Context, id ecs.EntityID, name string, a
 		if p == nil || t == nil || t.Proprietaire != id || t.Locataire != 0 {
 			return "Vous ne pouvez pas mettre ce bien en location.", true
 		}
-		loyer := core.MemoryOf(w, id).Var("_loyer_offre")
-		core.MemoryOf(w, id).SetVar("_loyer_offre", 0)
-		if loyer <= 0 {
-			return "Loyer invalide.", true
+		mem := core.MemoryOf(w, id)
+		loyer, days, deposit := mem.Var("_loyer_offre"), mem.Var("_duree_bail"), mem.Var("_caution_bail")
+		for _, v := range []string{"_loyer_offre", "_duree_bail", "_caution_bail"} {
+			mem.SetVar(v, 0)
 		}
-		t.Loyer, t.OffreLocation = loyer, true
+		if loyer <= 0 || days < 0 || deposit < 0 {
+			return "Conditions invalides.", true
+		}
+		t.Loyer, t.OffreLocation, t.DureeBail, t.Caution = loyer, true, days, deposit
 		ctx.RequestSave()
-		return fmt.Sprintf("C'est noté : « %s » est proposé à la location pour %d pièces par jour. Le loyer vous sera versé chaque nuit.", p.Nom, loyer), true
+		msg := fmt.Sprintf("C'est noté : « %s » est proposé à la location pour %d pièces par jour", p.Nom, loyer)
+		if days > 0 {
+			msg += fmt.Sprintf(", pour %d jour(s)", days)
+		}
+		if deposit > 0 {
+			msg += fmt.Sprintf(", avec une caution de %d pièces", deposit)
+		}
+		return msg + ". Le loyer vous sera versé chaque nuit.", true
+	case "core.offre_vente":
+		pid := ecs.EntityID(argNum(args, "propriete"))
+		p, t := ecs.Get[core.Propriete](w, pid), ecs.Get[core.Titre](w, pid)
+		mem := core.MemoryOf(w, id)
+		price := mem.Var("_prix_vente")
+		mem.SetVar("_prix_vente", 0)
+		if p == nil || t == nil || t.Proprietaire != id {
+			return "Ce bien n'est pas à vous.", true
+		}
+		if price <= 0 {
+			return "Prix invalide.", true
+		}
+		buyer := ecs.EntityID(argNum(args, "acheteur"))
+		t.OffreVente, t.AcheteurReserve = price, buyer
+		ctx.RequestSave()
+		if buyer != 0 {
+			e.notify(buyer, fmt.Sprintf("%s vous propose « %s » pour %d pièces : voyez le notaire.", core.NameOf(w, id), p.Nom, price))
+			return fmt.Sprintf("C'est noté : « %s » est proposé à %s pour %d pièces.", p.Nom, core.NameOf(w, buyer), price), true
+		}
+		return fmt.Sprintf("C'est noté : « %s » est en vente pour %d pièces.", p.Nom, price), true
+	case "core.retirer_vente":
+		pid := ecs.EntityID(argNum(args, "propriete"))
+		t := ecs.Get[core.Titre](w, pid)
+		if t == nil || t.Proprietaire != id || t.OffreVente == 0 {
+			return "Il n'y a pas d'offre de vente à retirer.", true
+		}
+		t.OffreVente, t.AcheteurReserve = 0, 0
+		ctx.RequestSave()
+		return "Votre offre de vente est retirée.", true
+	case "core.acheter_particulier":
+		if e.ledger == nil {
+			return "La monnaie n'est pas active sur ce serveur.", true
+		}
+		pid := ecs.EntityID(argNum(args, "propriete"))
+		if ecs.Get[core.Titre](w, pid) == nil {
+			return "Bien inconnu.", true
+		}
+		return e.sellToPlayer(ctx, id, pid), true
 	case "core.retirer_offre":
 		pid := ecs.EntityID(argNum(args, "propriete"))
 		t := ecs.Get[core.Titre](w, pid)

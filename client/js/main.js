@@ -573,6 +573,8 @@ function remplirAide(c) {
     <p>Les parchemins (échoppe du mage, près de la place) apprennent des sorts : utilisez-les depuis le sac. Vos sorts apparaissent en bas à droite ; touches 1 à 5. Une boule de feu vise la bête la plus proche à portée. Le mana (jauge bleue) revient avec le temps ou avec une potion de mana ; le bâton de mage renforce vos sorts.</p>
     <h3>Échanger et vendre</h3>
     <p>Près d'un autre joueur, « Échanger avec… » ouvre une fenêtre où chacun met des objets et des pièces ; l'échange se fait quand les deux ont validé (une modification annule les validations). Un étal de marchand posé chez vous permet de vendre vos objets au prix choisi, même en votre absence.</p>
+    <h3>Biens et notaire</h3>
+    <p>Le notaire (Maître Gaspard, près de la place) tient le registre : achat à la commune ou à un autre joueur, location, mise en vente de vos biens (à tous ou à un joueur précis), mise en location avec une durée et une caution. La caution est gardée par le notaire : elle revient au locataire à la fin du bail, ou au bailleur si le loyer n'est pas payé. Un bien vendu garde son locataire ; vos objets posés vous reviennent.</p>
     <h3>Vie, équipement et potions</h3>
     <p>Votre vie s'affiche en haut à gauche, avec les effets en cours (potion, poison…). Les objets équipés améliorent vos caractéristiques (panneau Personnage). La nourriture et les potions soignent ; certaines potions ne se reprennent qu'après un temps de recharge. Attention aux champignons crus !</p>
     <h3>Touches</h3>
