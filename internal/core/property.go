@@ -137,6 +137,7 @@ type Monstre struct {
 	Recharge float64      `json:"recharge,omitempty"` // secondes avant le prochain coup
 	Pause    float64      `json:"pause,omitempty"`    // secondes avant le prochain pas (promenade)
 	Chemin   float64      `json:"chemin,omitempty"`   // secondes avant de recalculer la poursuite
+	Niveau   int          `json:"niveau,omitempty"`   // niveau affiché (définition du monstre)
 	Hasard   uint64       `json:"hasard"`
 }
 
@@ -186,4 +187,10 @@ type Exploits struct {
 	ObjetsFabriques int `json:"objets_fabriques,omitempty"`
 	Recoltes        int `json:"recoltes,omitempty"`
 	SortsLances     int `json:"sorts_lances,omitempty"`
+}
+
+// Niveau : niveau d'un personnage et expérience accumulée vers le suivant.
+type Niveau struct {
+	Valeur int `json:"valeur"`
+	XP     int `json:"xp,omitempty"`
 }

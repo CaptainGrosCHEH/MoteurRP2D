@@ -152,10 +152,11 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 4 | Actions + événements | terminé (PR #5) |
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (PR #13) |
-| 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (PR #16), 7d immobilier entre joueurs (PR #17), 7e société (PR #18) |
+| 7 | Combat, magie, économie, immobilier, société | terminé : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (PR #16), 7d immobilier entre joueurs (PR #17), 7e société (PR #18) |
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
-| 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (branche `etape-9c-scripts`) |
-| 10 | Bots Ollama (optionnel) | à faire |
+| 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (PR #25) |
+| 10 | Bots Ollama (optionnel) | **annulé** (décision du 11/12/2026) |
+| 11 | Tâches reportées | en cours : 11a cible et niveaux (branche `etape-11a-cible-niveaux`) ; à venir : 11b combat entre joueurs et partage en groupe, 11c objets au sol et obstacles dynamiques, 11d banque et coffre de guilde, 11e donjons, 11f saisons et météo, 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
 
 ### Étape 1 — ce qui existe
 
@@ -717,6 +718,23 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Messages jusqu'à 64 Kio pour les administrateurs (limite relevée à la connexion ou
   au changement de rôle), 4 Kio pour les autres.
 
+### Étape 11a — ce qui existe (cible et niveaux)
+
+- **Cible** : toucher un monstre (ou Tab : le plus proche, puis le suivant) le prend
+  pour cible (`cibler` → `cible`) ; cercle rouge sous lui, cadre avec nom, niveau et
+  vie ; il passe en tête des actions (la touche d'interaction le frappe, ou s'en
+  approche s'il est loin) ; les sorts offensifs le visent (refus s'il est hors de
+  portée), sinon le plus proche comme avant. Cible tombée ou partie : oubliée.
+- **Expérience et niveaux** (`core.Niveau`, config `progression`) : l'expérience d'un
+  monstre (`experience`, ou vie/4 + attaque + défense) est réduite face à un monstre
+  de niveau inférieur et accrue face à un plus fort ; à chaque niveau, bonus de
+  caractéristiques (`bonus_niveau`), vie et mana pleines, « Niveau N ! » au-dessus du
+  personnage, événement `niveau`. Barre d'expérience dans le HUD, niveau dans la
+  fiche. Objets (`niveau` : équiper, utiliser) et sorts (`niveau` : apprendre)
+  peuvent demander un niveau. Monstres et personnages montrent leur niveau.
+- Données : lapin 1, loup 3, sanglier 5 ; l'éclair demande le niveau 3. Classement
+  public « niveaux ».
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -869,6 +887,11 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   (pas de ciblage manuel pour l'instant) ; recharges non sauvegardées.
 - 2026-12-10 — Économie 7c : un seul mécanisme d'échange sert au don, au paiement et
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
+- 2026-12-11 — Bots Ollama (étape 10) annulés. Étape 11 : toutes les tâches
+  reportées, découpées en 11a à 11j (une PR chacune).
+- 2026-12-11 — Niveaux 11a : un seul niveau par personnage, gagné au combat ;
+  courbe géométrique simple et bonus fixes par niveau, réglables dans la
+  configuration plutôt qu'un système de classes.
 - 2026-12-11 — Mode créateur 9a : les objets posés en jeu sont écrits dans les
   fichiers Tiled (source unique, versionnée, rouvrable dans Tiled) plutôt que
   stockés dans la base à côté de la carte. Réservé aux administrateurs (pas de

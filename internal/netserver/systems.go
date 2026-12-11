@@ -121,6 +121,10 @@ func (s *Server) apply(ctx *sim.Context, c command) {
 			}
 		}
 		return
+	case cmdTarget:
+		if game != nil {
+			game.SetTarget(ctx, sess.entity, c.target)
+		}
 	case cmdCast:
 		if game != nil {
 			game.Cast(ctx, sess.entity, c.target)
@@ -320,6 +324,11 @@ func (s *Server) OutputSystem() sim.System {
 			}
 			if m := ecs.Get[core.Membre](w, id); m != nil {
 				v.Guilde = core.NameOf(w, m.Guilde)
+			}
+			if n := ecs.Get[core.Niveau](w, id); n != nil {
+				v.Niveau = n.Valeur
+			} else if m := ecs.Get[core.Monstre](w, id); m != nil {
+				v.Niveau = m.Niveau
 			}
 			if l := ecs.Get[core.Vie](w, id); l != nil && l.Max > 0 && l.Points < l.Max {
 				v.Vie = min(max(int(math.Ceil(100*l.Points/l.Max)), 1), 99)

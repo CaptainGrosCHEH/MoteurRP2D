@@ -37,6 +37,7 @@ type SpellDef struct {
 	Soin        int      `json:"soin,omitempty"`
 	Effet       string   `json:"effet,omitempty"`  // effet temporaire sur le lanceur
 	Guerit      []string `json:"guerit,omitempty"` // tags d'effets retirés au lanceur
+	Niveau      int      `json:"niveau,omitempty"` // niveau requis pour l'apprendre
 	Module      string   `json:"-"`
 }
 

@@ -69,12 +69,21 @@ func (e *Engine) broadcast(w *ecs.World, carte string, msg any) {
 // la touche d'interaction frappe).
 func (e *Engine) monsterActions(w *ecs.World, id ecs.EntityID, pos *core.Position) []protocol.Action {
 	var list []protocol.Action
+	target := ecs.EntityID(0)
+	if p := e.players[id]; p != nil {
+		target = p.target
+	}
 	ecs.Each2(w, func(mid ecs.EntityID, m *core.Monstre, mp *core.Position) {
 		if mp.Carte != pos.Carte || math.Hypot(mp.X-pos.X, mp.Y-pos.Y) > meleeRange {
 			return
 		}
-		list = append(list, protocol.Action{ID: ActionAttack, Libelle: "Attaquer « " + core.NameOf(w, mid) + " »",
-			Cible: "entite:" + strconv.FormatUint(uint64(mid), 10)})
+		a := protocol.Action{ID: ActionAttack, Libelle: "Attaquer « " + core.NameOf(w, mid) + " »",
+			Cible: "entite:" + strconv.FormatUint(uint64(mid), 10)}
+		if mid == target {
+			list = append([]protocol.Action{a}, list...) // la cible choisie d'abord
+		} else {
+			list = append(list, a)
+		}
 	})
 	return list
 }
@@ -147,6 +156,7 @@ func (e *Engine) killMonster(ctx *sim.Context, killer, mid ecs.EntityID, m *core
 	e.notify(killer, msg)
 	ctx.RequestSave()
 	exploit(ctx.World, killer, func(x *core.Exploits) { x.MonstresTues++ })
+	e.gainXP(ctx, killer, e.monsterXP(w, killer, def), name)
 	e.publish(ctx, EventMonsterKilled, bus.Data{"entite": uint64(killer), "monstre": espece, "carte": carte})
 }
 
@@ -271,7 +281,7 @@ func (e *Engine) spawn(w *ecs.World, m *tilemap.Map, o *tilemap.Object, def *ite
 		ecs.Add(w, id, core.Apparence{Sprite: "monstre:" + def.Icone})
 		ecs.Add(w, id, core.Trajet{Vitesse: def.Speed()})
 		ecs.Add(w, id, core.Vie{Points: float64(def.Vie), Max: float64(def.Vie)})
-		ecs.Add(w, id, core.Monstre{Espece: def.ID, Carte: m.Name, Zone: o.ID, Hasard: rand.Uint64(), Pause: 1})
+		ecs.Add(w, id, core.Monstre{Espece: def.ID, Carte: m.Name, Zone: o.ID, Niveau: def.Niveau, Hasard: rand.Uint64(), Pause: 1})
 		return true
 	}
 	return false

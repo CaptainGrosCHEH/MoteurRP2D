@@ -23,6 +23,7 @@ const (
 	TypePing              = "ping"
 	TypeFabriquer         = "fabriquer"
 	TypeLancer            = "lancer"
+	TypeCibler            = "cibler"  // cible : « entite:N », vide pour aucune
 	TypeEchange           = "echange" // aussi serveur → client
 	TypeDire              = "dire"
 	TypeGroupe            = "groupe"   // aussi serveur → client
@@ -59,6 +60,8 @@ const (
 	TypeCarteModifiee  = "carte_modifiee"
 	TypeTuiles         = "tuiles"
 	TypeScript         = "script"
+	TypeCible          = "cible"
+	TypeNiveau         = "niveau"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -271,6 +274,7 @@ type Entite struct {
 	Y        float64 `json:"y"`
 	Joueur   bool    `json:"joueur,omitempty"`
 	Guilde   string  `json:"guilde,omitempty"` // personnage membre d'une guilde
+	Niveau   int     `json:"niveau,omitempty"` // personnage, ou monstre au niveau connu
 	// Vie : en % (1 à 99) quand l'entité est blessée ; absente sinon.
 	Vie int `json:"vie,omitempty"`
 }
@@ -484,6 +488,22 @@ type EtatPersonnage struct {
 	Mana             int                `json:"mana"`
 	ManaMax          int                `json:"mana_max"`
 	Sorts            []string           `json:"sorts"` // sorts connus
+	Niveau           int                `json:"niveau"`
+	XP               int                `json:"xp"`         // vers le niveau suivant
+	XPSuivant        int                `json:"xp_suivant"` // 0 : niveau maximal
+}
+
+// Cible : la cible choisie (entite 0 : aucune, par exemple tombée).
+type Cible struct {
+	Type   string `json:"type"`
+	Entite uint64 `json:"entite"`
+}
+
+// NiveauAtteint : un personnage passe un niveau (envoyé à sa carte).
+type NiveauAtteint struct {
+	Type   string `json:"type"`
+	Entite uint64 `json:"entite"`
+	Niveau int    `json:"niveau"`
 }
 
 // EffetActif : un effet en cours et le temps qu'il lui reste.

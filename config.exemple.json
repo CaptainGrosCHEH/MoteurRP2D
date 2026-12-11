@@ -44,6 +44,12 @@
   "administration": {
     "adresse": "127.0.0.1:8081"
   },
+  "progression": {
+    "xp_base": 20,
+    "facteur": 1.4,
+    "niveau_max": 30,
+    "bonus_niveau": {"vie_max": 5, "force": 1, "mana_max": 3, "magie": 0.5, "defense": 0.3}
+  },
   "api_publique": {
     "active": true,
     "nom_serveur": "MoteurRP2D",

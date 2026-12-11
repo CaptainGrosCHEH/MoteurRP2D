@@ -45,7 +45,9 @@ type Def struct {
 	// Mana : mana rendu ; Apprend : sort appris (« module.sort »).
 	Mana    int    `json:"mana,omitempty"`
 	Apprend string `json:"apprend,omitempty"`
-	Module  string `json:"module,omitempty"`
+	// Niveau : niveau du personnage requis pour équiper ou utiliser l'objet.
+	Niveau int    `json:"niveau,omitempty"`
+	Module string `json:"module,omitempty"`
 }
 
 // HasTag indique si l'objet porte le tag.
