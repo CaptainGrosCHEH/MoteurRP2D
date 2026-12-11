@@ -287,6 +287,8 @@ commande, condition), pas au chargement du script.
 | `animal_nourri` | `entite`, `animal`, `objet` |
 | `production_collectee` | `entite`, `animal`, `objet`, `quantite` |
 | `effet_debut` | `entite`, `effet` |
+| `parole` | `entite`, `canal`, `texte` (pour un module de modération ou un PNJ qui écoute) |
+| `guilde_fondee`, `guilde_rejointe` | `entite`, `guilde` |
 | `bien_vendu` | `vendeur`, `acheteur`, `propriete`, `prix` (vente entre joueurs) |
 | `echange_conclu` | `a`, `b` (les deux joueurs) |
 | `achat_etal` | `acheteur`, `vendeur`, `objet`, `quantite`, `prix` (total) |

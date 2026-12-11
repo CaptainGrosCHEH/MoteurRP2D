@@ -265,6 +265,8 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	if respawn.Carte == "" {
 		respawn = events.Destination{Carte: cfg.Cartes.CarteDepart, Point: cfg.Cartes.PointDepart}
 	}
+	game.SetSociety(gameplay.SocietyRules{LocalRange: cfg.Societe.RayonLocal, World: cfg.Societe.CanalMonde,
+		GroupMax: cfg.Societe.TailleGroupe, GuildCost: cfg.Societe.CoutGuilde})
 	if m, ok := atlas.Get(respawn.Carte); !ok {
 		return fmt.Errorf("combat : carte de réapparition %q introuvable", respawn.Carte)
 	} else if _, ok := m.Point(respawn.Point); !ok {

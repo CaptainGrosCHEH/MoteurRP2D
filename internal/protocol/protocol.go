@@ -21,7 +21,10 @@ const (
 	TypePing              = "ping"
 	TypeFabriquer         = "fabriquer"
 	TypeLancer            = "lancer"
-	TypeEchange           = "echange"  // aussi serveur → client
+	TypeEchange           = "echange" // aussi serveur → client
+	TypeDire              = "dire"
+	TypeGroupe            = "groupe"   // aussi serveur → client
+	TypeGuilde            = "guilde"   // aussi serveur → client
 	TypeBoutique          = "boutique" // aussi serveur → client
 )
 
@@ -47,6 +50,9 @@ const (
 	TypeCombat         = "combat"
 	TypeSortLance      = "sort_lance"
 	TypeBoutiqueFermee = "boutique_fermee"
+	TypeParole         = "parole"
+	TypeInvitation     = "invitation"
+	TypeEnLigne        = "en_ligne"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -92,8 +98,13 @@ type ClientMessage struct {
 	// prix, acheter, fermer) : cible (« entite:N »), case du sac, quantite,
 	// montant, prix, numéro d'article
 	Montant int `json:"montant,omitempty"`
-	Prix    int `json:"prix,omitempty"`
-	Article int `json:"article,omitempty"`
+	// dire : canal (local, monde, groupe, guilde, prive), texte, destinataire
+	// (nom du personnage, pour prive)
+	Canal   string `json:"canal,omitempty"`
+	Texte   string `json:"texte,omitempty"`
+	A       string `json:"a,omitempty"`
+	Prix    int    `json:"prix,omitempty"`
+	Article int    `json:"article,omitempty"`
 }
 
 // Personnage : un personnage du compte (écran de choix).
@@ -146,6 +157,7 @@ type Entite struct {
 	X        float64 `json:"x"` // en cases ; centre d'une case = n + 0,5
 	Y        float64 `json:"y"`
 	Joueur   bool    `json:"joueur,omitempty"`
+	Guilde   string  `json:"guilde,omitempty"` // personnage membre d'une guilde
 	// Vie : en % (1 à 99) quand l'entité est blessée ; absente sinon.
 	Vie int `json:"vie,omitempty"`
 }
@@ -438,4 +450,63 @@ type Article struct {
 // BoutiqueFermee : l'étal n'est plus ouvert (fermé, ou trop loin).
 type BoutiqueFermee struct {
 	Type string `json:"type"`
+}
+
+// Parole : un message de discussion.
+type Parole struct {
+	Type  string `json:"type"`
+	Canal string `json:"canal"` // local, monde, groupe, guilde, prive, systeme
+	De    string `json:"de"`
+	DeID  uint64 `json:"de_id,omitempty"`
+	A     string `json:"a,omitempty"` // privé : destinataire
+	Texte string `json:"texte"`
+}
+
+// Invitation : invitation reçue (groupe ou guilde), à accepter ou refuser
+// par le message « groupe » / « guilde » (operation accepter, refuser).
+type Invitation struct {
+	Type   string `json:"type"`
+	Genre  string `json:"genre"` // groupe ou guilde
+	De     string `json:"de"`
+	Guilde string `json:"guilde,omitempty"`
+}
+
+// EtatGroupe (« groupe ») : le groupe du joueur (Membres vide : aucun).
+type EtatGroupe struct {
+	Type    string         `json:"type"`
+	Chef    uint64         `json:"chef"`
+	Membres []MembreGroupe `json:"membres"`
+}
+
+// MembreGroupe : un membre du groupe.
+type MembreGroupe struct {
+	ID     uint64 `json:"id"`
+	Nom    string `json:"nom"`
+	Vie    int    `json:"vie"`
+	VieMax int    `json:"vie_max"`
+	Carte  string `json:"carte"`
+}
+
+// EtatGuilde (« guilde ») : la guilde du joueur (Nom vide : aucune).
+type EtatGuilde struct {
+	Type    string         `json:"type"`
+	Nom     string         `json:"nom"`
+	Rang    string         `json:"rang"`
+	Jour    int64          `json:"jour"` // fondation
+	Membres []MembreGuilde `json:"membres"`
+	Cout    int            `json:"cout"` // prix de fondation (pour l'affichage)
+}
+
+// MembreGuilde : un membre de la guilde.
+type MembreGuilde struct {
+	ID      uint64 `json:"id"`
+	Nom     string `json:"nom"`
+	Rang    string `json:"rang"` // chef, officier, membre
+	EnLigne bool   `json:"en_ligne"`
+}
+
+// EnLigne : personnages en jeu (pour inviter ou écrire en privé).
+type EnLigne struct {
+	Type    string   `json:"type"`
+	Joueurs []Partie `json:"joueurs"`
 }

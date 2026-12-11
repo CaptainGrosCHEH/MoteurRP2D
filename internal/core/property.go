@@ -139,3 +139,22 @@ type Monstre struct {
 	Chemin   float64      `json:"chemin,omitempty"`   // secondes avant de recalculer la poursuite
 	Hasard   uint64       `json:"hasard"`
 }
+
+// Guilde : une guilde de joueurs (entité à part).
+type Guilde struct {
+	Nom  string `json:"nom"`
+	Jour int64  `json:"jour"` // jour de fondation
+}
+
+// Rangs dans une guilde.
+const (
+	RankLeader  = "chef"
+	RankOfficer = "officier"
+	RankMember  = "membre"
+)
+
+// Membre : appartenance d'un personnage à une guilde.
+type Membre struct {
+	Guilde ecs.EntityID `json:"guilde"`
+	Rang   string       `json:"rang"`
+}

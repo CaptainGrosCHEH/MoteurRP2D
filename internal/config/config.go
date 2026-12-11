@@ -26,6 +26,7 @@ type Config struct {
 	Economie    Economie    `json:"economie"`
 	Personnages Personnages `json:"personnages"`
 	Combat      Combat      `json:"combat"`
+	Societe     Societe     `json:"societe"`
 	Proprietes  Proprietes  `json:"proprietes"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
@@ -80,6 +81,14 @@ var statRe = regexp.MustCompile(`^[a-z][a-z_]*$`)
 // Une clé absente du fichier garde sa valeur par défaut.
 type Personnages struct {
 	Caracteristiques map[string]float64 `json:"caracteristiques"`
+}
+
+// Societe : discussion, groupes et guildes.
+type Societe struct {
+	RayonLocal   float64 `json:"rayon_local"`   // cases du canal « local »
+	CanalMonde   bool    `json:"canal_monde"`   // canal « monde » (tout le serveur) ouvert
+	TailleGroupe int     `json:"taille_groupe"` // membres au plus dans un groupe
+	CoutGuilde   int     `json:"cout_guilde"`   // prix de fondation d'une guilde
 }
 
 // Combat : règles du combat contre les monstres.
@@ -175,6 +184,7 @@ func Default() Config {
 		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie", "commerce"}},
 		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12},
 		Economie:    Economie{ArgentDepart: 200},
+		Societe:     Societe{RayonLocal: 12, CanalMonde: true, TailleGroupe: 6, CoutGuilde: 100},
 		Combat:      Combat{RechargeAttaqueS: 1, DegatsBase: 3, PerteArgentPct: 10},
 		Personnages: Personnages{Caracteristiques: map[string]float64{
 			"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0,
@@ -275,6 +285,9 @@ func (c Config) Validate() error {
 	}
 	if c.Personnages.Caracteristiques["vie_max"] < 1 || c.Personnages.Caracteristiques["vitesse"] <= 0 {
 		return errors.New("personnages.caracteristiques : vie_max doit valoir au moins 1 et vitesse être positive")
+	}
+	if c.Societe.RayonLocal < 1 || c.Societe.TailleGroupe < 2 || c.Societe.CoutGuilde < 0 {
+		return errors.New("societe : rayon_local au moins 1, taille_groupe au moins 2, cout_guilde positif")
 	}
 	if c.Combat.RechargeAttaqueS < 0.2 || c.Combat.DegatsBase < 1 || c.Combat.PerteArgentPct < 0 || c.Combat.PerteArgentPct > 100 {
 		return errors.New("combat : recharge_attaque_s au moins 0,2, degats_base au moins 1, perte_argent_pct entre 0 et 100")

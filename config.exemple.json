@@ -41,6 +41,12 @@
   "personnages": {
     "caracteristiques": {"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0, "mana_max": 50, "mana_regen": 60, "magie": 0}
   },
+  "societe": {
+    "rayon_local": 12,
+    "canal_monde": true,
+    "taille_groupe": 6,
+    "cout_guilde": 100
+  },
   "combat": {
     "recharge_attaque_s": 1,
     "degats_base": 3,

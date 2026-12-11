@@ -105,10 +105,17 @@ func (s *Server) apply(ctx *sim.Context, c command) {
 		return
 	case cmdTrade:
 		if game != nil {
-			if c.msg.Type == protocol.TypeEchange {
+			switch c.msg.Type {
+			case protocol.TypeEchange:
 				game.TradeOp(ctx, sess.entity, c.msg)
-			} else {
+			case protocol.TypeBoutique:
 				game.ShopOp(ctx, sess.entity, c.msg)
+			case protocol.TypeDire:
+				game.Say(ctx, sess.entity, c.msg)
+			case protocol.TypeGroupe:
+				game.GroupOp(ctx, sess.entity, c.msg)
+			case protocol.TypeGuilde:
+				game.GuildOp(ctx, sess.entity, c.msg)
 			}
 		}
 		return
@@ -307,6 +314,9 @@ func (s *Server) OutputSystem() sim.System {
 			}
 			if a := ecs.Get[core.Apparence](w, id); a != nil {
 				v.Sprite, v.Variante = a.Sprite, a.Variante
+			}
+			if m := ecs.Get[core.Membre](w, id); m != nil {
+				v.Guilde = core.NameOf(w, m.Guilde)
 			}
 			if l := ecs.Get[core.Vie](w, id); l != nil && l.Max > 0 && l.Points < l.Max {
 				v.Vie = min(max(int(math.Ceil(100*l.Points/l.Max)), 1), 99)
