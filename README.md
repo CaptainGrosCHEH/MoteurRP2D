@@ -75,6 +75,8 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `combat.recharge_attaque_s` | 1 | Secondes entre deux coups d'un personnage |
 | `combat.degats_base` | 3 | Dégâts à mains nues (plus la force) |
 | `combat.perte_argent_pct` | 10 | Part de son argent perdue quand on tombe au combat |
+| `progression.xp_base`, `facteur`, `niveau_max` | 20, 1,4, 30 | Expérience du niveau 1 au 2, multiplicateur d'un niveau au suivant, niveau maximal |
+| `progression.bonus_niveau` | vie_max 5, force 1, mana_max 3, magie 0,5, defense 0,3 | Caractéristiques gagnées à chaque niveau |
 | `combat.carte_reapparition` / `point_reapparition` | vides | Où l'on se réveille après une défaite (vides : point de départ) |
 | `proprietes.tags_autorises` | voir `config.exemple.json` | Objets posables par type de bien (`["*"]` : tous) |
 | `proprietes.via_notaire` | `true` | Achat et location chez le PNJ notaire, avec actes (sinon : boutons sur le bien) |

@@ -647,3 +647,21 @@ details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; 
   .sc-fenetre label small { grid-column: 1; }
   .sc-branche { margin-left: 6px; }
 }
+
+/* Expérience et cible */
+#hud-xp { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+#hud-xp .niveau { min-width: 22px; color: #ffd94a; font-weight: 600; }
+#hud-xp-barre { display: block; height: 100%; background: #d9b23a; border-radius: inherit; width: 0; transition: width 0.3s; }
+#cible { position: absolute; z-index: 9; top: calc(60px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right));
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: rgba(30, 14, 12, 0.88); border: 1px solid #a8483a; border-radius: 8px; font-size: 13px; }
+#cible[hidden] { display: none; }
+#cible .jauge { width: 120px; }
+#cible-barre { display: block; height: 100%; background: #d9483a; border-radius: inherit; width: 100%; }
+#cible-fermer { background: transparent; border: 0; color: var(--texte); font-size: 14px; padding: 0 2px; }
+@media (max-width: 700px) {
+  body #cible { top: calc(118px + env(safe-area-inset-top)); right: 8px; }
+  #cible .jauge { width: 80px; }
+}
+#hud-xp .jauge, #cible .jauge { display: inline-block; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+#hud-xp .jauge { width: 90px; }
+@media (max-width: 700px) { #hud-xp .jauge { width: 60px; } }

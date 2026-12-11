@@ -45,7 +45,7 @@ démarrage, avant la première mise à jour, l'API répond `503` avec `Retry-Aft
 | `/api/v1/classements` | Tous les classements : `[{id, libelle, unite, entrees: [{rang, nom, guilde, valeur}]}]` |
 | `/api/v1/classements/{id}` | Un classement |
 
-Classements (`id`) : `fortune` (pièces), `proprietaires` (biens possédés), `chasseurs`
+Classements (`id`) : `niveaux` (niveau du personnage), `fortune` (pièces), `proprietaires` (biens possédés), `chasseurs`
 (monstres vaincus), `artisans` (objets fabriqués), `recolteurs` (ressources récoltées),
 `mages` (sorts lancés), `guildes` (membres). Seuls les personnages qui ont une valeur
 supérieure à zéro y figurent ; les ex æquo partagent le même rang. Les compteurs

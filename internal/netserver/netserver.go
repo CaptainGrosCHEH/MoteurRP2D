@@ -372,6 +372,8 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			s.enqueue(command{kind: cmdTrade, s: sess, msg: msg})
 		case protocol.TypeLancer:
 			s.enqueue(command{kind: cmdCast, s: sess, target: msg.Sort})
+		case protocol.TypeCibler:
+			s.enqueue(command{kind: cmdTarget, s: sess, target: msg.Cible})
 		case protocol.TypeFabriquer:
 			s.enqueue(command{kind: cmdCraft, s: sess, target: msg.Recette})
 		case protocol.TypeDialogueSuite:
@@ -444,6 +446,7 @@ const (
 	cmdItem
 	cmdCraft
 	cmdCast
+	cmdTarget
 	cmdTrade
 )
 

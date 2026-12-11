@@ -1,6 +1,7 @@
 package netserver_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -82,6 +83,53 @@ func TestCombat(t *testing.T) {
 	h.mu.Unlock()
 	if n != 2 {
 		t.Fatalf("%d lapins", n)
+	}
+	// Un peu d'expérience.
+	c.waitType(protocol.TypePersonnage, func(m map[string]any) bool { return m["xp"] == 1.0 && m["niveau"] == 1.0 && m["xp_suivant"] == 20.0 })
+
+	// Choisir sa cible : elle passe en tête des actions ; tombée, elle est oubliée.
+	var two []ecs.EntityID
+	h.mu.Lock()
+	ecs.Each(h.world, func(id ecs.EntityID, m *core.Monstre) {
+		if m.Espece == "bestiaire.lapin" && len(two) < 2 {
+			two = append(two, id)
+			m.Pause = 1e6
+			ecs.Get[core.Trajet](h.world, id).Chemin = nil
+			*ecs.Get[core.Position](h.world, id) = core.At("village", tilemap.Cell{X: 2 + 2*(len(two)-1), Y: 2})
+		}
+	})
+	h.mu.Unlock()
+	if len(two) != 2 {
+		t.Fatal("deux lapins attendus")
+	}
+	for _, want := range two {
+		c.send(protocol.ClientMessage{Type: protocol.TypeCibler, Cible: fmt.Sprintf("entite:%d", want)})
+		if m := c.next(protocol.TypeCible); m["entite"].(float64) != float64(want) {
+			t.Fatalf("cible : %v", m)
+		}
+		deadline := time.Now().Add(3 * time.Second)
+		for {
+			m := c.next(protocol.TypeActions)
+			if l := m["liste"].([]any); len(l) > 0 && l[0].(map[string]any)["cible"] == fmt.Sprintf("entite:%d", want) {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("la cible %d n'est pas en tête des actions", want)
+			}
+		}
+	}
+	c.send(protocol.ClientMessage{Type: protocol.TypeCibler, Cible: "entite:999999"})
+	if m := c.next(protocol.TypeCible); m["entite"] != 0.0 {
+		t.Fatalf("cible inconnue acceptée : %v", m)
+	}
+	c.send(protocol.ClientMessage{Type: protocol.TypeCibler, Cible: fmt.Sprintf("entite:%d", two[1])})
+	c.next(protocol.TypeCible)
+	h.mu.Lock()
+	w := h.world
+	w.Destroy(two[1])
+	h.mu.Unlock()
+	if m := c.next(protocol.TypeCible); m["entite"] != 0.0 {
+		t.Fatalf("cible disparue non oubliée : %v", m)
 	}
 
 	// Un loup (agressif) : il attaque un personnage affaibli, qui tombe et

@@ -54,8 +54,9 @@ type Player interface {
 
 // Engine est le moteur de jeu.
 type Engine struct {
-	creatorHistory string               // dossier d'archives des cartes modifiées en jeu
-	eventsDir      string               // dossier des événements (écrits en jeu)
+	creatorHistory string // dossier d'archives des cartes modifiées en jeu
+	eventsDir      string // dossier des événements (écrits en jeu)
+	progression    Progression
 	tileBackups    map[string]time.Time // dernière archive de carte pendant la peinture
 	npcScan        float64              // secondes avant de rechercher les PNJ à faire apparaître
 	npcWarned      map[string]bool      // avertissements déjà journalisés
@@ -103,6 +104,7 @@ type player struct {
 	lastCharacter string
 	lastResources string
 	attackWait    float64            // secondes avant de pouvoir frapper de nouveau
+	target        ecs.EntityID       // cible choisie (monstre)
 	spellWait     map[string]float64 // secondes avant de relancer chaque sort
 	lastTrade     string
 	chatTokens    float64
@@ -122,7 +124,7 @@ func New(atlas *tilemap.Atlas, lib *events.Library, log *slog.Logger) *Engine {
 	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{}, respawns: map[zoneKey][]int64{},
 		bagSize: DefaultBagSize, chestSize: DefaultChestSize, placement: DefaultPlacementRules, viaNotary: true,
 		combat:  CombatRules{Cooldown: 1, BaseDmg: 3, LossPct: 10},
-		society: SocietyRules{LocalRange: 12, World: true, GroupMax: 6, GuildCost: 100}}
+		society: SocietyRules{LocalRange: 12, World: true, GroupMax: 6, GuildCost: 100}, progression: DefaultProgression}
 }
 
 // SetBus relie le moteur au bus d'événements (joueur_entre, joueur_sort,
@@ -596,6 +598,7 @@ func (e *Engine) System() sim.System {
 			e.sendCharacter(w, id, p)
 			e.sendResources(w, p, pos.Carte)
 			e.creatorTick(w, id, p, pos.Carte)
+			e.targetTick(w, id, p, pos.Carte)
 			e.sendShop(w, id, p)
 			e.sendGroup(w, id, p)
 			e.sendGuild(w, id, p)

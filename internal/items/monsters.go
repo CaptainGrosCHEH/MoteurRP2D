@@ -24,7 +24,20 @@ type MonsterDef struct {
 	Recharge float64 `json:"recharge,omitempty"` // secondes entre deux coups (1,5 par défaut)
 	Argent   int     `json:"argent,omitempty"`   // pièces gagnées par celui qui l'abat
 	Butin    []Drop  `json:"butin,omitempty"`
-	Module   string  `json:"-"`
+	// Niveau : affiché et utilisé pour l'expérience (0 : non précisé).
+	Niveau int `json:"niveau,omitempty"`
+	// Experience : gagnée en l'abattant (0 : calculée depuis vie, attaque
+	// et défense).
+	Experience int    `json:"experience,omitempty"`
+	Module     string `json:"-"`
+}
+
+// XP : expérience de base du monstre.
+func (m *MonsterDef) XP() int {
+	if m.Experience > 0 {
+		return m.Experience
+	}
+	return max(1, m.Vie/4+m.Attaque+m.Defense)
 }
 
 // Drop : un objet du butin, entre Min et Max exemplaires, avec une chance

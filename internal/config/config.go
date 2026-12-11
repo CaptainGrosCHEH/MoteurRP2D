@@ -29,6 +29,7 @@ type Config struct {
 	Societe     Societe     `json:"societe"`
 	Admin       Admin       `json:"administration"`
 	API         API         `json:"api_publique"`
+	Progression Progression `json:"progression"`
 	Proprietes  Proprietes  `json:"proprietes"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
@@ -118,6 +119,17 @@ type API struct {
 	Origines string `json:"origines"`
 	// ExclureComptes : comptes absents des listes et classements (équipe).
 	ExclureComptes []string `json:"exclure_comptes"`
+}
+
+// Progression : expérience et niveaux des personnages.
+type Progression struct {
+	// XPBase : expérience pour passer du niveau 1 au 2 ; chaque niveau
+	// demande Facteur fois plus que le précédent.
+	XPBase    int     `json:"xp_base"`
+	Facteur   float64 `json:"facteur"`
+	NiveauMax int     `json:"niveau_max"`
+	// BonusNiveau : caractéristiques gagnées à chaque niveau au-delà du 1er.
+	BonusNiveau map[string]float64 `json:"bonus_niveau"`
 }
 
 // Combat : règles du combat contre les monstres.
@@ -214,6 +226,7 @@ func Default() Config {
 		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12},
 		Economie:    Economie{ArgentDepart: 200},
 		Admin:       Admin{Adresse: "127.0.0.1:8081"},
+		Progression: Progression{XPBase: 20, Facteur: 1.4, NiveauMax: 30, BonusNiveau: map[string]float64{"vie_max": 5, "force": 1, "mana_max": 3, "magie": 0.5, "defense": 0.3}},
 		API:         API{Active: true, NomServeur: "MoteurRP2D", RafraichirS: 10, ListeJoueurs: true, TailleClassements: 10, Origines: "*"},
 		Societe:     Societe{RayonLocal: 12, CanalMonde: true, TailleGroupe: 6, CoutGuilde: 100},
 		Combat:      Combat{RechargeAttaqueS: 1, DegatsBase: 3, PerteArgentPct: 10},
@@ -351,6 +364,9 @@ func (c Config) Validate() error {
 	}
 	if c.Societe.RayonLocal < 1 || c.Societe.TailleGroupe < 2 || c.Societe.CoutGuilde < 0 {
 		return errors.New("societe : rayon_local au moins 1, taille_groupe au moins 2, cout_guilde positif")
+	}
+	if c.Progression.XPBase < 1 || c.Progression.Facteur < 1 || c.Progression.NiveauMax < 1 || c.Progression.NiveauMax > 200 {
+		return errors.New("progression : xp_base au moins 1, facteur au moins 1, niveau_max entre 1 et 200")
 	}
 	if c.API.RafraichirS < 1 || c.API.TailleClassements < 1 || c.API.TailleClassements > 100 {
 		return errors.New("api_publique : rafraichir_s au moins 1, taille_classements entre 1 et 100")

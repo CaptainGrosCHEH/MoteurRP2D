@@ -52,6 +52,15 @@ export class SceneMonde extends Phaser.Scene {
         this.surGlisserCase.debut(x, y);
         return;
       }
+      // Toucher un monstre le prend pour cible (sans s'y déplacer).
+      if (!this.surClicCase) {
+        const p = this.cameras.main.getWorldPoint(pointeur.x, pointeur.y);
+        const id = this.monstreSous(p.x, p.y);
+        if (id) {
+          this.surCibleEntite?.(id);
+          return;
+        }
+      }
       this.marqueur(x, y);
       if (this.surClicCase) {
         this.surClicCase(x, y);
@@ -417,6 +426,7 @@ export class SceneMonde extends Phaser.Scene {
     }
     for (const [id, ent] of this.entites) {
       if (!vus.has(id)) {
+        if (this.anneauCible?.parentContainer === ent.conteneur) this.anneauCible = null;
         ent.conteneur.destroy();
         this.entites.delete(id);
       }
@@ -511,7 +521,7 @@ export class SceneMonde extends Phaser.Scene {
       const icone = this.add.text(0, 0, e.sprite.slice(pnj ? 4 : 8), {
         fontFamily: "system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif", fontSize: "26px",
       }).setOrigin(0.5, 0.6).setResolution(2);
-      const etiquette = this.add.text(0, -18, e.nom ?? "", {
+      const etiquette = this.add.text(0, -18, `${e.nom ?? ""}${e.niveau ? ` · niv. ${e.niveau}` : ""}`, {
         fontFamily: "system-ui, sans-serif", fontSize: "10px", color: pnj ? "#ffe9a8" : "#ffb3a8", stroke: "#000000", strokeThickness: 3,
       }).setOrigin(0.5, 1).setResolution(2);
       const conteneur = this.add.container(x, y, [icone, etiquette]);
@@ -554,6 +564,49 @@ export class SceneMonde extends Phaser.Scene {
       this.decalerCamera();
     }
     return ent;
+  }
+
+  // Monstre sous un point (monde, pixels), le plus proche ; 0 : aucun.
+  monstreSous(px, py) {
+    let meilleur = 0, d2 = (this.carte.tw * 0.8) ** 2;
+    for (const [id, ent] of this.entites) {
+      if (!ent.sprite?.startsWith("monstre:")) continue;
+      const dx = ent.conteneur.x - px, dy = ent.conteneur.y - (py + 6);
+      if (dx * dx + dy * dy < d2) { d2 = dx * dx + dy * dy; meilleur = id; }
+    }
+    return meilleur;
+  }
+
+  // Monstres à moins de rayon cases de moi, du plus proche au plus loin.
+  monstresProches(rayon) {
+    const moi = this.entites.get(this.moi);
+    if (!moi || !this.carte) return [];
+    const max = rayon * this.carte.tw;
+    return [...this.entites].filter(([, e]) => e.sprite?.startsWith("monstre:"))
+      .map(([id, e]) => [id, Math.hypot(e.conteneur.x - moi.conteneur.x, e.conteneur.y - moi.conteneur.y)])
+      .filter(([, d]) => d <= max).sort((a, b) => a[1] - b[1]).map(([id]) => id);
+  }
+
+  // Cercle sous la cible choisie.
+  marquerCible(id) {
+    this.anneauCible?.destroy();
+    this.anneauCible = null;
+    const ent = this.entites.get(id);
+    if (!ent) return;
+    this.anneauCible = this.add.ellipse(0, 6, 34, 14).setStrokeStyle(2, 0xff5040, 0.95);
+    ent.conteneur.addAt(this.anneauCible, 0);
+    this.miniCarte?.ignore(this.anneauCible);
+  }
+
+  // « Niveau N ! » au-dessus d'un personnage.
+  afficherNiveau(id, niveau) {
+    const ent = this.entites.get(id);
+    if (!ent) return;
+    const t = this.add.text(ent.conteneur.x, ent.conteneur.y - 40, `✨ Niveau ${niveau} !`, {
+      fontFamily: "system-ui, sans-serif", fontSize: "16px", fontStyle: "bold", color: "#ffd94a", stroke: "#000000", strokeThickness: 4,
+    }).setOrigin(0.5).setDepth(1e5).setResolution(2);
+    this.miniCarte?.ignore(t);
+    this.tweens.add({ targets: t, y: t.y - 36, alpha: 0, duration: 2200, ease: "Cubic.easeOut", onComplete: () => t.destroy() });
   }
 
   marqueur(x, y) {

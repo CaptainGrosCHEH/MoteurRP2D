@@ -70,6 +70,11 @@ func (e *Engine) Stats(w *ecs.World, id ecs.EntityID) map[string]float64 {
 			}
 		}
 	}
+	if lvl := Level(w, id); lvl > 1 {
+		for k, v := range e.progression.Bonus {
+			s[k] += v * float64(lvl-1)
+		}
+	}
 	s[items.StatLifeMax] = math.Max(s[items.StatLifeMax], 1)
 	s[items.StatSpeed] = math.Max(s[items.StatSpeed], 0.2)
 	return s
@@ -82,6 +87,9 @@ func (e *Engine) ensureCharacter(w *ecs.World, id ecs.EntityID) {
 	}
 	if !ecs.Has[core.Effets](w, id) {
 		ecs.Add(w, id, core.Effets{})
+	}
+	if !ecs.Has[core.Niveau](w, id) {
+		ecs.Add(w, id, core.Niveau{Valeur: 1})
 	}
 	if !ecs.Has[core.Mana](w, id) {
 		ecs.Add(w, id, core.Mana{Points: e.Stats(w, id)[items.StatManaMax]})
@@ -276,6 +284,11 @@ func (e *Engine) characterMessage(w *ecs.World, id ecs.EntityID) protocol.EtatPe
 	if g := ecs.Get[core.Grimoire](w, id); g != nil {
 		msg.Sorts = append(msg.Sorts, g.Sorts...)
 	}
+	msg.Niveau = Level(w, id)
+	if n := ecs.Get[core.Niveau](w, id); n != nil {
+		msg.XP = n.XP
+	}
+	msg.XPSuivant = e.XPFor(msg.Niveau)
 	if fx := ecs.Get[core.Effets](w, id); fx != nil {
 		for _, a := range fx.Actifs {
 			msg.Effets = append(msg.Effets, protocol.EffetActif{ID: a.ID,

@@ -82,6 +82,7 @@ Dans `config.json` (l'administration prendra le relais à l'étape 8) :
 | `soin` | Points de vie rendus quand on l'utilise (négatif : perdus) |
 | `effet` | Effet temporaire lancé quand on l'utilise (`alchimie.rapidite`) |
 | `guerit` | Tags des effets retirés quand on l'utilise (`["poison"]`) |
+| `niveau` | Niveau du personnage requis pour l'équiper ou l'utiliser |
 | `recharge_minutes` | Minutes de jeu avant de pouvoir réutiliser un objet du même type |
 | `mana` | Mana rendu quand on l'utilise |
 | `apprend` | Sort appris quand on l'utilise (`magie.boule_feu`) ; l'objet n'est pas consommé si le sort est déjà connu. Un tag `parchemin` fait afficher « Lire ». |
@@ -159,7 +160,8 @@ Un effet déjà actif qu'on relance repart pour toute sa durée (pas de cumul).
 | `cible` | `monstre` : le plus proche à `portee` cases (5 par défaut), qui subit `degats` + magie ± 20 % − défense ; `soi` : le lanceur |
 | `soin`, `effet`, `guerit` | Pour un sort sur soi : vie rendue, effet temporaire (effets.json), tags d'effets retirés |
 
-Un sort s'apprend en utilisant un objet dont `apprend` le désigne (parchemin). Les cinq
+Un sort s'apprend en utilisant un objet dont `apprend` le désigne (parchemin) ; un sort
+avec `niveau` demande ce niveau pour être appris. Les cinq
 premiers sorts connus vont dans la barre de sorts (touches 1 à 5).
 
 ## monstres.json
@@ -181,6 +183,8 @@ premiers sorts connus vont dans la barre de sorts (touches 1 à 5).
 | `aggro` | Rayon (cases) où il attaque de lui-même ; 0 : seulement si on l'attaque |
 | `recharge` | Secondes entre deux coups (1,5 par défaut) |
 | `argent`, `butin` | Gagnés par celui qui l'abat ; butin : `objet`, `min`/`max` (1), `chance` en % (100) |
+| `niveau` | Niveau affiché ; l'expérience gagnée baisse de 15 % par niveau d'écart sous celui du personnage (10 % au moins) et monte d'autant au-dessus (150 % au plus) |
+| `experience` | Expérience de base gagnée en l'abattant (par défaut : vie/4 + attaque + défense) |
 
 Dégâts d'un coup : (attaque, ou `combat.degats_base` + force pour un personnage) à ±20 %,
 moins la défense de la cible, au moins 1. Les monstres sont placés sur les cartes par

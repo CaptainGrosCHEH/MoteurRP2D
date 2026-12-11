@@ -85,6 +85,12 @@ var rankings = []struct {
 	id, label, unit string
 	value           func(w *ecs.World, id ecs.EntityID, owned map[ecs.EntityID]int) int
 }{
+	{"niveaux", "Les plus aguerris", "niveau", func(w *ecs.World, id ecs.EntityID, _ map[ecs.EntityID]int) int {
+		if n := ecs.Get[core.Niveau](w, id); n != nil {
+			return n.Valeur
+		}
+		return 0
+	}},
 	{"fortune", "Les plus riches", "pièces", func(w *ecs.World, id ecs.EntityID, _ map[ecs.EntityID]int) int { return economy.Balance(w, id) }},
 	{"proprietaires", "Les plus grands propriétaires", "biens", func(_ *ecs.World, id ecs.EntityID, owned map[ecs.EntityID]int) int { return owned[id] }},
 	{"chasseurs", "Les meilleurs chasseurs", "monstres", stat(func(x *core.Exploits) int { return x.MonstresTues })},

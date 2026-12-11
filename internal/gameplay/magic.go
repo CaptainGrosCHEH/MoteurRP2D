@@ -39,6 +39,9 @@ func (e *Engine) learn(ctx *sim.Context, id ecs.EntityID, spellID string) (strin
 	if slices.Contains(g.Sorts, s.ID) {
 		return "", fmt.Errorf("vous connaissez déjà « %s »", s.Nom)
 	}
+	if lvl := Level(ctx.World, id); s.Niveau > lvl {
+		return "", fmt.Errorf("il faut être niveau %d pour apprendre « %s » (vous êtes niveau %d)", s.Niveau, s.Nom, lvl)
+	}
 	g.Sorts = append(g.Sorts, s.ID)
 	e.publish(ctx, EventSpellLearned, bus.Data{"entite": uint64(id), "sort": s.ID})
 	return fmt.Sprintf("nouveau sort : %s %s", s.Icone, s.Nom), nil
@@ -74,7 +77,15 @@ func (e *Engine) Cast(ctx *sim.Context, id ecs.EntityID, spellID string) {
 		return
 	}
 	var target ecs.EntityID
-	if s.Cible == items.TargetMonster {
+	if s.Cible == items.TargetMonster && p.target != 0 && ecs.Has[core.Monstre](w, p.target) {
+		// La cible choisie, si elle est à portée.
+		tp := ecs.Get[core.Position](w, p.target)
+		if tp == nil || tp.Carte != pos.Carte || math.Hypot(tp.X-pos.X, tp.Y-pos.Y) > s.Range() {
+			e.notify(id, fmt.Sprintf("%s est hors de portée de « %s ».", core.NameOf(w, p.target), s.Nom))
+			return
+		}
+		target = p.target
+	} else if s.Cible == items.TargetMonster {
 		best := s.Range()
 		ecs.Each2(w, func(mid ecs.EntityID, _ *core.Monstre, mp *core.Position) {
 			if mp.Carte != pos.Carte {

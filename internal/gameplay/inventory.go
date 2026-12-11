@@ -245,6 +245,10 @@ func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to, 
 			refuse("cet objet ne s'utilise pas")
 			return
 		}
+		if lvl := Level(w, id); d.Niveau > lvl {
+			refuse(fmt.Sprintf("il faut être niveau %d pour utiliser « %s »", d.Niveau, d.Nom))
+			return
+		}
 		if pl.Ref != 0 { // document : on le lit
 			e.say(ctx, id, e.documentText(w, ecs.EntityID(pl.Ref)))
 			return
@@ -278,6 +282,10 @@ func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to, 
 		d, ok := cat.Get(bag.Cases[slot].Objet)
 		if !ok || d.Emplacement == "" {
 			refuse("cet objet ne s'équipe pas")
+			return
+		}
+		if lvl := Level(w, id); d.Niveau > lvl {
+			refuse(fmt.Sprintf("il faut être niveau %d pour équiper « %s »", d.Niveau, d.Nom))
 			return
 		}
 		if eq.Emplacements == nil {

@@ -281,6 +281,8 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	} else if _, ok := m.Point(respawn.Point); !ok {
 		return fmt.Errorf("combat : point de réapparition %q introuvable dans %s", respawn.Point, respawn.Carte)
 	}
+	game.SetProgression(gameplay.Progression{Base: cfg.Progression.XPBase, Factor: cfg.Progression.Facteur,
+		Max: cfg.Progression.NiveauMax, Bonus: cfg.Progression.BonusNiveau})
 	game.SetCombat(gameplay.CombatRules{Cooldown: cfg.Combat.RechargeAttaqueS, BaseDmg: cfg.Combat.DegatsBase,
 		LossPct: cfg.Combat.PerteArgentPct, Respawn: respawn})
 	mods.SetLedger(ledger)

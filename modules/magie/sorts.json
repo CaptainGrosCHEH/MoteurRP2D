@@ -1,7 +1,7 @@
 {
   "sorts": [
     {"id": "boule_feu", "nom": "Boule de feu", "icone": "🔥", "description": "Une flamme lancée sur la bête la plus proche.", "mana": 10, "recharge_s": 2, "cible": "monstre", "portee": 5, "degats": 8},
-    {"id": "eclair", "nom": "Éclair", "icone": "⚡", "description": "Puissant mais épuisant.", "mana": 20, "recharge_s": 6, "cible": "monstre", "portee": 6, "degats": 16},
+    {"id": "eclair", "niveau": 3, "nom": "Éclair", "icone": "⚡", "description": "Puissant mais épuisant.", "mana": 20, "recharge_s": 6, "cible": "monstre", "portee": 6, "degats": 16},
     {"id": "soin", "nom": "Soin", "icone": "💚", "description": "Referme vos blessures.", "mana": 15, "recharge_s": 4, "cible": "soi", "soin": 25},
     {"id": "protection", "nom": "Protection", "icone": "🔮", "description": "Un voile qui amortit les coups.", "mana": 20, "recharge_s": 30, "cible": "soi", "effet": "magie.protection"},
     {"id": "purification", "nom": "Purification", "icone": "✨", "description": "Chasse les poisons.", "mana": 10, "recharge_s": 10, "cible": "soi", "guerit": ["poison"]}

@@ -105,6 +105,9 @@ function afficherVie() {
   $("hud-mana").hidden = !fiche.sorts?.length;
   $("hud-mana-barre").style.width = `${Math.round(Math.max(0, Math.min(1, fiche.mana / Math.max(fiche.mana_max, 1))) * 100)}%`;
   $("hud-mana-texte").textContent = `${fiche.mana} / ${fiche.mana_max}`;
+  $("hud-niveau").textContent = `Niv. ${fiche.niveau ?? 1}`;
+  $("hud-xp").title = fiche.xp_suivant ? `Expérience : ${fiche.xp} / ${fiche.xp_suivant}` : "Niveau maximal";
+  $("hud-xp-barre").style.width = fiche.xp_suivant ? `${Math.round(100 * Math.min(1, fiche.xp / fiche.xp_suivant))}%` : "100%";
   const zone = $("hud-effets");
   zone.replaceChildren();
   for (const a of fiche.effets) {
@@ -115,6 +118,21 @@ function afficherVie() {
     zone.append(s);
   }
 }
+// --- Cible ---
+let cible = 0;
+function choisirCible(id) {
+  connexion?.send({ type: "cibler", cible: id ? `entite:${id}` : "" });
+}
+scene.surCibleEntite = (id) => choisirCible(id === cible ? 0 : id);
+function afficherCible(etat) {
+  const e = cible && etat?.entites.find((x) => x.id === cible);
+  $("cible").hidden = !e;
+  if (!e) return;
+  $("cible-nom").textContent = `${e.nom ?? "?"}${e.niveau ? ` · niv. ${e.niveau}` : ""}`;
+  $("cible-barre").style.width = `${e.vie ?? 100}%`;
+}
+$("cible-fermer").addEventListener("click", () => choisirCible(0));
+
 const inventaire = new Inventaire((msg) => connexion?.send(msg));
 const artisanat = new Artisanat((msg) => connexion?.send(msg), inventaire);
 const commerce = new Commerce((msg) => connexion?.send(msg), inventaire);
@@ -220,6 +238,7 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   });
   c.on("etat", (msg) => {
     heure = msg.heure;
+    if (cible) afficherCible(msg);
     $("hud-heure").textContent = `Jour ${heure.jour} — ${deux(heure.heure)}:${deux(heure.minute)} (${heure.periode})`;
     scene.appliquerEtat(msg);
     if (panneauOuvert === "personnage") rafraichirPersonnage();
@@ -250,6 +269,12 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
     if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
   c.on("ressources", (msg) => scene.appliquerRessources(msg));
+  c.on("cible", (msg) => {
+    cible = msg.entite;
+    scene.marquerCible(cible);
+    afficherCible(scene.dernierEtat);
+  });
+  c.on("niveau", (msg) => scene.afficherNiveau(msg.entite, msg.niveau));
   c.on("createur", (msg) => createur.recevoir(msg));
   c.on("tuiles", (msg) => createur.tuilesRecues(msg));
   c.on("carte_modifiee", (msg) => {
@@ -537,6 +562,7 @@ function rafraichirPersonnage(c = $("panneau-contenu")) {
       <tr><td>Position</td><td id="p-pos"></td></tr>
       <tr><td>Heure du monde</td><td id="p-heure"></td></tr>
       <tr><td>Argent</td><td id="p-solde"></td></tr>
+      <tr><td>Niveau</td><td id="p-niveau"></td></tr>
     </table>
     <h3>Caractéristiques</h3>
     <table id="p-carac"></table>
@@ -587,6 +613,7 @@ function rafraichirPersonnage(c = $("panneau-contenu")) {
   c.querySelector("#p-pos").textContent = pos ? `${pos.x} ; ${pos.y}` : "";
   c.querySelector("#p-heure").textContent = h;
   c.querySelector("#p-solde").textContent = `${inventaire.solde} pièces`;
+  c.querySelector("#p-niveau").textContent = fiche ? `${fiche.niveau}${fiche.xp_suivant ? ` (expérience ${fiche.xp} / ${fiche.xp_suivant})` : " (maximal)"}` : "—";
   const types = { maison: "maison", terrain_agricole: "terrain agricole", terrain_constructible: "terrain constructible" };
   const biens = c.querySelector("#p-biens");
   if (inventaire.proprietes.length === 0) biens.innerHTML = "<li>Aucun.</li>";
@@ -679,9 +706,21 @@ scene.surZoom = (z) => {
 
 function executer(action) {
   switch (action) {
+    case "cible": {
+      // Monstre suivant parmi les proches (du plus proche au plus loin).
+      const proches = scene.monstresProches(10);
+      if (!proches.length) { afficherMessage("Aucun monstre à proximité."); break; }
+      const i = proches.indexOf(cible);
+      choisirCible(proches[(i + 1) % proches.length]);
+      break;
+    }
     case "interagir":
       if (dialogueOuvert) {
         if (dialogueOuvert.choix.length === 0 && !dialogueOuvert.saisie) repondre(0);
+      } else if (cible && !actionsPossibles.some((x) => x.cible === `entite:${cible}`)) {
+        // Cible hors de portée : on s'en approche.
+        const e = scene.dernierEtat?.entites.find((x) => x.id === cible);
+        if (e) connexion?.send({ type: "deplacer", x: Math.floor(e.x), y: Math.floor(e.y) });
       } else if (actionsPossibles.length > 0) {
         agir(actionsPossibles[0]);
       }
