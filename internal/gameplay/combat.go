@@ -215,6 +215,10 @@ func (e *Engine) killMonster(ctx *sim.Context, killer, mid ecs.EntityID, m *core
 	w := ctx.World
 	name := core.NameOf(w, mid)
 	carte, zone, espece := m.Carte, m.Zone, m.Espece
+	deathCell := tilemap.Cell{}
+	if mp := ecs.Get[core.Position](w, mid); mp != nil {
+		deathCell = mp.Cell()
+	}
 	w.Destroy(mid)
 	e.scheduleRespawn(ctx, carte, zone)
 	if def == nil {
@@ -240,10 +244,16 @@ func (e *Engine) killMonster(ctx *sim.Context, killer, mid ecs.EntityID, m *core
 		if bag == nil {
 			continue
 		}
-		if left := cat.Add(bag, d.Objet, n); left < n {
+		left := cat.Add(bag, d.Objet, n)
+		if left < n {
 			got[to] = append(got[to], fmt.Sprintf("%d × %s", n-left, itemName(cat, d.Objet)))
-		} else {
-			e.notify(to, "Votre sac est plein : une partie du butin est perdue.")
+		}
+		if left > 0 {
+			// Sac plein : le reste tombe là où était le monstre.
+			if tp := ecs.Get[core.Position](w, to); tp != nil {
+				e.dropOnGround(ctx, carte, deathCell, d.Objet, left)
+				e.notify(to, "Votre sac est plein : une partie du butin reste au sol.")
+			}
 		}
 	}
 	if def.Argent > 0 && e.ledger != nil {

@@ -128,6 +128,7 @@ func newHarnessIn(t *testing.T, dir string, modulesActifs ...string) *harness {
 	l.AddSystem(game.EffectsSystem())
 	l.AddSystem(game.MonsterSystem())
 	l.AddSystem(game.NPCSystem())
+	l.AddSystem(game.WorldSystem())
 	l.AddSystem(core.MovementSystem(atlas))
 	l.AddSystem(game.System())
 	l.AddSystem(ns.OutputSystem())

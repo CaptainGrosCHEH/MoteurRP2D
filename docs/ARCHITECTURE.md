@@ -156,7 +156,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
 | 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (PR #25) |
 | 10 | Bots Ollama (optionnel) | **annulé** (décision du 11/12/2026) |
-| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (branche `etape-11b-jcj-groupe`) ; à venir : 11c objets au sol et obstacles dynamiques, 11d banque et coffre de guilde, 11e donjons, 11f saisons et météo, 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
+| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (branche `etape-11c-sol-obstacles`) ; à venir : 11d banque et coffre de guilde, 11e donjons, 11f saisons et météo, 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
 
 ### Étape 1 — ce qui existe
 
@@ -750,6 +750,21 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   du butin va à un membre tiré au sort (`vainqueur` : tout à celui qui abat).
 - Village : une arène (`zone_jcj`, 2..7 × 22..25). Classe ajoutée au projet Tiled et
   au mode créateur.
+
+### Étape 11c — ce qui existe (objets au sol, collisions dynamiques)
+
+- **Objets au sol** (`core.AuSol`) : « Jeter au sol » pose la pile aux pieds du
+  personnage (fusionnée avec une pile identique de la case) ; tout le monde voit
+  l'icône et peut « Ramasser » (action `ramasser`, à 1,5 case, ce qui tient dans le
+  sac) ; disparition après `inventaires.duree_au_sol_minutes` (120 minutes de jeu).
+  Le butin qui ne tient pas dans le sac tombe là où le monstre est mort. Les
+  documents (actes) ne se jettent pas.
+- **Collisions dynamiques** : `tilemap.Overlay` (cases bloquées / libérées en plus de
+  la carte), gardée quand la carte est remplacée ; `Walkable` en tient compte,
+  `StaticWalkable` non. Le système `jeu.sol` (deux fois par seconde) bloque les cases
+  des objets posés `bloquant` (le lit) et des ressources `bloquant` ; une ressource
+  `bloquant` épuisée et masquée libère sa case, même si la tuile dessous bloque (arbre
+  abattu). Village : chêne, hêtre, vieux pin et rocher sont bloquants.
 
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 

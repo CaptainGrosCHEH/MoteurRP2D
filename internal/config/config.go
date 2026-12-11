@@ -177,8 +177,10 @@ type Proprietes struct {
 
 // Inventaires : tailles des sacs et des coffres (en cases).
 type Inventaires struct {
-	TailleSac    int `json:"taille_sac"`
-	TailleCoffre int `json:"taille_coffre"`
+	TailleSac int `json:"taille_sac"`
+	// DureeAuSolMinutes : minutes de jeu avant qu'un objet au sol disparaisse.
+	DureeAuSolMinutes int `json:"duree_au_sol_minutes"`
+	TailleCoffre      int `json:"taille_coffre"`
 }
 
 // Comptes règle les comptes des joueurs (sera modifiable depuis
@@ -236,7 +238,7 @@ func Default() Config {
 		Reseau:      Reseau{Adresse: ":8080", EnvoiTousLesTicks: 1, VitesseJoueur: 4},
 		Comptes:     Comptes{InscriptionLibre: true, PersonnagesMax: 3},
 		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie", "commerce", "habitants"}},
-		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12},
+		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12, DureeAuSolMinutes: 120},
 		Economie:    Economie{ArgentDepart: 200},
 		Admin:       Admin{Adresse: "127.0.0.1:8081"},
 		Progression: Progression{XPBase: 20, Facteur: 1.4, NiveauMax: 30, BonusNiveau: map[string]float64{"vie_max": 5, "force": 1, "mana_max": 3, "magie": 0.5, "defense": 0.3}},
@@ -361,7 +363,7 @@ func (c Config) Validate() error {
 	if c.Comptes.PersonnagesMax < 1 || c.Comptes.PersonnagesMax > 20 {
 		return errors.New("comptes.personnages_max doit être entre 1 et 20")
 	}
-	if c.Inventaires.TailleSac < 1 || c.Inventaires.TailleSac > 200 || c.Inventaires.TailleCoffre < 1 || c.Inventaires.TailleCoffre > 200 {
+	if c.Inventaires.TailleSac < 1 || c.Inventaires.TailleSac > 200 || c.Inventaires.TailleCoffre < 1 || c.Inventaires.TailleCoffre > 200 || c.Inventaires.DureeAuSolMinutes < 1 {
 		return errors.New("inventaires.taille_sac et taille_coffre doivent être entre 1 et 200")
 	}
 	if c.Economie.ArgentDepart < 0 {

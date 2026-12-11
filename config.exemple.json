@@ -48,7 +48,8 @@
   },
   "inventaires": {
     "taille_sac": 24,
-    "taille_coffre": 12
+    "taille_coffre": 12,
+    "duree_au_sol_minutes": 120
   },
   "economie": {
     "argent_depart": 200

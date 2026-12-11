@@ -317,6 +317,10 @@ func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to, 
 			return
 		}
 		pl := bag.Cases[slot]
+		if pl.Ref != 0 {
+			refuse("un document ne se jette pas : rendez-le au notaire")
+			return
+		}
 		n := qty
 		if n <= 0 || n > pl.Quantite {
 			n = pl.Quantite
@@ -324,6 +328,10 @@ func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to, 
 		bag.Cases[slot].Quantite -= n
 		if bag.Cases[slot].Quantite == 0 {
 			bag.Cases[slot] = core.Pile{}
+		}
+		// Posé au sol, à ses pieds : on peut le ramasser (lui ou un autre).
+		if pos := ecs.Get[core.Position](w, id); pos != nil {
+			e.dropOnGround(ctx, pos.Carte, pos.Cell(), pl.Objet, n)
 		}
 		e.publish(ctx, EventItemThrown, bus.Data{"entite": uint64(id), "objet": pl.Objet, "quantite": n})
 

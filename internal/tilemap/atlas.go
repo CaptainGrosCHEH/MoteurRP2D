@@ -30,6 +30,9 @@ func (a *Atlas) Get(name string) (*Map, bool) {
 func (a *Atlas) Replace(m *Map) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if old := a.maps[m.Name]; old != nil {
+		m.dyn = old.Dynamic() // collisions dynamiques gardées
+	}
 	a.maps[m.Name] = m
 }
 
@@ -89,6 +92,7 @@ func LoadDir(dir string) (*Atlas, []string, error) {
 			errs = append(errs, fmt.Errorf("deux cartes portent le nom %q : %s et %s", m.Name, prev.Path, path))
 			return nil
 		}
+		m.dyn = &Overlay{}
 		a.maps[m.Name] = m
 		return nil
 	})

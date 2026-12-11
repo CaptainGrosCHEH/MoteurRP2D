@@ -136,7 +136,8 @@ var Classes = []ClassDef{
 			{Name: "action", Type: "string", Default: "Récolter", Help: "verbe du bouton : Couper, Miner, Pêcher…"},
 			{Name: "icone", Type: "string", Default: "", Help: "emoji affiché sur la carte (facultatif)"},
 			{Name: "icone_epuisee", Type: "string", Default: "", Help: "emoji affiché quand la ressource est épuisée (souche, pierre brisée…), facultatif"},
-			{Name: "masquer_epuisee", Type: "bool", Default: true, Help: "épuisée : cacher l'icône et le décor sous l'objet (l'arbre disparaît) ; les collisions ne changent pas"},
+			{Name: "bloquant", Type: "bool", Default: false, Help: "la ressource bloque le passage ; épuisée et masquée, la case devient franchissable (arbre abattu)"},
+			{Name: "masquer_epuisee", Type: "bool", Default: true, Help: "épuisée : cacher l'icône et le décor sous l'objet (l'arbre disparaît) ; avec « bloquant », la case devient franchissable"},
 		},
 	},
 	{

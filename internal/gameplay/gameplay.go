@@ -57,6 +57,8 @@ type Engine struct {
 	creatorHistory string // dossier d'archives des cartes modifiées en jeu
 	eventsDir      string // dossier des événements (écrits en jeu)
 	progression    Progression
+	groundMinutes  int                  // minutes de jeu avant qu'un objet au sol disparaisse
+	obstacleWait   float64              // secondes avant de recalculer les collisions dynamiques
 	tileBackups    map[string]time.Time // dernière archive de carte pendant la peinture
 	npcScan        float64              // secondes avant de rechercher les PNJ à faire apparaître
 	npcWarned      map[string]bool      // avertissements déjà journalisés
@@ -125,7 +127,7 @@ func New(atlas *tilemap.Atlas, lib *events.Library, log *slog.Logger) *Engine {
 	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{}, respawns: map[zoneKey][]int64{},
 		bagSize: DefaultBagSize, chestSize: DefaultChestSize, placement: DefaultPlacementRules, viaNotary: true,
 		combat:  CombatRules{Cooldown: 1, BaseDmg: 3, LossPct: 10},
-		society: SocietyRules{LocalRange: 12, World: true, GroupMax: 6, GuildCost: 100, LootShare: "hasard", ShareRange: 20}, progression: DefaultProgression}
+		society: SocietyRules{LocalRange: 12, World: true, GroupMax: 6, GuildCost: 100, LootShare: "hasard", ShareRange: 20}, progression: DefaultProgression, groundMinutes: 120}
 }
 
 // SetBus relie le moteur au bus d'événements (joueur_entre, joueur_sort,
@@ -228,6 +230,7 @@ func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
 			list = append(list, protocol.Action{ID: ActionWork, Libelle: "Travailler à « " + label + " »", Cible: target, Poste: o.Str("tag")})
 		}
 	}
+	list = append(list, e.groundActions(w, pos)...)
 	list = append(list, e.tradeActions(w, id, pos)...)
 	list = append(list, e.groupActions(w, id, pos)...)
 	ecs.Each2(w, func(other ecs.EntityID, d *core.Dialogue, op *core.Position) {
@@ -291,6 +294,11 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 		} else {
 			p.shop, p.lastShop = parseEntity(target, "entite:"), ""
 		}
+		e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
+		return
+	}
+	if gid := parseEntity(target, "entite:"); action == ActionPickUp && ecs.Has[core.AuSol](ctx.World, gid) {
+		e.pickUpGround(ctx, id, gid)
 		e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
 		return
 	}

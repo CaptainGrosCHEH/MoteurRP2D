@@ -64,3 +64,25 @@ func TestPaintTiles(t *testing.T) {
 		}
 	}
 }
+
+func TestOverlay(t *testing.T) {
+	a, _, err := LoadDir("../../monde/cartes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := a.Get("village")
+	free, wall := Cell{5, 12}, Cell{0, 0}
+	if !m.Walkable(free) || m.Walkable(wall) {
+		t.Fatal("état de départ")
+	}
+	m.Dynamic().Set(map[Cell]bool{free: true}, map[Cell]bool{wall: true})
+	if m.Walkable(free) || !m.Walkable(wall) || m.StaticWalkable(wall) {
+		t.Fatal("surcouche ignorée")
+	}
+	cp := *m
+	cp.dyn = nil
+	a.Replace(&cp)
+	if nm, _ := a.Get("village"); nm.Walkable(free) {
+		t.Fatal("surcouche perdue au remplacement")
+	}
+}
