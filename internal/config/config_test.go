@@ -76,3 +76,24 @@ func TestSaveModules(t *testing.T) {
 		t.Fatalf("%+v", c)
 	}
 }
+
+func TestHTTPSValidation(t *testing.T) {
+	for _, x := range []struct {
+		h  HTTPS
+		ok bool
+	}{
+		{HTTPS{}, true},
+		{HTTPS{Certificat: "c.pem", Cle: "k.pem", Redirection: ":80"}, true},
+		{HTTPS{Domaines: []string{"jeu.example.org"}, Email: "a@b.c"}, true},
+		{HTTPS{Certificat: "c.pem"}, false},
+		{HTTPS{Certificat: "c.pem", Cle: "k.pem", Domaines: []string{"jeu.example.org"}}, false},
+		{HTTPS{Redirection: ":80"}, false},
+		{HTTPS{Domaines: []string{"https://jeu.example.org"}}, false},
+	} {
+		c := Default()
+		c.Reseau.HTTPS = x.h
+		if err := c.Validate(); (err == nil) != x.ok {
+			t.Errorf("%+v : %v", x.h, err)
+		}
+	}
+}

@@ -18,7 +18,15 @@
     "adresse": ":8080",
     "dossier_client": "",
     "envoi_tous_les_ticks": 1,
-    "vitesse_joueur": 4
+    "vitesse_joueur": 4,
+    "https": {
+      "certificat": "",
+      "cle": "",
+      "domaines": [],
+      "email": "",
+      "dossier_cache": "",
+      "redirection": ""
+    }
   },
   "comptes": {
     "inscription_libre": true,

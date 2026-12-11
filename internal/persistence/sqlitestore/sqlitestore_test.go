@@ -167,3 +167,94 @@ func TestAccountRolesAndBans(t *testing.T) {
 		t.Fatalf("après levée : %v", err)
 	}
 }
+
+func TestIncrementalSave(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "monde.db")
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := sampleState(100)
+	if err := s.Save(ctx, st); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.LastSaveStats(); !got.Full || got.Written != 300 {
+		t.Fatalf("première sauvegarde : %+v", got)
+	}
+	// Rien n'a changé : rien n'est écrit.
+	if err := s.Save(ctx, st); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.LastSaveStats(); got != (persistence.SaveStats{}) {
+		t.Fatalf("sans changement : %+v", got)
+	}
+	// Un composant modifié, un retiré, un ajouté, une entité disparue, une nouvelle.
+	st.World.Entities[0].Components["pos"] = json.RawMessage(`{"x":9,"y":9}`)
+	delete(st.World.Entities[1].Components, "nom")
+	st.World.Entities[2].Components["vie"] = json.RawMessage(`{"points":5}`)
+	st.World.Entities = append(st.World.Entities[:3], st.World.Entities[4:]...)
+	st.World.Entities = append(st.World.Entities, ecs.EntitySnapshot{ID: 500, Components: map[string]json.RawMessage{"nom": json.RawMessage(`{"valeur":"neuf"}`)}})
+	if err := s.Save(ctx, st); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.LastSaveStats(); got.Full || got.Written != 4 || got.Deleted != 2 {
+		t.Fatalf("incrémentale : %+v", got)
+	}
+	s.Close()
+
+	// Relue, la base est identique à l'état ; la sauvegarde suivante reste
+	// incrémentale (référence prise au chargement).
+	s, err = Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	got, err := s.Load(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.World.Entities) != len(st.World.Entities) {
+		t.Fatalf("relu : %d entités, attendu %d", len(got.World.Entities), len(st.World.Entities))
+	}
+	byID := map[ecs.EntityID]ecs.EntitySnapshot{}
+	for _, e := range got.World.Entities {
+		byID[e.ID] = e
+	}
+	for _, e := range st.World.Entities {
+		if !reflect.DeepEqual(byID[e.ID].Components, e.Components) {
+			t.Fatalf("entité %d : %v / %v", e.ID, byID[e.ID].Components, e.Components)
+		}
+	}
+	if _, gone := byID[4]; gone {
+		t.Fatal("l'entité 4 devrait avoir disparu")
+	}
+	st.World.Entities[0].Components["pos"] = json.RawMessage(`{"x":1,"y":1}`)
+	if err := s.Save(ctx, st); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.LastSaveStats(); got.Full || got.Written != 1 {
+		t.Fatalf("après chargement : %+v", got)
+	}
+}
+
+func TestSaveWithoutLoadReplacesAll(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "monde.db")
+	s, _ := Open(path)
+	s.Save(ctx, sampleState(5))
+	s.Close()
+	// Une nouvelle connexion qui sauvegarde sans avoir chargé remplace tout.
+	s, _ = Open(path)
+	defer s.Close()
+	if err := s.Save(ctx, sampleState(2)); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.LastSaveStats(); !got.Full {
+		t.Fatalf("%+v", got)
+	}
+	st, _ := s.Load(ctx)
+	if len(st.World.Entities) != 2 {
+		t.Fatalf("%d entités", len(st.World.Entities))
+	}
+}

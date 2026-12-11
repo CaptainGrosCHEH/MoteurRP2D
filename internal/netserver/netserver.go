@@ -10,6 +10,7 @@ package netserver
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -45,6 +46,8 @@ type Config struct {
 	Game *gameplay.Engine
 	// Public : API publique servie sous /api/v1/ ; facultative.
 	Public http.Handler
+	// TLS : HTTPS ; nil : HTTP simple (derrière un relais qui fait HTTPS).
+	TLS *TLSOptions
 }
 
 // Limites de protection.
@@ -76,6 +79,9 @@ type Server struct {
 
 	httpSrv  *http.Server
 	listener net.Listener
+	// Redirection HTTP → HTTPS (et défis Let's Encrypt).
+	redirect  *http.Server
+	redirectL net.Listener
 
 	// boucle
 	online    map[ecs.EntityID]*session // personnages en jeu
@@ -145,8 +151,33 @@ func (s *Server) Listen() (net.Addr, error) {
 	if err != nil {
 		return nil, err
 	}
+	if s.cfg.TLS.Enabled() {
+		cfg, redirect, err := tlsSetup(s.cfg.TLS, l.Addr().String(), s.log)
+		if err != nil {
+			l.Close()
+			return nil, err
+		}
+		l = tls.NewListener(l, cfg)
+		if s.cfg.TLS.RedirectAddr != "" {
+			rl, err := net.Listen("tcp", s.cfg.TLS.RedirectAddr)
+			if err != nil {
+				l.Close()
+				return nil, fmt.Errorf("redirection HTTP : %w", err)
+			}
+			s.redirect = &http.Server{Handler: redirect, ReadHeaderTimeout: 10 * time.Second}
+			s.redirectL = rl
+		}
+	}
 	s.listener = l
 	return l.Addr(), nil
+}
+
+// RedirectAddr : adresse de la redirection HTTP → HTTPS (nil sans elle).
+func (s *Server) RedirectAddr() net.Addr {
+	if s.redirectL == nil {
+		return nil
+	}
+	return s.redirectL.Addr()
 }
 
 // Serve sert les requêtes jusqu'à l'annulation de ctx, puis ferme toutes
@@ -164,7 +195,12 @@ func (s *Server) Serve(ctx context.Context) error {
 	}
 	errc := make(chan error, 1)
 	go func() { errc <- s.httpSrv.Serve(s.listener) }()
-	s.log.Info("entrée publique ouverte", "adresse", s.listener.Addr().String())
+	if s.redirect != nil {
+		go s.redirect.Serve(s.redirectL)
+		defer s.redirect.Close()
+		s.log.Info("redirection HTTP vers HTTPS", "adresse", s.redirectL.Addr().String())
+	}
+	s.log.Info("entrée publique ouverte", "adresse", s.listener.Addr().String(), "https", s.cfg.TLS.Enabled())
 	select {
 	case err := <-errc:
 		return err

@@ -220,12 +220,15 @@ func cmd(name string, args map[string]any) events.Command {
 
 func num(id ecs.EntityID) float64 { return float64(id) }
 
-// limit9 garde au plus 8 entrées (la 9e option est « Retour »).
-func limit9[T any](l []T) []T {
-	if len(l) > 8 {
-		return l[:8]
+// pages découpe une liste de choix en pages : au plus 9 options par
+// choix, donc 7 entrées, « Suivants ▸ » et « Retour » tant qu'il en reste.
+func pages(list []events.Option, prompt, who string, back events.Option) []events.Option {
+	if len(list) <= 8 {
+		return append(list, back)
 	}
-	return l
+	more := events.Option{Texte: fmt.Sprintf("Suivants ▸ (%d de plus)", len(list)-7),
+		Commandes: []events.Command{{Choix: prompt, Nom: who, Options: pages(list[7:], prompt, who, back)}}}
+	return append(append(list[:7:7], more), back)
 }
 
 // notaryMenu construit le menu du notaire selon la situation du joueur.
@@ -275,7 +278,7 @@ func (e *Engine) notaryMenu(ctx *sim.Context, id, npc ecs.EntityID) *events.Even
 
 	// Acheter (à la commune ou à un particulier).
 	buy := []events.Option{}
-	for _, pid := range limit9(forSale) {
+	for _, pid := range forSale {
 		l, p, t := label(pid)
 		if t.Proprietaire == 0 {
 			buy = append(buy, events.Option{Texte: fmt.Sprintf("%s — %d pièces, à la commune", l, t.Prix), Commandes: []events.Command{{
@@ -297,12 +300,12 @@ func (e *Engine) notaryMenu(ctx *sim.Context, id, npc ecs.EntityID) *events.Even
 	if len(buy) == 0 {
 		options = append(options, events.Option{Texte: "Acheter un bien", Commandes: []events.Command{say("Aucun bien n'est à vendre en ce moment.")}})
 	} else {
-		options = append(options, events.Option{Texte: "Acheter un bien", Commandes: []events.Command{{Choix: "Quel bien ?", Nom: who, Options: append(buy, back)}}})
+		options = append(options, events.Option{Texte: "Acheter un bien", Commandes: []events.Command{{Choix: "Quel bien ?", Nom: who, Options: pages(buy, "Quel bien ?", who, back)}}})
 	}
 
 	// Louer (à la commune ou à un joueur).
 	rent := []events.Option{}
-	for _, pid := range limit9(forRent) {
+	for _, pid := range forRent {
 		l, p, t := label(pid)
 		bailleur := ownerName(w, t.Proprietaire)
 		terms := ""
@@ -321,13 +324,13 @@ func (e *Engine) notaryMenu(ctx *sim.Context, id, npc ecs.EntityID) *events.Even
 	if len(rent) == 0 {
 		options = append(options, events.Option{Texte: "Louer un bien", Commandes: []events.Command{say("Aucun bien n'est à louer en ce moment.")}})
 	} else {
-		options = append(options, events.Option{Texte: "Louer un bien", Commandes: []events.Command{{Choix: "Quel bien ?", Nom: who, Options: append(rent, back)}}})
+		options = append(options, events.Option{Texte: "Louer un bien", Commandes: []events.Command{{Choix: "Quel bien ?", Nom: who, Options: pages(rent, "Quel bien ?", who, back)}}})
 	}
 
 	// Mettre un de mes biens en location.
 	if len(mineFree) > 0 {
 		offer := []events.Option{}
-		for _, pid := range limit9(mineFree) {
+		for _, pid := range mineFree {
 			l, p, _ := label(pid)
 			offer = append(offer, events.Option{Texte: l, Commandes: []events.Command{
 				{Saisie: &events.Input{Texte: fmt.Sprintf("Quel loyer par jour demandez-vous pour « %s » ?", p.Nom), Variable: "_loyer_offre", Min: 1, Max: 100000}, Nom: who},
@@ -336,52 +339,52 @@ func (e *Engine) notaryMenu(ctx *sim.Context, id, npc ecs.EntityID) *events.Even
 				cmd("core.offre_location", map[string]any{"propriete": num(pid)}),
 			}})
 		}
-		options = append(options, events.Option{Texte: "Mettre un de mes biens en location", Commandes: []events.Command{{Choix: "Quel bien ?", Nom: who, Options: append(offer, back)}}})
+		options = append(options, events.Option{Texte: "Mettre un de mes biens en location", Commandes: []events.Command{{Choix: "Quel bien ?", Nom: who, Options: pages(offer, "Quel bien ?", who, back)}}})
 	}
 	if len(mineOffered) > 0 {
 		withdraw := []events.Option{}
-		for _, pid := range limit9(mineOffered) {
+		for _, pid := range mineOffered {
 			l, _, t := label(pid)
 			withdraw = append(withdraw, events.Option{Texte: fmt.Sprintf("%s — %d pièces/jour", l, t.Loyer),
 				Commandes: []events.Command{cmd("core.retirer_offre", map[string]any{"propriete": num(pid)})}})
 		}
-		options = append(options, events.Option{Texte: "Retirer une offre de location", Commandes: []events.Command{{Choix: "Quelle offre ?", Nom: who, Options: append(withdraw, back)}}})
+		options = append(options, events.Option{Texte: "Retirer une offre de location", Commandes: []events.Command{{Choix: "Quelle offre ?", Nom: who, Options: pages(withdraw, "Quelle offre ?", who, back)}}})
 	}
 
 	// Vendre un de mes biens (à tous, ou à un joueur présent).
 	if len(mineUnsold) > 0 {
 		sell := []events.Option{}
-		for _, pid := range limit9(mineUnsold) {
+		for _, pid := range mineUnsold {
 			l, p, _ := label(pid)
 			buyers := []events.Option{{Texte: "À qui le voudra", Commandes: []events.Command{cmd("core.offre_vente", map[string]any{"propriete": num(pid), "acheteur": 0.0})}}}
 			for _, other := range sortedPlayers(e.players) {
-				if other != id && len(buyers) < 8 {
+				if other != id {
 					buyers = append(buyers, events.Option{Texte: "Seulement à " + core.NameOf(w, other),
 						Commandes: []events.Command{cmd("core.offre_vente", map[string]any{"propriete": num(pid), "acheteur": num(other)})}})
 				}
 			}
 			sell = append(sell, events.Option{Texte: l, Commandes: []events.Command{
 				{Saisie: &events.Input{Texte: fmt.Sprintf("À quel prix vendez-vous « %s » ?", p.Nom), Variable: "_prix_vente", Min: 1, Max: 10000000}, Nom: who},
-				{Choix: "À qui ?", Nom: who, Options: append(buyers, back)},
+				{Choix: "À qui ?", Nom: who, Options: pages(buyers, "À qui ?", who, back)},
 			}})
 		}
-		options = append(options, events.Option{Texte: "Vendre un de mes biens", Commandes: []events.Command{{Choix: "Quel bien ?", Nom: who, Options: append(sell, back)}}})
+		options = append(options, events.Option{Texte: "Vendre un de mes biens", Commandes: []events.Command{{Choix: "Quel bien ?", Nom: who, Options: pages(sell, "Quel bien ?", who, back)}}})
 	}
 	if len(mineSelling) > 0 {
 		withdraw := []events.Option{}
-		for _, pid := range limit9(mineSelling) {
+		for _, pid := range mineSelling {
 			l, _, t := label(pid)
 			withdraw = append(withdraw, events.Option{Texte: fmt.Sprintf("%s — %d pièces", l, t.OffreVente),
 				Commandes: []events.Command{cmd("core.retirer_vente", map[string]any{"propriete": num(pid)})}})
 		}
-		options = append(options, events.Option{Texte: "Retirer une offre de vente", Commandes: []events.Command{{Choix: "Quelle offre ?", Nom: who, Options: append(withdraw, back)}}})
+		options = append(options, events.Option{Texte: "Retirer une offre de vente", Commandes: []events.Command{{Choix: "Quelle offre ?", Nom: who, Options: pages(withdraw, "Quelle offre ?", who, back)}}})
 	}
 
 	// Mes actes et contrats.
 	docs := myDocuments(w, id)
 	if len(docs) > 0 {
 		list := []events.Option{}
-		for _, did := range limit9(docs) {
+		for _, did := range docs {
 			d := ecs.Get[core.Document](w, did)
 			kind := "Acte de propriété"
 			if d.Type == core.DocLease {
@@ -400,7 +403,7 @@ func (e *Engine) notaryMenu(ctx *sim.Context, id, npc ecs.EntityID) *events.Even
 			list = append(list, events.Option{Texte: fmt.Sprintf("%s n° %d — %s", kind, did, d.ProprieteNom),
 				Commandes: []events.Command{{Choix: fmt.Sprintf("%s n° %d", kind, did), Nom: who, Options: append(sub, back)}}})
 		}
-		options = append(options, events.Option{Texte: "Mes actes et contrats", Commandes: []events.Command{{Choix: "Lequel ?", Nom: who, Options: append(list, back)}}})
+		options = append(options, events.Option{Texte: "Mes actes et contrats", Commandes: []events.Command{{Choix: "Lequel ?", Nom: who, Options: pages(list, "Lequel ?", who, back)}}})
 	}
 
 	options = append(options, e.papersMenu(w, id, who, back), events.Option{Texte: "Rien, merci"})
