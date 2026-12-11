@@ -66,6 +66,7 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `inventaires.taille_sac` / `taille_coffre` | 24 / 12 | Nombre de cases |
 | `economie.argent_depart` | 200 | Pièces données à chaque nouveau personnage |
 | `personnages.caracteristiques` | `vie_max` 100, `vitesse` 1, `force` 0, `defense` 0, `recolte` 0, `mana_max` 50, `mana_regen` 60 (par heure de jeu), `magie` 0 | Caractéristiques de base, avant équipement et effets |
+| `administration.adresse` | `127.0.0.1:8081` | Administration web (port privé) ; vide : désactivée |
 | `societe.rayon_local` | 12 | Cases du canal de discussion « local » |
 | `societe.canal_monde` | true | Canal « monde » (tout le serveur) ouvert |
 | `societe.taille_groupe` | 6 | Membres au plus dans un groupe |
@@ -87,6 +88,34 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `monde_de_test` | `true` | Peuple un monde neuf avec des villageois et des arbres de démonstration |
 
 Une clé inconnue (faute de frappe) empêche le démarrage, avec un message clair.
+
+## Administration
+
+Une page web d'administration est servie sur un **port privé**
+(`administration.adresse`, par défaut `127.0.0.1:8081` : la machine seulement). Ne
+l'ouvrez jamais sur Internet. Pour y accéder depuis votre poste, au choix :
+
+- mettre l'adresse du conteneur sur le réseau local, par exemple
+  `"adresse": "192.168.1.20:8081"`, puis ouvrir `http://192.168.1.20:8081/` ;
+- ou garder `127.0.0.1:8081` et passer par un tunnel SSH :
+  `ssh -L 8081:127.0.0.1:8081 root@TESTRP`, puis ouvrir `http://localhost:8081/`.
+
+On s'y connecte avec un **compte du jeu** de rôle `moderateur` ou `admin`. Le premier
+administrateur se nomme en ligne de commande (le compte doit s'être connecté une fois au
+jeu ; le rôle s'applique à sa prochaine connexion) :
+
+```sh
+moteurrp2d -config config.json -role "Aldric=admin"
+```
+
+| Rôle | Peut |
+|---|---|
+| `moderateur` | voir l'état du serveur, les joueurs en jeu et la discussion ; expulser, rendre muet, bannir (sauf modérateurs et administrateurs) ; annoncer |
+| `admin` | tout cela, plus : donner objets et pièces, téléporter, changer les rôles, voir les transactions et le journal, activer les modules et leurs réglages (enregistrés dans `config.json`, rechargés à chaud), sauvegarder |
+
+En jeu, les modérateurs et administrateurs ont aussi des commandes de discussion :
+`/annonce texte`, `/expulser Nom [motif]`, `/muet Nom [minutes] [motif]`,
+`/parole Nom`.
 
 ## Cartes
 

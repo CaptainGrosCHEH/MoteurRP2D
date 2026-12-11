@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
@@ -61,6 +62,10 @@ var migrations = []string{
 	);
 	CREATE INDEX transactions_de ON transactions (de);
 	CREATE INDEX transactions_vers ON transactions (vers);`,
+	// 3 → 4 : rôles et bannissements (étape 8a).
+	`ALTER TABLE comptes ADD COLUMN role TEXT NOT NULL DEFAULT 'joueur';
+	ALTER TABLE comptes ADD COLUMN banni_jusqua TEXT NOT NULL DEFAULT '';
+	ALTER TABLE comptes ADD COLUMN motif_ban TEXT NOT NULL DEFAULT '';`,
 }
 
 // Clés de la table meta.
@@ -82,6 +87,7 @@ var (
 	_ persistence.Store          = (*Store)(nil)
 	_ accounts.Store             = (*Store)(nil)
 	_ persistence.TransactionLog = (*Store)(nil)
+	_ accounts.AdminStore        = (*Store)(nil)
 )
 
 // Open ouvre (ou crée) la base, active le mode WAL et applique les
@@ -364,10 +370,10 @@ func (s *Store) Close() error {
 // GetAccount implémente accounts.Store.
 func (s *Store) GetAccount(ctx context.Context, key string) (*accounts.Credentials, error) {
 	var c accounts.Credentials
-	var created string
+	var created, banned string
 	err := s.db.QueryRowContext(ctx,
-		"SELECT nom, hash, sel, iterations, cree_le FROM comptes WHERE cle = ?", key).
-		Scan(&c.Name, &c.Hash, &c.Salt, &c.Iterations, &created)
+		"SELECT nom, hash, sel, iterations, cree_le, role, banni_jusqua, motif_ban FROM comptes WHERE cle = ?", key).
+		Scan(&c.Name, &c.Hash, &c.Salt, &c.Iterations, &created, &c.Role, &banned, &c.BanReason)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -375,7 +381,60 @@ func (s *Store) GetAccount(ctx context.Context, key string) (*accounts.Credentia
 		return nil, err
 	}
 	c.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
+	c.BannedUntil, _ = time.Parse(time.RFC3339, banned)
 	return &c, nil
+}
+
+// SetRole implémente accounts.AdminStore.
+func (s *Store) SetRole(ctx context.Context, key, role string) error {
+	return s.updateAccount(ctx, "UPDATE comptes SET role = ? WHERE cle = ?", role, key)
+}
+
+// SetBan implémente accounts.AdminStore (until nul : levée du bannissement).
+func (s *Store) SetBan(ctx context.Context, key string, until time.Time, reason string) error {
+	v := ""
+	if !until.IsZero() {
+		v = until.UTC().Format(time.RFC3339)
+	}
+	return s.updateAccount(ctx, "UPDATE comptes SET banni_jusqua = ?, motif_ban = ? WHERE cle = ?", v, reason, key)
+}
+
+func (s *Store) updateAccount(ctx context.Context, query string, args ...any) error {
+	if s.readOnly {
+		return errors.New("base ouverte en lecture seule")
+	}
+	res, err := s.db.ExecContext(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return accounts.ErrUnknown
+	}
+	return nil
+}
+
+// ListAccounts implémente accounts.AdminStore : comptes dont le nom contient
+// query (tous si vide), par ordre alphabétique.
+func (s *Store) ListAccounts(ctx context.Context, query string, limit int) ([]accounts.Credentials, error) {
+	rows, err := s.db.QueryContext(ctx,
+		"SELECT nom, cree_le, role, banni_jusqua, motif_ban FROM comptes WHERE cle LIKE ? ORDER BY cle LIMIT ?",
+		"%"+strings.ToLower(query)+"%", limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var list []accounts.Credentials
+	for rows.Next() {
+		var c accounts.Credentials
+		var created, banned string
+		if err := rows.Scan(&c.Name, &created, &c.Role, &banned, &c.BanReason); err != nil {
+			return nil, err
+		}
+		c.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
+		c.BannedUntil, _ = time.Parse(time.RFC3339, banned)
+		list = append(list, c)
+	}
+	return list, rows.Err()
 }
 
 // CreateAccount implémente accounts.Store.

@@ -59,3 +59,18 @@ func TestExampleFile(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSaveModules(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	os.WriteFile(path, []byte(`{"reseau": {"adresse": ":9000"}, "modules": {"dossier": "mods", "actifs": ["base"]}}`), 0o644)
+	if err := SaveModules(path, []string{"base", "magie"}, map[string]map[string]any{"magie": {"x": 1.0}}); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Reseau.Adresse != ":9000" || c.Modules.Dossier != "mods" || len(c.Modules.Actifs) != 2 || c.Modules.Reglages["magie"]["x"] != 1.0 {
+		t.Fatalf("%+v", c)
+	}
+}

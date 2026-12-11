@@ -212,6 +212,7 @@ type session struct {
 
 	account string // nom du compte, fixé avant l'entrée dans la boucle
 	key     string // clé du compte (accounts.Key)
+	role    string // joueur, moderateur, admin
 	created bool
 
 	// boucle
@@ -402,7 +403,10 @@ func (s *Server) login(ctx context.Context, sess *session) bool {
 		sess.sendNow(protocol.Erreur{Type: protocol.TypeErreur, Message: text, Fatale: true})
 		return false
 	}
-	sess.account, sess.key, sess.created = name, accounts.Key(name), created
+	sess.account, sess.key, sess.created, sess.role = name, accounts.Key(name), created, accounts.RolePlayer
+	if acc, err := s.accounts.Account(lctx, name); err == nil && acc != nil && acc.Role != "" {
+		sess.role = acc.Role
+	}
 	sess.log = sess.log.With("compte", name)
 	if created {
 		sess.log.Info("compte créé", "adresse", sess.remote)

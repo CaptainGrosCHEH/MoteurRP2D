@@ -97,6 +97,7 @@ func Register(w *ecs.World) error {
 		ecs.Register[Boutique](w, "core.boutique"),
 		ecs.Register[Guilde](w, "core.guilde"),
 		ecs.Register[Membre](w, "core.membre"),
+		ecs.Register[Muet](w, "core.muet"),
 	} {
 		if err != nil {
 			return err

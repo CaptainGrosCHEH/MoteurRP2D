@@ -24,8 +24,10 @@ import (
 	"syscall"
 	"time"
 
+	adminui "github.com/CaptainGrosCHEH/MoteurRP2D/admin"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/client"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/admin"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/config"
@@ -64,6 +66,7 @@ func run(args []string, out io.Writer) error {
 	listTx := fs.Int("transactions", 0, "afficher les N dernières transactions monétaires et quitter")
 	projectPath := fs.String("projet-tiled", "", "écrire le fichier projet Tiled à ce chemin et quitter")
 	showVersion := fs.Bool("version", false, "afficher la version et quitter")
+	setRole := fs.String("role", "", "donner un rôle à un compte existant, par exemple -role \"Aldric=admin\" (joueur, moderateur, admin), et quitter")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -106,6 +109,9 @@ func run(args []string, out io.Writer) error {
 	}
 	if *showState {
 		return printState(cfg, out)
+	}
+	if *setRole != "" {
+		return applyRole(cfg, *setRole, out)
 	}
 
 	log, closeLog, err := logging.New(cfg.Journal)
@@ -308,6 +314,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	game.InitProperties(world, clk.Day())
 	game.InitServices(world)
 
+	acctSvc := accounts.New(store, cfg.Comptes.InscriptionLibre)
 	var net *netserver.Server
 	if cfg.Reseau.Adresse != "" {
 		var clientFS fs.FS = client.Files
@@ -325,7 +332,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 			PlayerSpeed:   cfg.Reseau.VitesseJoueur,
 			MaxCharacters: cfg.Comptes.PersonnagesMax,
 			Game:          game,
-		}, atlas, accounts.New(store, cfg.Comptes.InscriptionLibre), log)
+		}, atlas, acctSvc, log)
 		if err != nil {
 			return err
 		}
@@ -334,6 +341,20 @@ func serve(cfg config.Config, log *slog.Logger) error {
 		}
 		netserver.ResetConnections(world)
 		mods.SetNotifier(net)
+		game.SetKicker(net.Kick)
+	}
+
+	// Administration (port privé) : seulement avec le jeu en réseau.
+	var adm *admin.Server
+	if cfg.Admin.Adresse != "" && net != nil {
+		adm = admin.New(admin.Options{Addr: cfg.Admin.Adresse, Accounts: acctSvc, Store: store, Game: game, Net: net,
+			Modules: mods, Config: cfg, Reload: func() { reload.Store(true) }, Started: time.Now(), Version: Version,
+			Log: log, UI: adminui.Files})
+		addr, err := adm.Listen()
+		if err != nil {
+			return fmt.Errorf("administration : %w", err)
+		}
+		log.Info("administration ouverte", "adresse", addr.String())
 	}
 
 	loop := sim.New(clk, world, store, sim.Options{SaveEvery: cfg.SaveEvery(), Log: log, Journal: ledger})
@@ -343,6 +364,9 @@ func serve(cfg config.Config, log *slog.Logger) error {
 		}
 		reloadAll(cfg, mods, atlas, game, log)
 	}})
+	if adm != nil {
+		loop.AddSystem(adm.System())
+	}
 	if net != nil {
 		loop.AddSystem(net.InputSystem())
 	}
@@ -378,6 +402,13 @@ func serve(cfg config.Config, log *slog.Logger) error {
 		}()
 	} else {
 		netDone <- nil
+	}
+	if adm != nil {
+		go func() {
+			if err := adm.Serve(ctx); err != nil {
+				log.Error("administration", "erreur", err)
+			}
+		}()
 	}
 	runErr := loop.Run(ctx)
 	<-netDone
@@ -628,5 +659,28 @@ func printTransactions(cfg config.Config, n int, out io.Writer) error {
 		fmt.Fprintf(out, "n° %-6d %s  %-22s → %-22s %6d pièces  %s\n", t.ID, t.Le.Local().Format(time.DateTime),
 			t.DeNom, t.VersNom, t.Montant, t.Motif)
 	}
+	return nil
+}
+
+// applyRole donne un rôle à un compte (« Nom=role »). Utilisable serveur
+// arrêté ou en marche (le rôle s'applique à la prochaine connexion).
+func applyRole(cfg config.Config, arg string, out io.Writer) error {
+	name, role, ok := strings.Cut(arg, "=")
+	name, role = strings.TrimSpace(name), strings.TrimSpace(role)
+	if !ok || !accounts.ValidRole(role) {
+		return errors.New(`-role attend « Nom=role », avec role parmi joueur, moderateur, admin`)
+	}
+	store, err := sqlitestore.Open(cfg.Persistance.Chemin)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	if err := store.SetRole(context.Background(), accounts.Key(name), role); err != nil {
+		if errors.Is(err, accounts.ErrUnknown) {
+			return fmt.Errorf("compte %q inconnu : il faut d'abord s'être connecté une fois au jeu", name)
+		}
+		return err
+	}
+	fmt.Fprintf(out, "Le compte « %s » a maintenant le rôle %s.\n", name, role)
 	return nil
 }

@@ -263,6 +263,7 @@ func (s *Server) enter(ctx *sim.Context, sess *session, e ecs.EntityID) {
 	sess.send(protocol.Bienvenue{Type: protocol.TypeBienvenue, Entite: uint64(e), Nom: core.NameOf(w, e)})
 	if s.cfg.Game != nil {
 		s.cfg.Game.Join(ctx, e, player{sess})
+		s.cfg.Game.SetRole(e, sess.role)
 	}
 	sess.log.Info("personnage entré dans le monde", "entité", e, "nom", core.NameOf(w, e))
 }
@@ -363,5 +364,65 @@ func (s *Server) Broadcast(text string) {
 	b, _ := json.Marshal(protocol.Notification{Type: protocol.TypeNotification, Texte: text})
 	for _, sess := range s.online {
 		sess.sendBytes(b)
+	}
+}
+
+// Kick expulse le personnage en jeu (à appeler dans la boucle) : il quitte
+// le monde, reçoit le motif, et sa connexion est fermée.
+func (s *Server) Kick(ctx *sim.Context, e ecs.EntityID, reason string) bool {
+	sess := s.online[e]
+	if sess == nil {
+		return false
+	}
+	s.drop(ctx, sess, reason)
+	return true
+}
+
+// KickAccount expulse toutes les connexions d'un compte (en jeu ou au choix
+// du personnage), par exemple après un bannissement.
+func (s *Server) KickAccount(ctx *sim.Context, key, reason string) bool {
+	sess := s.byAccount[key]
+	if sess == nil {
+		return false
+	}
+	s.drop(ctx, sess, reason)
+	return true
+}
+
+func (s *Server) drop(ctx *sim.Context, sess *session, reason string) {
+	s.leave(ctx, sess)
+	if s.byAccount[sess.key] == sess {
+		delete(s.byAccount, sess.key)
+	}
+	sess.log.Info("connexion fermée par l'administration", "motif", reason)
+	sess.send(protocol.Erreur{Type: protocol.TypeErreur, Message: reason, Fatale: true})
+	sess.closeAfterFlush()
+}
+
+// Session : une connexion, vue par l'administration.
+type Session struct {
+	Compte  string
+	Role    string
+	Entite  ecs.EntityID // 0 : au choix du personnage
+	Adresse string
+}
+
+// Sessions renvoie les connexions ouvertes (à appeler dans la boucle).
+func (s *Server) Sessions() []Session {
+	var list []Session
+	for _, sess := range s.byAccount {
+		list = append(list, Session{Compte: sess.account, Role: sess.role, Entite: sess.entity, Adresse: sess.remote})
+	}
+	return list
+}
+
+// SetAccountRole change le rôle d'une connexion ouverte (à appeler dans la
+// boucle) ; le personnage en jeu le reçoit aussitôt.
+func (s *Server) SetAccountRole(key, role string) {
+	if sess := s.byAccount[key]; sess != nil {
+		sess.role = role
+		if sess.entity != 0 && s.cfg.Game != nil {
+			s.cfg.Game.SetRole(sess.entity, role)
+		}
 	}
 }

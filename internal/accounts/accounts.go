@@ -26,6 +26,65 @@ type Credentials struct {
 	Salt       []byte
 	Iterations int
 	CreatedAt  time.Time
+	// Role : joueur, moderateur ou admin.
+	Role string
+	// BannedUntil : banni jusqu'à cette date (zéro : pas banni).
+	BannedUntil time.Time
+	BanReason   string
+}
+
+// Rôles des comptes.
+const (
+	RolePlayer    = "joueur"
+	RoleModerator = "moderateur"
+	RoleAdmin     = "admin"
+)
+
+// RoleLevel : 0 joueur, 1 modérateur, 2 administrateur.
+func RoleLevel(role string) int {
+	switch role {
+	case RoleAdmin:
+		return 2
+	case RoleModerator:
+		return 1
+	}
+	return 0
+}
+
+// ValidRole indique si le rôle existe.
+func ValidRole(role string) bool {
+	return role == RolePlayer || role == RoleModerator || role == RoleAdmin
+}
+
+// Forever : date d'un bannissement définitif.
+var Forever = time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)
+
+// Banned indique si le compte est banni à l'instant now.
+func (c *Credentials) Banned(now time.Time) bool { return now.Before(c.BannedUntil) }
+
+// AdminStore : opérations d'administration sur les comptes.
+type AdminStore interface {
+	Store
+	SetRole(ctx context.Context, key, role string) error
+	SetBan(ctx context.Context, key string, until time.Time, reason string) error
+	ListAccounts(ctx context.Context, query string, limit int) ([]Credentials, error)
+}
+
+// BanError : connexion refusée à un compte banni (message montré au joueur).
+type BanError struct {
+	Until  time.Time
+	Reason string
+}
+
+func (e *BanError) Error() string {
+	msg := "compte banni définitivement"
+	if e.Until.Before(Forever) {
+		msg = "compte banni jusqu'au " + e.Until.Local().Format("02/01/2006 à 15:04")
+	}
+	if e.Reason != "" {
+		msg += " : " + e.Reason
+	}
+	return msg
 }
 
 // Store est la partie de la base qui conserve les comptes.
@@ -132,11 +191,23 @@ func (s *Service) Login(ctx context.Context, name, password string) (canonical s
 	if subtle.ConstantTimeCompare(hash, c.Hash) != 1 {
 		return "", false, ErrBadPassword
 	}
+	if c.Banned(time.Now()) {
+		return "", false, &BanError{Until: c.BannedUntil, Reason: c.BanReason}
+	}
 	return c.Name, false, nil
+}
+
+// Account renvoie le compte (rôle, bannissement…), ou nil s'il n'existe pas.
+func (s *Service) Account(ctx context.Context, name string) (*Credentials, error) {
+	return s.store.GetAccount(ctx, Key(name))
 }
 
 // IsUserError indique si l'erreur peut être montrée telle quelle au joueur.
 func IsUserError(err error) bool {
+	var ban *BanError
+	if errors.As(err, &ban) {
+		return true
+	}
 	for _, e := range []error{ErrNameTaken, ErrBadPassword, ErrUnknown, ErrInvalidName, ErrShortPassword} {
 		if errors.Is(err, e) {
 			return true

@@ -75,6 +75,8 @@ type Engine struct {
 	trades     []*trade            // échanges en cours entre joueurs
 	society    SocietyRules
 	groups     []*group
+	kicker     func(ctx *sim.Context, id ecs.EntityID, reason string) bool
+	chatLog    []ChatLine
 }
 
 type player struct {
@@ -99,6 +101,7 @@ type player struct {
 	lastTrade     string
 	chatTokens    float64
 	invites       map[string]*invite // invitations reçues, par genre (groupe, guilde)
+	role          string             // rôle du compte : joueur, moderateur, admin
 	lastGroup     string
 	lastGuild     string
 	lastOnline    string
