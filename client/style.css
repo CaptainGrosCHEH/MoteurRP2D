@@ -668,4 +668,6 @@ details > summary { cursor: pointer; color: var(--discret); margin: 14px 0 6px; 
 
 .banque-argent { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 10px; }
 .banque-argent span { flex: 1 1 100%; }
-.banque-argent input { width: 100px; }
+.banque-argent input { width: 100px; padding: 6px 8px; border: 1px solid var(--bord); border-radius: 6px; background: rgba(0, 0, 0, 0.3); color: var(--texte); font: inherit; }
+.banque-argent button { padding: 6px 12px; border: 0; border-radius: 6px; background: var(--accent); color: white; }
+.banque-argent button[data-op="retirer_argent"] { border: 1px solid var(--bord); background: transparent; color: var(--texte); }
