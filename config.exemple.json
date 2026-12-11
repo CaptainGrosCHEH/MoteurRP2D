@@ -41,6 +41,9 @@
   "personnages": {
     "caracteristiques": {"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0, "mana_max": 50, "mana_regen": 60, "magie": 0}
   },
+  "administration": {
+    "adresse": "127.0.0.1:8081"
+  },
   "societe": {
     "rayon_local": 12,
     "canal_monde": true,

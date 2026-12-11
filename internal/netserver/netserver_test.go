@@ -18,8 +18,10 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/admin"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/config"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/economy"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
@@ -37,6 +39,8 @@ import (
 // (une goroutine fait tourner les ticks).
 type harness struct {
 	game  *gameplay.Engine
+	store *sqlitestore.Store
+	admin *httptest.Server // administration (port privé)
 	t     *testing.T
 	srv   *httptest.Server
 	net   *netserver.Server
@@ -99,6 +103,10 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	game.InitProperties(w, 1)
 	game.InitServices(w)
 	l := sim.New(c, w, nil, sim.Options{Log: log})
+	game.SetKicker(ns.Kick)
+	adm := admin.New(admin.Options{Accounts: acc, Store: store, Game: game, Net: ns, Modules: mods,
+		Config: config.Default(), Reload: func() {}, Started: time.Now(), Version: "test", Log: log})
+	l.AddSystem(adm.System())
 	l.AddSystem(ns.InputSystem())
 	l.AddSystem(game.FarmSystem())
 	l.AddSystem(game.EffectsSystem())
@@ -108,8 +116,9 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	l.AddSystem(ns.OutputSystem())
 
 	mods.SetNotifier(ns)
-	h := &harness{game: game, t: t, net: ns, loop: l, world: w, stop: make(chan struct{}), done: make(chan struct{})}
+	h := &harness{game: game, t: t, net: ns, loop: l, world: w, stop: make(chan struct{}), done: make(chan struct{}), store: store}
 	h.srv = httptest.NewServer(ns.Handler())
+	h.admin = httptest.NewServer(adm.Handler())
 	go func() {
 		defer close(h.done)
 		tk := time.NewTicker(20 * time.Millisecond)
@@ -129,6 +138,7 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 		close(h.stop)
 		<-h.done
 		h.srv.Close()
+		h.admin.Close()
 	})
 	return h
 }

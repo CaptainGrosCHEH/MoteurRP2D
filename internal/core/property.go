@@ -158,3 +158,11 @@ type Membre struct {
 	Guilde ecs.EntityID `json:"guilde"`
 	Rang   string       `json:"rang"`
 }
+
+// Muet : le personnage ne peut plus parler jusqu'à cette date (temps réel,
+// secondes Unix).
+type Muet struct {
+	Jusqua int64  `json:"jusqua"`
+	Motif  string `json:"motif,omitempty"`
+	Par    string `json:"par,omitempty"`
+}

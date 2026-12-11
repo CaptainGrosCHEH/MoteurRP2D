@@ -27,6 +27,7 @@ type Config struct {
 	Personnages Personnages `json:"personnages"`
 	Combat      Combat      `json:"combat"`
 	Societe     Societe     `json:"societe"`
+	Admin       Admin       `json:"administration"`
 	Proprietes  Proprietes  `json:"proprietes"`
 	Persistance Persistance `json:"persistance"`
 	Journal     Journal     `json:"journal"`
@@ -81,6 +82,14 @@ var statRe = regexp.MustCompile(`^[a-z][a-z_]*$`)
 // Une clé absente du fichier garde sa valeur par défaut.
 type Personnages struct {
 	Caracteristiques map[string]float64 `json:"caracteristiques"`
+}
+
+// Admin : interface d'administration (port privé).
+type Admin struct {
+	// Adresse d'écoute ; vide : pas d'administration web. Par défaut
+	// 127.0.0.1:8081 (la machine seulement) : pour le réseau local, mettre
+	// par exemple « 192.168.1.10:8081 », jamais une adresse publique.
+	Adresse string `json:"adresse"`
 }
 
 // Societe : discussion, groupes et guildes.
@@ -184,6 +193,7 @@ func Default() Config {
 		Modules:     Modules{Dossier: "modules", Actifs: []string{"base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie", "commerce"}},
 		Inventaires: Inventaires{TailleSac: 24, TailleCoffre: 12},
 		Economie:    Economie{ArgentDepart: 200},
+		Admin:       Admin{Adresse: "127.0.0.1:8081"},
 		Societe:     Societe{RayonLocal: 12, CanalMonde: true, TailleGroupe: 6, CoutGuilde: 100},
 		Combat:      Combat{RechargeAttaqueS: 1, DegatsBase: 3, PerteArgentPct: 10},
 		Personnages: Personnages{Caracteristiques: map[string]float64{
@@ -222,6 +232,38 @@ func Load(path string) (Config, error) {
 	}
 	cfg.source = path
 	return cfg, nil
+}
+
+// SaveModules réécrit, dans le fichier de configuration, la liste des
+// modules actifs et leurs réglages (le reste du fichier est conservé tel
+// quel, à la mise en forme près).
+func SaveModules(path string, active []string, settings map[string]map[string]any) error {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	mods, _ := raw["modules"].(map[string]any)
+	if mods == nil {
+		mods = map[string]any{}
+	}
+	mods["actifs"] = active
+	if settings != nil {
+		mods["reglages"] = settings
+	}
+	raw["modules"] = mods
+	out, err := json.MarshalIndent(raw, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, append(out, '\n'), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
 }
 
 // SourcePath renvoie le fichier d'où vient la configuration (vide pour les

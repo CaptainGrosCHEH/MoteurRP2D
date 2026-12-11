@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MoteurRP2D — Administration</title>
+  <link rel="stylesheet" href="admin.css">
+  <script type="module" src="admin.js"></script>
+</head>
+<body>
+  <section id="ecran-connexion" hidden>
+    <form id="connexion">
+      <h1>Administration</h1>
+      <p class="note">Comptes de rôle modérateur ou administrateur.</p>
+      <label>Compte <input id="compte" autocomplete="username" required></label>
+      <label>Mot de passe <input id="mdp" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Se connecter</button>
+      <p id="erreur-connexion" class="erreur"></p>
+    </form>
+  </section>
+
+  <div id="appli" hidden>
+    <header>
+      <strong>MoteurRP2D</strong>
+      <nav id="onglets">
+        <button data-onglet="tableau">Tableau de bord</button>
+        <button data-onglet="joueurs">Joueurs</button>
+        <button data-onglet="comptes">Comptes</button>
+        <button data-onglet="discussion">Discussion</button>
+        <button data-onglet="economie" class="admin">Économie</button>
+        <button data-onglet="modules" class="admin">Modules</button>
+        <button data-onglet="journal" class="admin">Journal</button>
+      </nav>
+      <span id="qui"></span>
+      <button id="deconnexion" class="secondaire">Déconnexion</button>
+    </header>
+    <p id="message" hidden></p>
+    <main>
+      <section id="tableau" class="onglet"></section>
+      <section id="joueurs" class="onglet"></section>
+      <section id="comptes" class="onglet">
+        <form id="recherche-comptes"><input id="q" placeholder="Rechercher un compte"> <button>Rechercher</button></form>
+        <div id="liste-comptes"></div>
+      </section>
+      <section id="discussion" class="onglet">
+        <form id="annonce"><input id="texte-annonce" placeholder="Annonce à tous les joueurs" maxlength="200"> <button>Annoncer</button></form>
+        <div id="liste-discussion"></div>
+      </section>
+      <section id="economie" class="onglet"></section>
+      <section id="modules" class="onglet"></section>
+      <section id="journal" class="onglet"><pre id="lignes-journal"></pre></section>
+    </main>
+  </div>
+
+  <dialog id="boite">
+    <form method="dialog" id="boite-form">
+      <h2 id="boite-titre"></h2>
+      <div id="boite-champs"></div>
+      <menu><button value="annuler" class="secondaire">Annuler</button> <button value="ok" id="boite-ok">Valider</button></menu>
+    </form>
+  </dialog>
+</body>
+</html>

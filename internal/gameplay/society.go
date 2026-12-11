@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -121,7 +122,7 @@ func (e *Engine) Say(ctx *sim.Context, id ecs.EntityID, m protocol.ClientMessage
 		return
 	}
 	text := cleanText(m.Texte)
-	if text == "" {
+	if text == "" || e.modCommand(ctx, id, text) || e.muted(w, id) {
 		return
 	}
 	// Anti-flood : jeton par message, regagnés avec le temps.
@@ -187,6 +188,7 @@ func (e *Engine) Say(ctx *sim.Context, id ecs.EntityID, m protocol.ClientMessage
 		}
 	}
 	e.log.Info("discussion", "canal", m.Canal, "de", name, "a", msg.A, "texte", text)
+	e.logChat(ChatLine{Le: time.Now(), Canal: m.Canal, De: name, A: msg.A, Texte: text})
 	e.publish(ctx, EventSpoke, bus.Data{"entite": uint64(id), "canal": m.Canal, "texte": text})
 }
 

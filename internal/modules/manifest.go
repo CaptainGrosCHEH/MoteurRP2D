@@ -74,6 +74,9 @@ func readManifest(dir string) (*Manifest, error) {
 	return &m, nil
 }
 
+// CheckValue vérifie qu'une valeur convient au type d'un réglage.
+func CheckValue(typ string, v any) error { return checkValue(typ, v) }
+
 func checkValue(typ string, v any) error {
 	switch typ {
 	case "nombre":
