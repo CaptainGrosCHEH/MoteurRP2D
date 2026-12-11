@@ -62,6 +62,7 @@ type Manager struct {
 	effects    []*items.EffectDef
 	monsters   []*items.MonsterDef
 	spells     []*items.SpellDef
+	npcs       []*items.NPCDef
 	crops      []*items.CropDef
 	animals    []*items.AnimalDef
 	warnings   []string // avertissements du dernier chargement
@@ -88,6 +89,19 @@ func (m *Manager) Effect(id string) *items.EffectDef {
 	for _, e := range m.effects {
 		if e.ID == id {
 			return e
+		}
+	}
+	return nil
+}
+
+// NPCs renvoie les PNJ nommés des modules actifs.
+func (m *Manager) NPCs() []*items.NPCDef { return m.npcs }
+
+// NPC renvoie un PNJ par identifiant (nil s'il est inconnu).
+func (m *Manager) NPC(id string) *items.NPCDef {
+	for _, n := range m.npcs {
+		if n.ID == id {
+			return n
 		}
 	}
 	return nil
@@ -187,6 +201,11 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
 		}
 		next.effects = append(next.effects, fx...)
+		np, err := items.LoadNPCs(man.ID, man.Dir)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
+		}
+		next.npcs = append(next.npcs, np...)
 		sp, err := items.LoadSpells(man.ID, man.Dir)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
@@ -242,6 +261,7 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 	m.modules, m.commands, m.conditions, m.catalog = next.modules, next.commands, next.conditions, next.catalog
 	m.recipes, m.warnings = next.recipes, next.warnings
 	m.crops, m.animals, m.effects, m.monsters, m.spells = next.crops, next.animals, next.effects, next.monsters, next.spells
+	m.npcs = next.npcs
 	for _, mod := range m.modules {
 		mod.mgr = m
 	}

@@ -193,7 +193,7 @@ func loadEvents(cfg config.Config, atlas *tilemap.Atlas, reg events.LuaRegistry,
 		if err != nil {
 			return nil, err
 		}
-		rw = append(rw, mw...)
+		rw = append(append(rw, mw...), gameplay.ValidateNPCs(atlas, reg.NPCs(), func(n string) bool { _, ok := lib.Get(n); return ok })...)
 		warnings = append(append(warnings, rw...), reg.Warnings()...)
 		for _, w := range warnings {
 			log.Warn(w)
@@ -313,6 +313,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	}
 	game.InitProperties(world, clk.Day())
 	game.InitServices(world)
+	game.InitNPCs(world)
 
 	acctSvc := accounts.New(store, cfg.Comptes.InscriptionLibre)
 	var net *netserver.Server
@@ -375,6 +376,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	loop.AddSystem(game.FarmSystem())
 	loop.AddSystem(game.EffectsSystem())
 	loop.AddSystem(game.MonsterSystem())
+	loop.AddSystem(game.NPCSystem())
 	if cfg.MondeDeTest {
 		for _, s := range testworld.Systems(atlas) {
 			loop.AddSystem(s)
@@ -489,7 +491,7 @@ func printMaps(cfg config.Config, out io.Writer) error {
 		fmt.Fprintln(out, "ERREUR :", err)
 		return errors.New("zones de monstres invalides")
 	}
-	resWarnings = append(resWarnings, monWarnings...)
+	resWarnings = append(append(resWarnings, monWarnings...), gameplay.ValidateNPCs(atlas, mods.NPCs(), func(n string) bool { _, ok := lib.Get(n); return ok })...)
 	for _, w := range append(append(chestWarnings, resWarnings...), mods.Warnings()...) {
 		fmt.Fprintln(out, "Attention :", w)
 	}

@@ -18,6 +18,7 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/config"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/events"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/gameplay"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/modules"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
 )
@@ -29,7 +30,7 @@ import (
 // le serveur recharge à chaud.
 
 // dataFiles : fichiers de données d'un module que l'éditeur connaît.
-var dataFiles = []string{"module", "objets", "recettes", "effets", "sorts", "monstres", "ferme"}
+var dataFiles = []string{"module", "objets", "recettes", "effets", "sorts", "monstres", "ferme", "pnj"}
 
 var (
 	idRe        = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
@@ -107,7 +108,9 @@ func eventPath(cfg config.Config, name string) (string, error) {
 	return found, nil
 }
 
-func readJSON(path string) (any, error) {
+// readJSON lit un fichier JSON tel quel (l'ordre des clés est gardé pour
+// la page). nil : fichier absent.
+func readJSON(path string) (json.RawMessage, error) {
 	b, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
@@ -115,11 +118,11 @@ func readJSON(path string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var v any
-	if err := json.Unmarshal(b, &v); err != nil {
-		return nil, fmt.Errorf("%s : JSON invalide : %w", path, err)
+	if !json.Valid(b) {
+		var v any
+		return nil, fmt.Errorf("%s : JSON invalide : %v", path, json.Unmarshal(b, &v))
 	}
-	return v, nil
+	return json.RawMessage(b), nil
 }
 
 func (s *Server) dataGet(_ http.ResponseWriter, r *http.Request, _ *session) (any, error) {
@@ -292,6 +295,7 @@ func (s *Server) tryWrite(cfg config.Config, files map[string][]byte, module str
 			return nil, err
 		}
 		warnings = append(warnings, lib.Warnings...)
+		warnings = append(warnings, gameplay.ValidateNPCs(s.opt.Atlas, mgr.NPCs(), func(n string) bool { _, ok := lib.Get(n); return ok })...)
 	}
 	return warnings, nil
 }

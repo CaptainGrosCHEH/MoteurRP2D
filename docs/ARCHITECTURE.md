@@ -153,7 +153,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (PR #13) |
 | 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (PR #16), 7d immobilier entre joueurs (PR #17), 7e société (PR #18) |
-| 8 | Administration, éditeurs de données et de PNJ | en cours : 8a administration et modération (PR #19), 8b éditeur de données web (branche `etape-8b-editeur-donnees`) ; à venir : 8c éditeur de PNJ, 8d API publique pour un site |
+| 8 | Administration, éditeurs de données et de PNJ | en cours : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (branche `etape-8c-pnj`) ; à venir : 8d API publique pour un site |
 | 9 | Mode créateur en jeu | à faire |
 | 10 | Bots Ollama (optionnel) | à faire |
 
@@ -611,6 +611,35 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   remplacé atomiquement (ordre des clés conservé) et le serveur recharge à chaud. Les
   avertissements (objet d'un module absent…) sont affichés.
 
+### Étape 8c — ce qui existe (PNJ nommés, éditeur de PNJ, console Lua)
+
+- **PNJ nommés** déclarés par les modules dans `pnj.json` (`items.NPCDef` : nom,
+  apparence — sprite villageois/notaire ou emoji —, dialogue, répliques, vitesse,
+  emploi du temps), placés par un objet `apparition_pnj` dont `pnj` vaut `module.id`.
+  Composant `core.PNJ` (définition, carte et objet d'apparition, plage en cours, étape
+  de patrouille), sauvegardé ; `InitNPCs` crée ceux qui manquent (au démarrage, et le
+  système les recherche toutes les 5 s : un PNJ ajouté par rechargement apparaît).
+- Système `jeu.pnj` : selon l'heure, plage de l'emploi du temps — `rester`, `flaner`
+  (dans une zone ou à 4 cases d'un point), `patrouiller` (lieux en boucle), `dormir`
+  (« Parler à » répond qu'il dort) ; déplacement par A* vers un `point` ou une case
+  libre d'une `zone`. Réplique en début de plage, répliques spontanées quand un joueur
+  passe à 3 cases (bulle et canal local, 1 à 2 minutes d'intervalle). Événement
+  `pnj_activite`. Nom, apparence et vitesse suivent la définition rechargée.
+- Vérifications (démarrage, `-verifier-cartes`, éditeur) : PNJ inconnu d'une
+  apparition, lieu absent de la carte, événement de dialogue introuvable.
+- Module d'exemple **habitants** : Bertrand le forgeron (forge, soupe sur la place,
+  dort chez lui ; commande Lua `habitants.travail` selon l'heure), Odon le garde
+  (ronde de jour, garde de nuit ; `habitants.controle` compte les contrôles), Minou le
+  chat. Événements `bertrand` et `odon` ; points de ronde et `devant_forge` sur le
+  village.
+- Administration, onglet **PNJ & Lua** : PNJ vivants (position, activité, lieu),
+  « Faire parler », « Ramener » ; définitions non placées signalées. `pnj.json` dans
+  l'onglet Données (formulaire). **Console Lua** (`modules.RunConsole`) : bac à sable
+  neuf ou interpréteur d'un module, API `jeu` complète sur le monde réel, `moi`, sortie
+  de `print`, valeurs renvoyées (tables comprises), 1 s au plus, journalisée.
+- L'éditeur lit désormais les fichiers tels quels : l'ordre des clés est gardé à
+  l'aller comme au retour.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -763,6 +792,13 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   (pas de ciblage manuel pour l'instant) ; recharges non sauvegardées.
 - 2026-12-10 — Économie 7c : un seul mécanisme d'échange sert au don, au paiement et
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
+- 2026-12-11 — PNJ 8c : PNJ nommés dans les modules (`pnj.json`), placés sur les cartes
+  par Tiled comme le reste ; emploi du temps par plages horaires et lieux nommés
+  (points, zones) plutôt qu'un script Lua par PNJ — les réactions particulières passent
+  par les dialogues, les commandes Lua et l'événement `pnj_activite`. Pas de « besoins »
+  (faim, sommeil) simulés pour l'instant : les villageois du monde de test les gardent.
+  La console Lua tourne dans la boucle (monde réel, 1 s au plus), réservée aux
+  administrateurs, plutôt qu'une copie du monde : c'est ce qu'on veut tester.
 - 2026-12-11 — Étape 8 découpée : 8a administration et modération, 8b éditeur de
   données web, 8c éditeur de PNJ, 8d API publique pour un site.
 - 2026-12-11 — Éditeur 8b : formulaires pour les champs simples, JSON pour les champs

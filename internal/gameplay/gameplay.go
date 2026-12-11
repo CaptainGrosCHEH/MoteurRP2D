@@ -53,12 +53,14 @@ type Player interface {
 
 // Engine est le moteur de jeu.
 type Engine struct {
-	atlas   *tilemap.Atlas
-	lib     *events.Library
-	log     *slog.Logger
-	bus     *bus.Bus
-	mods    *modules.Manager
-	players map[ecs.EntityID]*player
+	npcScan   float64         // secondes avant de rechercher les PNJ à faire apparaître
+	npcWarned map[string]bool // avertissements déjà journalisés
+	atlas     *tilemap.Atlas
+	lib       *events.Library
+	log       *slog.Logger
+	bus       *bus.Bus
+	mods      *modules.Manager
+	players   map[ecs.EntityID]*player
 
 	bagSize, chestSize int
 	noItems            *items.Catalog // catalogue vide quand aucun module n'est relié
@@ -297,7 +299,9 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 		n, _ := strconv.ParseUint(strings.TrimPrefix(target, "entite:"), 10, 64)
 		other := ecs.EntityID(n)
 		d := ecs.Get[core.Dialogue](ctx.World, other)
-		if d.Evenement == notaryDialogue {
+		if d.Evenement == sleepDialogue {
+			e.notify(id, core.NameOf(ctx.World, other)+" dort profondément. Zzz…")
+		} else if d.Evenement == notaryDialogue {
 			e.start(ctx, id, e.notaryMenu(ctx, id, other), other)
 		} else if ev, ok := e.lib.Get(d.Evenement); ok {
 			e.start(ctx, id, ev, other)

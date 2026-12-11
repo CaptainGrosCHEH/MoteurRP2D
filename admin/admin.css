@@ -64,5 +64,16 @@ textarea.json { width: 100%; min-height: 50vh; font: 12px ui-monospace, monospac
 .apercu { background: var(--carte); border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 13px; }
 .apercu ul { margin: 2px 0; padding-left: 18px; }
 .modifie::after { content: " ●"; color: #ffb36b; }
+/* PNJ et console Lua */
+textarea.lua { min-height: 140px; }
+#lua-sortie { white-space: pre-wrap; font-size: 12px; background: #0b0e14; padding: 10px; border-radius: 6px; max-height: 40vh; overflow: auto; }
+#lua-sortie .erreur { color: var(--rouge); } #lua-sortie .resultat { color: var(--vert); }
+.dort { color: var(--discret); }
 @media (max-width: 900px) { .editeur { grid-template-columns: 1fr; } .formulaire { grid-template-columns: 1fr; } .formulaire .aide { grid-column: 1; } }
-@media (max-width: 700px) { th:nth-child(n+5), td:nth-child(n+5) { display: none; } }
+@media (max-width: 700px) {
+  th:nth-child(n+5):not(:last-child), td:nth-child(n+5):not(:last-child) { display: none; }
+  header { gap: 6px; }
+  #onglets { order: 3; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  #onglets button { white-space: nowrap; }
+  #pnj td:nth-child(2), #pnj th:nth-child(2) { display: none; }
+}

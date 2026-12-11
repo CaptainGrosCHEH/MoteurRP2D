@@ -261,3 +261,62 @@ func TestRepositoryModulesAloneAndTogether(t *testing.T) {
 	}
 	_ = io.Discard
 }
+
+func TestLuaConsole(t *testing.T) {
+	dir := t.TempDir()
+	writeModule(t, dir, "atelier", "", `
+		compteur = 0
+		function incrementer() compteur = compteur + 1; return compteur end
+	`)
+	e := newEnv(t, dir)
+	if err := e.mgr.Load([]string{"atelier"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	p := e.ctx.World.NewEntity()
+	ecs.Add(e.ctx.World, p, core.Nom{Valeur: "Yvain"})
+
+	// Expression, print capturé, accès au monde, variable « moi ».
+	r := e.mgr.RunConsole(e.ctx, modules.ConsoleModule, "1 + 1", 0)
+	if r.Erreur != "" || r.Resultat != "2" || r.Duree == "" {
+		t.Fatalf("%+v", r)
+	}
+	r = e.mgr.RunConsole(e.ctx, "", `print("il est", jeu.heure().heure) return jeu.nom(moi), {a = 1}`, p)
+	if r.Erreur != "" || len(r.Sortie) != 1 || r.Sortie[0] != "il est\t9" || r.Resultat != `"Yvain", {a = 1}` {
+		t.Fatalf("%+v", r)
+	}
+	if strings.Contains(e.log.String(), "il est") {
+		t.Fatal("print de la console ne doit pas aller au journal")
+	}
+	// Dans l'interpréteur d'un module : ses globales sont là, et l'état reste.
+	e.mgr.RunConsole(e.ctx, "atelier", "incrementer()", 0)
+	if r := e.mgr.RunConsole(e.ctx, "atelier", "incrementer()", 0); r.Resultat != "2" {
+		t.Fatalf("%+v", r)
+	}
+	if r := e.mgr.RunConsole(e.ctx, "console", "compteur", 0); r.Resultat != "nil" {
+		t.Fatalf("le bac à sable ne voit pas les modules : %+v", r)
+	}
+	// Erreurs : syntaxe, exécution, boucle infinie, module inconnu.
+	for code, want := range map[string]string{
+		"si alors":          "console",
+		`error("zut")`:      "zut",
+		"while true do end": "context deadline exceeded",
+		"os.execute('ls')":  "non-table",
+	} {
+		if r := e.mgr.RunConsole(e.ctx, "console", code, 0); !strings.Contains(r.Erreur, want) {
+			t.Errorf("%s : %+v", code, r)
+		}
+	}
+	if r := e.mgr.RunConsole(e.ctx, "fantome", "1", 0); r.Erreur == "" {
+		t.Fatal("module inconnu")
+	}
+	// Ce que la console déclare disparaît ; le module reste utilisable.
+	e.mgr.RunConsole(e.ctx, "console", `jeu.commande("test", function() return "x" end)`, 0)
+	if e.mgr.HasCommand("console.test") {
+		t.Fatal("commande de console persistante")
+	}
+	if r := e.mgr.RunConsole(e.ctx, "atelier", "incrementer()", 0); r.Resultat != "3" {
+		t.Fatalf("%+v", r)
+	}
+	// print du module rétabli après la console.
+	e.bus.Publish(e.ctx, "rien", nil)
+}

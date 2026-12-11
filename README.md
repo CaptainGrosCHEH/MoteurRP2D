@@ -61,7 +61,7 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `comptes.inscription_libre` | `true` | Un nom de compte libre crée le compte à la première connexion |
 | `comptes.personnages_max` | 3 | Nombre de personnages par compte |
 | `modules.dossier` | `modules` | Dossier des modules |
-| `modules.actifs` | `["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie", "commerce"]` | Modules chargés |
+| `modules.actifs` | `["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie", "commerce", "habitants"]` | Modules chargés |
 | `modules.reglages` | vide | Réglages par module |
 | `inventaires.taille_sac` / `taille_coffre` | 24 / 12 | Nombre de cases |
 | `economie.argent_depart` | 200 | Pièces données à chaque nouveau personnage |
@@ -111,16 +111,25 @@ moteurrp2d -config config.json -role "Aldric=admin"
 | Rôle | Peut |
 |---|---|
 | `moderateur` | voir l'état du serveur, les joueurs en jeu et la discussion ; expulser, rendre muet, bannir (sauf modérateurs et administrateurs) ; annoncer |
-| `admin` | tout cela, plus : donner objets et pièces, téléporter, changer les rôles, voir les transactions et le journal, activer les modules et leurs réglages (enregistrés dans `config.json`, rechargés à chaud), sauvegarder, **éditer les données** |
+| `admin` | tout cela, plus : donner objets et pièces, téléporter, changer les rôles, voir les transactions et le journal, activer les modules et leurs réglages (enregistrés dans `config.json`, rechargés à chaud), sauvegarder, **éditer les données**, piloter les PNJ, **console Lua** |
 
 L'onglet **Données** (administrateurs) édite les fichiers des modules (objets, recettes,
-effets, sorts, monstres, ferme, `module.json`) avec des formulaires, et les événements
+effets, sorts, monstres, ferme, PNJ, `module.json`) avec des formulaires, et les événements
 et dialogues en JSON avec un aperçu lisible ; il crée aussi des modules et des
 événements. Chaque enregistrement est d'abord essayé à blanc (tous les modules actifs et
 tous les événements rechargés) : s'il y a une erreur, rien n'est écrit. Sinon l'ancienne
 version part dans `historique-editeur/` (à côté de la base) et le serveur recharge à
 chaud. Les fichiers modifiés sont ceux du dépôt : pensez à les committer (ou à les
 sauvegarder) si vous voulez les garder lors d'une mise à jour.
+
+L'onglet **PNJ & Lua** (administrateurs) montre les PNJ nommés du monde (position,
+activité de l'emploi du temps), les fait parler ou les ramène à leur lieu d'apparition.
+Sa **console Lua** exécute un extrait avec l'API `jeu` **sur le monde réel** (1 seconde
+au plus ; la boucle du monde attend pendant ce temps), soit dans un bac à sable neuf,
+soit dans l'interpréteur d'un module (ses fonctions globales sont alors appelables) ;
+`moi` vaut le personnage choisi. Pratique pour essayer une commande d'un module avant
+de l'écrire dans un événement, mais tout ce qu'elle fait est réel (objets donnés,
+argent…) et journalisé.
 
 En jeu, les modérateurs et administrateurs ont aussi des commandes de discussion :
 `/annonce texte`, `/expulser Nom [motif]`, `/muet Nom [minutes] [motif]`,

@@ -267,6 +267,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/donnees/{module}/{fichier}", s.wrap(adm, s.dataPut))
 	mux.Handle("DELETE /api/donnees/evenements/{nom}", s.wrap(adm, s.eventDelete))
 	mux.Handle("POST /api/donnees/modules", s.wrap(adm, s.moduleCreate))
+	mux.Handle("GET /api/pnj", s.wrap(adm, s.npcList))
+	mux.Handle("POST /api/pnj/{id}/{action}", s.wrap(adm, s.npcAction))
+	mux.Handle("POST /api/lua", s.wrap(adm, s.luaRun))
 	mux.Handle("POST /api/recharger", s.wrap(adm, func(_ http.ResponseWriter, _ *http.Request, who *session) (any, error) {
 		s.opt.Log.Info("administration : rechargement demandé", "par", who.account)
 		s.opt.Reload()

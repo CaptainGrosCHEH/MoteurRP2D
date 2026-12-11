@@ -218,6 +218,46 @@ des objets Tiled `zone_monstres`.
 | `produit`, `quantite`, `production_heures` | Production toutes les N heures (nourri) |
 | `stock_max` | Production accumulée au plus avant collecte (3 × quantité par défaut) |
 
+## pnj.json
+
+PNJ **nommés** (un forgeron, un garde…), placés sur une carte par un objet Tiled
+`apparition_pnj` dont `pnj` vaut `module.id`.
+
+```json
+{
+  "pnj": [
+    {"id": "bertrand", "nom": "Bertrand", "apparence": "villageois", "variante": 3,
+     "dialogue": "bertrand", "vitesse": 2.2,
+     "repliques": ["Bien le bonjour !", "Ah, mes pauvres reins…"],
+     "emploi_du_temps": [
+       {"de": 7, "a": 12, "activite": "rester", "lieu": "devant_forge", "replique": "Au travail !"},
+       {"de": 12, "a": 14, "activite": "flaner", "lieu": "place du village"},
+       {"de": 22, "a": 7, "activite": "dormir", "lieu": "sortie_maison"}
+     ]},
+    {"id": "odon", "nom": "Odon", "apparence": "💂", "dialogue": "odon",
+     "emploi_du_temps": [
+       {"de": 6, "a": 22, "activite": "patrouiller", "lieux": ["ronde_nord", "ronde_est", "ronde_sud"]}
+     ]}
+  ]
+}
+```
+
+| Champ | Rôle |
+|---|---|
+| `nom`, `apparence` | Nom affiché ; `villageois` (avec `variante` : teinte), `notaire`, ou un emoji |
+| `dialogue` | Événement lancé quand on lui parle (vide : on ne peut pas lui parler) |
+| `repliques` | Phrases dites (bulle, canal local) quand un joueur passe à 3 cases ; au plus une toutes les 1 à 2 minutes |
+| `vitesse` | Cases par seconde (2,5 par défaut) |
+| `emploi_du_temps` | Plages `de` → `a` (heures de jeu, `a` exclu ; 22 → 7 passe minuit). Hors de toute plage, il flâne autour de son lieu d'apparition |
+
+Activités d'une plage : `rester` (va au `lieu` et y reste), `flaner` (se promène dans
+la zone `lieu`, ou à 4 cases du point), `patrouiller` (va d'un lieu de `lieux` au
+suivant, en boucle), `dormir` (va au `lieu` ; si on lui parle, il dort). Un `lieu` est
+un `point` ou une `zone` de la carte où il apparaît ; vide : son lieu d'apparition.
+`replique` est dite en commençant la plage. Le nom, l'apparence, la vitesse et
+l'emploi du temps modifiés s'appliquent au rechargement à chaud ; un PNJ ajouté
+apparaît dans les 5 secondes si son objet `apparition_pnj` existe.
+
 ## Règles d'indépendance
 
 - Un module **n'appelle jamais** un autre module : il publie (`jeu.emettre`) et écoute
@@ -297,6 +337,7 @@ commande, condition), pas au chargement du script.
 | `monstre_tue` | `entite` (vainqueur), `monstre`, `carte` |
 | `joueur_mort` | `entite`, `par` (nom du monstre), `perte` (pièces) |
 | `effet_fin` | `entite`, `effet`, `raison` (fin, gueri) |
+| `pnj_activite` | `pnj` (`module.id`), `nom`, `activite`, `lieu` — un PNJ nommé change de plage d'emploi du temps |
 
 Les modules peuvent publier leurs propres événements (par exemple `cloches`).
 
@@ -306,6 +347,11 @@ Les modules peuvent publier leurs propres événements (par exemple `cloches`).
   `math` et les fonctions de base sans chargement de fichier sont disponibles.
 - Un appel qui dure plus de 0,2 seconde est interrompu ; une erreur Lua est journalisée
   sans arrêter le monde ni les autres modules.
+- La **console Lua** de l'administration (administrateurs seulement) exécute un extrait
+  dans le même bac à sable, 1 seconde au plus, sur le monde réel. Dans l'interpréteur
+  d'un module, elle voit ses variables globales (une `local` du script ne l'est pas).
+  Ce qu'elle déclare (`jeu.commande`, `jeu.condition`, `jeu.on`) dans le bac à sable
+  disparaît après l'exécution.
 
 ## Exemple
 

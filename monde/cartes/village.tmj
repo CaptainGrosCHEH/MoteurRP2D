@@ -3316,6 +3316,123 @@
        "value": "echoppe_mage"
       }
      ]
+    },
+    {
+     "id": 31,
+     "height": 0,
+     "name": "devant_forge",
+     "point": true,
+     "rotation": 0,
+     "type": "point",
+     "visible": true,
+     "width": 0,
+     "x": 400,
+     "y": 336
+    },
+    {
+     "id": 32,
+     "height": 0,
+     "name": "ronde_nord",
+     "point": true,
+     "rotation": 0,
+     "type": "point",
+     "visible": true,
+     "width": 0,
+     "x": 656,
+     "y": 80
+    },
+    {
+     "id": 33,
+     "height": 0,
+     "name": "ronde_est",
+     "point": true,
+     "rotation": 0,
+     "type": "point",
+     "visible": true,
+     "width": 0,
+     "x": 1200,
+     "y": 496
+    },
+    {
+     "id": 34,
+     "height": 0,
+     "name": "ronde_sud",
+     "point": true,
+     "rotation": 0,
+     "type": "point",
+     "visible": true,
+     "width": 0,
+     "x": 656,
+     "y": 880
+    },
+    {
+     "id": 35,
+     "height": 0,
+     "name": "ronde_ouest",
+     "point": true,
+     "rotation": 0,
+     "type": "point",
+     "visible": true,
+     "width": 0,
+     "x": 80,
+     "y": 496
+    },
+    {
+     "id": 36,
+     "height": 0,
+     "name": "Bertrand, forgeron",
+     "point": true,
+     "rotation": 0,
+     "type": "apparition_pnj",
+     "visible": true,
+     "width": 0,
+     "x": 400,
+     "y": 368,
+     "properties": [
+      {
+       "name": "pnj",
+       "type": "string",
+       "value": "habitants.bertrand"
+      }
+     ]
+    },
+    {
+     "id": 37,
+     "height": 0,
+     "name": "Odon, garde",
+     "point": true,
+     "rotation": 0,
+     "type": "apparition_pnj",
+     "visible": true,
+     "width": 0,
+     "x": 656,
+     "y": 112,
+     "properties": [
+      {
+       "name": "pnj",
+       "type": "string",
+       "value": "habitants.odon"
+      }
+     ]
+    },
+    {
+     "id": 38,
+     "height": 0,
+     "name": "Minou",
+     "point": true,
+     "rotation": 0,
+     "type": "apparition_pnj",
+     "visible": true,
+     "width": 0,
+     "x": 624,
+     "y": 656,
+     "properties": [
+      {
+       "name": "pnj",
+       "type": "string",
+       "value": "habitants.minou"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -3326,7 +3443,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 31,
+ "nextobjectid": 39,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

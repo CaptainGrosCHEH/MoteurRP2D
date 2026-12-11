@@ -1,0 +1,6 @@
+{
+  "commandes": [
+    {"message": "Halte ! Contrôle de routine.", "nom": "{pnj}"},
+    {"lua": "habitants.controle"}
+  ]
+}

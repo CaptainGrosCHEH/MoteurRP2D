@@ -102,6 +102,7 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	game.SetNotary(false)
 	game.InitProperties(w, 1)
 	game.InitServices(w)
+	game.InitNPCs(w)
 	l := sim.New(c, w, nil, sim.Options{Log: log})
 	game.SetKicker(ns.Kick)
 	adm := admin.New(admin.Options{Accounts: acc, Store: store, Game: game, Net: ns, Modules: mods,
@@ -111,6 +112,7 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	l.AddSystem(game.FarmSystem())
 	l.AddSystem(game.EffectsSystem())
 	l.AddSystem(game.MonsterSystem())
+	l.AddSystem(game.NPCSystem())
 	l.AddSystem(core.MovementSystem(atlas))
 	l.AddSystem(game.System())
 	l.AddSystem(ns.OutputSystem())
