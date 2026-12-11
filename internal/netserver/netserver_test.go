@@ -54,11 +54,17 @@ type harness struct {
 
 func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	t.Helper()
+	return newHarnessIn(t, "../../monde", modulesActifs...)
+}
+
+// newHarnessIn : monde (cartes, tilesets, événements) pris dans dir.
+func newHarnessIn(t *testing.T, dir string, modulesActifs ...string) *harness {
+	t.Helper()
 	if len(modulesActifs) == 0 {
 		modulesActifs = []string{"base"}
 	}
 	log := slog.New(slog.NewTextHandler(testLogOut, nil))
-	atlas, _, err := tilemap.LoadDir("../../monde/cartes")
+	atlas, _, err := tilemap.LoadDir(filepath.Join(dir, "cartes"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +80,7 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 		t.Fatal(err)
 	}
 	t.Cleanup(mods.Close)
-	lib, err := events.LoadDir("../../monde/evenements", atlas, mods)
+	lib, err := events.LoadDir(filepath.Join(dir, "evenements"), atlas, mods)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +96,7 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	pub := publicapi.New(publicapi.Options{Config: apiCfg, Version: "test", Started: time.Now()})
 	ns, err := netserver.New(netserver.Config{
 		Game:     game,
-		StartMap: "village", StartPoint: "depart", ResourcesDir: "../../monde",
+		StartMap: "village", StartPoint: "depart", ResourcesDir: dir,
 		Client:    fstest.MapFS{"index.html": {Data: []byte("<html>client</html>")}},
 		SendEvery: 1, PlayerSpeed: 4, MaxCharacters: 2, Public: pub.Handler(),
 	}, atlas, acc, log)
@@ -107,6 +113,7 @@ func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	game.InitProperties(w, 1)
 	game.InitServices(w)
 	game.InitNPCs(w)
+	game.SetCreatorHistory(filepath.Join(t.TempDir(), "historique"))
 	l := sim.New(c, w, nil, sim.Options{Log: log})
 	game.SetKicker(ns.Kick)
 	adm := admin.New(admin.Options{Accounts: acc, Store: store, Game: game, Net: ns, Modules: mods,

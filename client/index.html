@@ -76,6 +76,7 @@
       <button data-action="artisanat" title="Artisanat">🔨<span class="libelle">Artisanat</span><kbd></kbd></button>
       <button data-action="societe" title="Société">👥<span class="libelle">Société</span><kbd></kbd></button>
       <button data-action="carte" title="Mini-carte">🗺️<span class="libelle">Carte</span><kbd></kbd></button>
+      <button data-action="createur" title="Mode créateur" hidden>🏗️<span class="libelle">Créateur</span><kbd></kbd></button>
       <button data-action="options" title="Options">⚙️<span class="libelle">Options</span><kbd></kbd></button>
       <button data-action="aide" title="Aide">❔<span class="libelle">Aide</span><kbd></kbd></button>
     </nav>
@@ -87,6 +88,11 @@
 
     <div id="actions" aria-label="Actions possibles"></div>
     <div id="mode-pose" hidden></div>
+
+    <section id="createur" hidden aria-label="Mode créateur">
+      <header><h2 id="createur-titre">Créateur</h2><button id="createur-fermer" aria-label="Quitter le mode créateur">✕</button></header>
+      <div id="createur-contenu"></div>
+    </section>
 
     <section id="dialogue" hidden role="dialog" aria-live="polite">
       <div id="dialogue-nom"></div>

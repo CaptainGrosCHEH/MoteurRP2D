@@ -116,6 +116,8 @@ func (s *Server) apply(ctx *sim.Context, c command) {
 				game.GroupOp(ctx, sess.entity, c.msg)
 			case protocol.TypeGuilde:
 				game.GuildOp(ctx, sess.entity, c.msg)
+			case protocol.TypeCreateur:
+				game.CreatorOp(ctx, sess.entity, c.msg)
 			}
 		}
 		return
@@ -260,7 +262,7 @@ func (s *Server) enter(ctx *sim.Context, sess *session, e ecs.EntityID) {
 	ecs.Add(w, e, core.Connecte{})
 	s.online[e] = sess
 	sess.entity, sess.mapName = e, ""
-	sess.send(protocol.Bienvenue{Type: protocol.TypeBienvenue, Entite: uint64(e), Nom: core.NameOf(w, e)})
+	sess.send(protocol.Bienvenue{Type: protocol.TypeBienvenue, Entite: uint64(e), Nom: core.NameOf(w, e), Role: sess.role})
 	if s.cfg.Game != nil {
 		s.cfg.Game.Join(ctx, e, player{sess})
 		s.cfg.Game.SetRole(e, sess.role)

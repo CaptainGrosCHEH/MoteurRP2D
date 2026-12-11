@@ -136,6 +136,19 @@ En jeu, les modérateurs et administrateurs ont aussi des commandes de discussio
 `/annonce texte`, `/expulser Nom [motif]`, `/muet Nom [minutes] [motif]`,
 `/parole Nom`.
 
+## Mode créateur (en jeu)
+
+Un compte **administrateur** voit dans le jeu un bouton 🏗️ **Créateur** (touche K).
+Il affiche tous les objets de la carte, même invisibles (points, zones, événements),
+et permet de **poser, déplacer, modifier et supprimer** coffres, ressources (arbres,
+filons…), événements, PNJ nommés, postes de travail, points, zones, obstacles et zones
+de monstres, avec un formulaire qui propose les valeurs connues (objets, monstres,
+événements…). Le serveur vérifie tout puis **réécrit le fichier Tiled** de la carte
+(l'ancienne version part dans `historique-cartes/`, à côté de la base) et la recharge
+chez tous les joueurs présents. Les tuiles, les portes et les propriétés se modifient
+toujours dans Tiled. Comme pour l'éditeur de données, pensez à committer les cartes
+modifiées.
+
 ## API publique (pour un site)
 
 Le port du jeu sert aussi, sous `/api/v1/`, une API en **lecture seule** : statut du

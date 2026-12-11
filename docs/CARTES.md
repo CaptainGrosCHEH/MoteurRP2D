@@ -84,6 +84,16 @@ poser dépend du type (réglage `proprietes.tags_autorises`) :
 minuit ; un locataire qui ne peut plus payer perd la location, et ses objets posés
 reviennent dans son sac.
 
+## Modifier les objets depuis le jeu
+
+Le **mode créateur** (administrateurs, bouton 🏗️ ou touche K en jeu) pose, déplace,
+modifie et supprime les objets `coffre`, `ressource`, `evenement`, `apparition_pnj`
+(PNJ nommés `module.id`), `poste`, `point`, `zone`, `obstacle` et `zone_monstres`. Il
+réécrit le fichier `.tmj` comme Tiled le ferait (le reste du fichier est inchangé) et
+archive l'ancienne version dans `historique-cartes/`. Fermez la carte dans Tiled
+avant de l'éditer en jeu (sinon Tiled écrasera les changements en enregistrant), ou
+rechargez-la ensuite dans Tiled.
+
 ## Vérifier ses cartes
 
 ```sh

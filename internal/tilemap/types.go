@@ -265,3 +265,9 @@ func applyClass(def ClassDef, props map[string]any) error {
 	}
 	return nil
 }
+
+// EnumValues renvoie les valeurs d'un type énuméré.
+func EnumValues(name string) []string {
+	e, _ := enumByName(name)
+	return e.Values
+}

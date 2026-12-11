@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -316,6 +317,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	game.InitProperties(world, clk.Day())
 	game.InitServices(world)
 	game.InitNPCs(world)
+	game.SetCreatorHistory(filepath.Join(filepath.Dir(cfg.Persistance.Chemin), "historique-cartes"))
 
 	acctSvc := accounts.New(store, cfg.Comptes.InscriptionLibre)
 	started := time.Now()
