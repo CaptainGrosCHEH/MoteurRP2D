@@ -192,6 +192,12 @@ type PNJ struct {
 	Etape    int     `json:"etape,omitempty"`    // patrouille : lieu visé
 	Pause    float64 `json:"pause,omitempty"`    // secondes avant le prochain déplacement
 	Replique float64 `json:"replique,omitempty"` // secondes avant de pouvoir reparler
+	// Besoins : niveau (0 à 100) de chaque besoin ; Besoin : celui qu'il
+	// est parti combler ; BesoinFin : temps de jeu (ms) où il sera comblé
+	// (0 : pas encore arrivé au lieu).
+	Besoins   map[string]float64 `json:"besoins,omitempty"`
+	Besoin    string             `json:"besoin,omitempty"`
+	BesoinFin int64              `json:"besoin_fin,omitempty"`
 }
 
 // Exploits : compteurs d'un personnage (classements du site).

@@ -28,7 +28,61 @@ type NPCDef struct {
 	Repliques []string `json:"repliques,omitempty"` // dites quand un joueur passe près de lui
 	Vitesse   float64  `json:"vitesse,omitempty"`   // cases par seconde (2,5 par défaut)
 	Emploi    []Slot   `json:"emploi_du_temps,omitempty"`
+	Besoins   []Need   `json:"besoins,omitempty"`
 	Module    string   `json:"-"`
+}
+
+// Need : un besoin d'un PNJ (faim, fatigue, soif…). Son niveau monte de 0 à
+// 100 avec le temps de jeu ; au seuil, le PNJ quitte son emploi du temps pour
+// aller le combler (au lieu, avec l'activité, pendant la durée indiquée).
+// Une activité de l'emploi du temps (dormir…) peut aussi le combler, et un
+// joueur peut le combler en lui offrant un objet portant un tag.
+type Need struct {
+	ID           string  `json:"id"`
+	Nom          string  `json:"nom"`
+	Hausse       float64 `json:"hausse_par_heure"`        // points par heure de jeu
+	Seuil        float64 `json:"seuil,omitempty"`         // 70 par défaut
+	Activite     string  `json:"activite,omitempty"`      // rester (défaut) ou flaner
+	Lieu         string  `json:"lieu,omitempty"`          // point ou zone (vide : lieu d'apparition)
+	DureeHeures  float64 `json:"duree_heures,omitempty"`  // 1 par défaut
+	Replique     string  `json:"replique,omitempty"`      // dite en partant le combler
+	SatisfaitPar string  `json:"satisfait_par,omitempty"` // activité de l'emploi du temps qui le comble
+	Objet        string  `json:"objet_tag,omitempty"`     // tag d'un objet qu'on peut lui offrir
+	Merci        string  `json:"merci,omitempty"`         // dite quand un joueur le comble
+}
+
+// Threshold : seuil d'urgence.
+func (n *Need) Threshold() float64 {
+	if n.Seuil > 0 {
+		return n.Seuil
+	}
+	return 70
+}
+
+// Hours : durée pour le combler.
+func (n *Need) Hours() float64 {
+	if n.DureeHeures > 0 {
+		return n.DureeHeures
+	}
+	return 1
+}
+
+// Activity : activité pendant qu'il le comble.
+func (n *Need) Activity() string {
+	if n.Activite != "" {
+		return n.Activite
+	}
+	return ActStay
+}
+
+// Need renvoie un besoin par identifiant (nil s'il est inconnu).
+func (n *NPCDef) Need(id string) *Need {
+	for i := range n.Besoins {
+		if n.Besoins[i].ID == id {
+			return &n.Besoins[i]
+		}
+	}
+	return nil
 }
 
 // Slot : une plage de l'emploi du temps (heures de jeu, de « de » inclus à
@@ -109,6 +163,30 @@ func LoadNPCs(module, dir string) ([]*NPCDef, error) {
 				errs = append(errs, fmt.Errorf("%s, plage %d : une patrouille demande au moins deux lieux", where, j+1))
 				bad = true
 			}
+		}
+		needs := map[string]bool{}
+		for _, b := range n.Besoins {
+			switch {
+			case !itemID.MatchString(b.ID) || needs[b.ID]:
+				errs = append(errs, fmt.Errorf("%s, besoin %q : identifiant invalide ou en double", where, b.ID))
+				bad = true
+			case b.Nom == "" || b.Hausse <= 0:
+				errs = append(errs, fmt.Errorf("%s, besoin %q : nom et hausse_par_heure (positive) sont obligatoires", where, b.ID))
+				bad = true
+			case b.Seuil < 0 || b.Seuil > 100 || b.DureeHeures < 0:
+				errs = append(errs, fmt.Errorf("%s, besoin %q : seuil de 0 à 100, durée positive", where, b.ID))
+				bad = true
+			case b.Activite != "" && b.Activite != ActStay && b.Activite != ActWander:
+				errs = append(errs, fmt.Errorf("%s, besoin %q : activité rester ou flaner", where, b.ID))
+				bad = true
+			case b.SatisfaitPar != "" && !activities[b.SatisfaitPar]:
+				errs = append(errs, fmt.Errorf("%s, besoin %q : satisfait_par %q n'est pas une activité", where, b.ID, b.SatisfaitPar))
+				bad = true
+			case b.Objet != "" && !tagRe.MatchString(b.Objet):
+				errs = append(errs, fmt.Errorf("%s, besoin %q : tag %q invalide", where, b.ID, b.Objet))
+				bad = true
+			}
+			needs[b.ID] = true
 		}
 		if bad {
 			continue

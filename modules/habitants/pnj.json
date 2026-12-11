@@ -18,6 +18,13 @@
         {"de": 14, "a": 19, "activite": "rester", "lieu": "devant_forge"},
         {"de": 19, "a": 22, "activite": "flaner", "lieu": "place du village"},
         {"de": 22, "a": 7, "activite": "dormir", "lieu": "sortie_maison", "replique": "Bonne nuit, tout le monde."}
+      ],
+      "besoins": [
+        {"id": "faim", "nom": "Faim", "hausse_par_heure": 6, "seuil": 75, "activite": "flaner", "lieu": "place du village",
+         "duree_heures": 1, "replique": "J'ai l'estomac dans les talons, je vais manger un morceau.",
+         "objet_tag": "nourriture", "merci": "Oh, merci ! Ça tombe bien, je mourais de faim."},
+        {"id": "fatigue", "nom": "Fatigue", "hausse_par_heure": 4, "seuil": 95, "activite": "rester", "lieu": "sortie_maison",
+         "duree_heures": 2, "satisfait_par": "dormir", "replique": "Je n'en peux plus, je rentre souffler un peu."}
       ]
     },
     {
@@ -30,6 +37,11 @@
       "emploi_du_temps": [
         {"de": 6, "a": 22, "activite": "patrouiller", "lieux": ["ronde_nord", "ronde_est", "ronde_sud", "ronde_ouest"]},
         {"de": 22, "a": 6, "activite": "rester", "lieu": "place du village", "replique": "Je prends la garde de nuit."}
+      ],
+      "besoins": [
+        {"id": "soif", "nom": "Soif", "hausse_par_heure": 5, "seuil": 80, "activite": "rester", "lieu": "devant_forge",
+         "duree_heures": 0.5, "replique": "La ronde, ça donne soif. Un saut au puits.", "objet_tag": "fruit",
+         "merci": "Une pomme bien juteuse, merci !"}
       ]
     },
     {
@@ -37,7 +49,11 @@
       "nom": "Minou",
       "apparence": "🐈",
       "vitesse": 3,
-      "repliques": ["Miaou.", "Rrrrr…"]
+      "repliques": ["Miaou.", "Rrrrr…"],
+      "besoins": [
+        {"id": "faim", "nom": "Faim", "hausse_par_heure": 10, "seuil": 90, "activite": "flaner",
+         "duree_heures": 1, "replique": "Miaou ! Miaou !", "objet_tag": "viande", "merci": "Rrrrr… rrrrr…"}
+      ]
     }
   ]
 }

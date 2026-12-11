@@ -92,6 +92,7 @@ func newHarnessIn(t *testing.T, dir string, modulesActifs ...string) *harness {
 	game.SetModules(mods)
 	ledger := economy.NewLedger(1)
 	game.SetEconomy(ledger, 200)
+	mods.SetLedger(ledger)
 	game.SetCharacters(gameplay.DefaultBaseStats, 4)
 	game.SetCombat(gameplay.CombatRules{Cooldown: 0.3, BaseDmg: 2, LossPct: 10, Respawn: events.Destination{Carte: "village", Point: "depart"}})
 	apiCfg := config.Default().API

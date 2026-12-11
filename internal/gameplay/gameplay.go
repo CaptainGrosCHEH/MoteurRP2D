@@ -245,6 +245,7 @@ func (e *Engine) Available(w *ecs.World, id ecs.EntityID) []protocol.Action {
 		list = append(list, protocol.Action{ID: ActionTalk, Libelle: "Parler à " + core.NameOf(w, other),
 			Cible: "entite:" + strconv.FormatUint(uint64(other), 10)})
 	})
+	list = append(list, e.offerActions(w, id, pos)...)
 	list = append(list, e.shopActions(w, id, pos)...)
 	list = append(list, e.placedStations(w, id, pos)...)
 	list = append(list, e.farmActions(w, id, pos)...)
@@ -309,6 +310,11 @@ func (e *Engine) Act(ctx *sim.Context, id ecs.EntityID, action, target string) {
 	}
 	if gid := parseEntity(target, "entite:"); action == ActionPickUp && ecs.Has[core.AuSol](ctx.World, gid) {
 		e.pickUpGround(ctx, id, gid)
+		e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
+		return
+	}
+	if action == ActionOffer {
+		e.offer(ctx, id, target)
 		e.publish(ctx, bus.ActionDone, bus.Data{"entite": uint64(id), "action": action, "cible": target})
 		return
 	}
@@ -450,6 +456,11 @@ func (v env) Memory(scope string) *core.Memoire {
 }
 
 func (v env) Sky() (string, string) { return SkyNow(v.ctx.World) }
+
+func (v env) NPCNeed(need string) (float64, bool) {
+	n := NPCNeed(v.ctx.World, v.npc, need)
+	return n, n >= 0
+}
 
 func (v env) HasPermit(permit string) bool {
 	return core.HasPermit(v.ctx.World, v.id, permit, v.ctx.Clock.Day())

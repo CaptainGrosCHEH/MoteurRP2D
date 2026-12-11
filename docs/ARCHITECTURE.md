@@ -156,7 +156,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
 | 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (PR #25) |
 | 10 | Bots Ollama (optionnel) | **annulé** (décision du 11/12/2026) |
-| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (PR #29), 11e donjons (PR #30), 11f saisons et météo (PR #31), 11g identité et permis (branche `etape-11g-identite-permis`) ; à venir : 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
+| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (PR #29), 11e donjons (PR #30), 11f saisons et météo (PR #31), 11g identité et permis (PR #32), 11h besoins des PNJ (branche `etape-11h-besoins-pnj`) ; à venir : 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
 
 ### Étape 1 — ce qui existe
 
@@ -831,6 +831,18 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   Lua `jeu.permis`, `jeu.donner_permis`, `jeu.retirer_permis` (retrait par un
   administrateur depuis la console). Événement `permis_delivre`.
 
+### Étape 11h — ce qui existe (besoins des PNJ)
+
+- `besoins` des PNJ nommés (`pnj.json`) : niveau 0 → 100 qui monte avec le temps de
+  jeu ; au seuil, le PNJ quitte son emploi du temps pour aller le combler (lieu,
+  activité, durée), puis y revient. Le sommeil passe avant ; une activité de l'emploi
+  du temps peut combler un besoin (`satisfait_par` : dormir repose).
+- Les joueurs peuvent combler un besoin en offrant un objet du bon tag (action
+  `offrir`). Événement `pnj_besoin`, condition de dialogue `besoin`, Lua `jeu.besoin`.
+- Contenu : Bertrand a faim (nourriture ; il glisse deux pièces de pourboire,
+  `hooks.lua`) et se fatigue, Odon a soif (fruit), Minou réclame de la viande.
+- Administration : colonne « Besoins » et besoin en cours dans l'onglet PNJ.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - ~~Météo et saisons~~ : fait à l'étape 11f.
@@ -985,6 +997,10 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
 - 2026-12-11 — Bots Ollama (étape 10) annulés. Étape 11 : toutes les tâches
   reportées, découpées en 11a à 11j (une PR chacune).
+- 2026-12-11 — Besoins des PNJ 11h : quelques besoins déclarés par PNJ plutôt
+  qu'un modèle complet (faim, soif, sommeil pour tous) ; ils interrompent l'emploi du
+  temps mais jamais le sommeil, et les joueurs peuvent les combler (lien social simple
+  avec les habitants). Pas d'économie du PNJ (il ne paie pas son repas).
 - 2026-12-11 — Identité et permis 11g : le registre fait foi (comme pour les actes) ;
   porter la copie n'est pas exigé, ce qui évite qu'un sac plein ou un vol retire un
   droit. Se défendre contre un gibier protégé reste permis. Retrait d'un permis par la

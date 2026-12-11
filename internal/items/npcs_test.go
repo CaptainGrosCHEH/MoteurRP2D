@@ -3,6 +3,7 @@ package items
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -44,5 +45,22 @@ func TestLoadNPCs(t *testing.T) {
 		if _, err := LoadNPCs("m", write(bad)); err == nil {
 			t.Errorf("accepté à tort : %s", bad)
 		}
+	}
+}
+
+func TestNPCNeedsValidation(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "pnj.json"), []byte(`{"pnj": [
+		{"id": "ok", "nom": "Ok", "apparence": "🙂", "besoins": [{"id": "faim", "nom": "Faim", "hausse_par_heure": 5, "objet_tag": "nourriture"}]},
+		{"id": "sans_hausse", "nom": "A", "apparence": "🙂", "besoins": [{"id": "faim", "nom": "Faim"}]},
+		{"id": "patrouille", "nom": "B", "apparence": "🙂", "besoins": [{"id": "x", "nom": "X", "hausse_par_heure": 1, "activite": "patrouiller"}]},
+		{"id": "seuil", "nom": "C", "apparence": "🙂", "besoins": [{"id": "x", "nom": "X", "hausse_par_heure": 1, "seuil": 150}]},
+		{"id": "doublon", "nom": "D", "apparence": "🙂", "besoins": [{"id": "x", "nom": "X", "hausse_par_heure": 1}, {"id": "x", "nom": "X", "hausse_par_heure": 1}]}]}`), 0o644)
+	n, err := LoadNPCs("m", dir)
+	if len(n) != 1 || n[0].Need("faim").Threshold() != 70 || n[0].Need("faim").Hours() != 1 || n[0].Need("faim").Activity() != ActStay {
+		t.Fatalf("%+v", n)
+	}
+	if err == nil || strings.Count(err.Error(), "besoin") != 4 {
+		t.Fatalf("%v", err)
 	}
 }

@@ -70,8 +70,11 @@ func TestNamedNPCSchedule(t *testing.T) {
 		t.Fatal("Odon devrait patrouiller")
 	}
 
-	for range 340 { // → 3 h du matin
+	for range 340 { // → 3 h du matin (Odon n'a pas soif : il garde la place)
 		loop.Step()
+		if p := ecs.Get[core.PNJ](w, odon); p.Besoins != nil {
+			p.Besoins["soif"] = 0
+		}
 	}
 	if h, _ := c.TimeOfDay(); h != 3 {
 		t.Fatalf("heure %d", h)

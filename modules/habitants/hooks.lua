@@ -25,3 +25,14 @@ jeu.on("pnj_activite", function(d)
     jeu.journal("Odon prend la garde de nuit sur la place.")
   end
 end)
+
+-- Besoins des PNJ : un joueur qui nourrit Bertrand reçoit un petit
+-- pourboire, et le journal garde trace des besoins devenus urgents.
+jeu.on("pnj_besoin", function(d)
+  if d.etat == "comble" and d.par ~= 0 and d.pnj == "habitants.bertrand" then
+    jeu.crediter(d.par, 2, "pourboire de Bertrand")
+    jeu.notifier(d.par, "Bertrand vous glisse deux pièces.")
+  elseif d.etat == "urgent" then
+    jeu.journal(d.nom .. " part combler : " .. d.besoin)
+  end
+end)

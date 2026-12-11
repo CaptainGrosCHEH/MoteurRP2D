@@ -259,7 +259,7 @@ const ONGLETS = {
   async pnj() {
     const [{ vivants, definitions, heure, minute }, joueurs, { modules }] = await Promise.all([
       api("GET", "/api/pnj"), api("GET", "/api/joueurs"), api("GET", "/api/modules")]);
-    const t = el("table", {}, el("tr", {}, ...["PNJ", "Définition", "Position", "Activité", ""].map((h) => el("th", { textContent: h }))));
+    const t = el("table", {}, el("tr", {}, ...["PNJ", "Définition", "Position", "Activité", "Besoins", ""].map((h) => el("th", { textContent: h }))));
     for (const p of vivants) {
       const actions = el("div", { className: "actions" });
       const bouton = (texte, fn) => {
@@ -276,7 +276,8 @@ const ONGLETS = {
         el("td", { textContent: p.nom }),
         el("td", { textContent: p.connu ? p.def : `${p.def} (module inactif)` }),
         el("td", { textContent: `${p.carte} (${Math.floor(p.x)} ; ${Math.floor(p.y)})` }),
-        el("td", { textContent: p.lieu ? `${p.activite} — ${p.lieu}` : p.activite }),
+        el("td", { textContent: (p.besoin ? `⚠ ${p.besoin} : ` : "") + (p.lieu ? `${p.activite} — ${p.lieu}` : p.activite) }),
+        el("td", { textContent: Object.entries(p.besoins || {}).map(([k, v]) => `${k} ${v}`).join(" · ") || "—" }),
         el("td", {}, actions)));
     }
     const sansCarte = definitions.filter((d) => !vivants.some((v) => v.def === d.id));

@@ -124,6 +124,28 @@ func installAPI(mod *Module, subs *[]pendingSub) {
 		L.Push(lua.LString(sky.Meteo))
 		return 1
 	})
+	// jeu.besoin(pnj, besoin[, valeur]) -> niveau (0 à 100) d'un besoin d'un
+	// PNJ nommé, nil s'il ne l'a pas ; avec une valeur, le fixe d'abord.
+	set("besoin", func(L *lua.LState) int {
+		p := ecs.Get[core.PNJ](world(), entity(1))
+		need := L.CheckString(2)
+		if p == nil || p.Besoins == nil {
+			L.Push(lua.LNil)
+			return 1
+		}
+		v, ok := p.Besoins[need]
+		if !ok {
+			L.Push(lua.LNil)
+			return 1
+		}
+		if L.GetTop() >= 3 {
+			v = min(max(float64(L.CheckNumber(3)), 0), 100)
+			p.Besoins[need] = v
+			mod.ctx.RequestSave()
+		}
+		L.Push(lua.LNumber(v))
+		return 1
+	})
 	// jeu.permis(entite, permis) -> vrai si le personnage a ce permis en
 	// vigueur au registre (« identite » : sa pièce d'identité).
 	set("permis", func(L *lua.LState) int {

@@ -124,6 +124,9 @@ type Condition struct {
 	Objet string `json:"objet,omitempty"`
 	// Tag : le personnage a un objet portant ce tag (sac ou équipement).
 	Tag string `json:"tag,omitempty"`
+	// Besoin : niveau (0 à 100) d'un besoin du PNJ à qui l'on parle, comparé
+	// à Min et Max (faux hors d'un dialogue de PNJ).
+	Besoin string `json:"besoin,omitempty"`
 	// Permis : le personnage a ce permis en vigueur au registre
 	// (« module.id », ou « identite » pour la pièce d'identité).
 	Permis string `json:"permis,omitempty"`
@@ -441,6 +444,12 @@ func validateCondition(c *Condition, reg LuaRegistry) error {
 	if c.Permis != "" {
 		n++
 	}
+	if c.Besoin != "" {
+		n++
+		if c.Min == nil && c.Max == nil {
+			return errors.New("condition sur besoin sans « min » ni « max »")
+		}
+	}
 	luaMissing := false
 	if c.Lua != "" {
 		n++
@@ -474,7 +483,7 @@ func validateCondition(c *Condition, reg LuaRegistry) error {
 		}
 	}
 	if n != 1 {
-		return errors.New("une condition porte sur exactement un critère : interrupteur, variable, periode, saison, meteo, objet, tag, argent, permis ou lua")
+		return errors.New("une condition porte sur exactement un critère : interrupteur, variable, periode, saison, meteo, objet, tag, argent, permis, besoin ou lua")
 	}
 	if c.Portee != "" && c.Portee != ScopeCharacter && c.Portee != ScopeWorld {
 		return fmt.Errorf("portee %q inconnue", c.Portee)

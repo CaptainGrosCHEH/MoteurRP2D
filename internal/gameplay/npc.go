@@ -250,6 +250,10 @@ func (e *Engine) NPCSystem() sim.System {
 				}
 				e.publish(ctx, EventNPCActivity, bus.Data{"pnj": def.ID, "nom": def.Nom, "activite": activity, "lieu": lieu})
 			}
+			// Un besoin urgent passe avant l'emploi du temps.
+			if na, nl, ok := e.needsTick(ctx, id, p, def, activity, t); ok {
+				activity, lieu = na, nl
+			}
 
 			// Répliques quand un joueur passe près de lui.
 			p.Replique = math.Max(0, p.Replique-dt)
@@ -294,6 +298,7 @@ func (e *Engine) NPCSystem() sim.System {
 					return
 				}
 			}
+			arrivedForNeed(ctx.Clock.GameTimeMs(), p, def)
 			switch activity {
 			case items.ActWander:
 				// Un pas au hasard autour du lieu.
@@ -319,15 +324,17 @@ func (e *Engine) NPCSystem() sim.System {
 
 // NPCInfo : un PNJ nommé, vu par l'administration.
 type NPCInfo struct {
-	ID       ecs.EntityID `json:"entite"`
-	Def      string       `json:"def"`
-	Nom      string       `json:"nom"`
-	Carte    string       `json:"carte"`
-	X        float64      `json:"x"`
-	Y        float64      `json:"y"`
-	Activite string       `json:"activite"`
-	Lieu     string       `json:"lieu"`
-	Connu    bool         `json:"connu"` // définition chargée
+	ID       ecs.EntityID   `json:"entite"`
+	Def      string         `json:"def"`
+	Nom      string         `json:"nom"`
+	Carte    string         `json:"carte"`
+	X        float64        `json:"x"`
+	Y        float64        `json:"y"`
+	Activite string         `json:"activite"`
+	Lieu     string         `json:"lieu"`
+	Connu    bool           `json:"connu"`             // définition chargée
+	Besoins  map[string]int `json:"besoins,omitempty"` // niveau de chaque besoin (0 à 100)
+	Besoin   string         `json:"besoin,omitempty"`  // besoin qu'il est parti combler
 }
 
 // NPCs : PNJ nommés du monde (à appeler dans la boucle).
@@ -347,6 +354,15 @@ func (e *Engine) NPCs(ctx *sim.Context) []NPCInfo {
 				if s.Activite == items.ActPatrol {
 					info.Lieu = strings.Join(s.Lieux, " → ")
 				}
+			}
+			if n := def.Need(p.Besoin); n != nil {
+				info.Besoin, info.Activite, info.Lieu = n.Nom, n.Activity(), n.Lieu
+			}
+		}
+		if len(p.Besoins) > 0 {
+			info.Besoins = map[string]int{}
+			for k, v := range p.Besoins {
+				info.Besoins[k] = int(math.Round(v))
 			}
 		}
 		list = append(list, info)
