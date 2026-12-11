@@ -1,0 +1,14 @@
+{
+  "commandes": [
+    {"message": "Bertrand, forgeron du village. Qu'est-ce qui vous amène ?", "nom": "{pnj}"},
+    {"choix": "Demander :", "nom": "{pnj}", "options": [
+      {"texte": "Sur quoi travaillez-vous ?", "commandes": [
+        {"lua": "habitants.travail"}
+      ]},
+      {"texte": "Où vous trouver ?", "commandes": [
+        {"message": "À la forge le matin et l'après-midi, sur la place à midi et le soir. La nuit, je dors !", "nom": "{pnj}"}
+      ]},
+      {"texte": "Rien, merci.", "commandes": []}
+    ]}
+  ]
+}

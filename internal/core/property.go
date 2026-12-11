@@ -166,3 +166,15 @@ type Muet struct {
 	Motif  string `json:"motif,omitempty"`
 	Par    string `json:"par,omitempty"`
 }
+
+// PNJ : un personnage non joueur nommé (défini par un module), apparu à un
+// objet « apparition_pnj ».
+type PNJ struct {
+	Def      string  `json:"def"` // identifiant (« village.forgeron »)
+	Carte    string  `json:"carte"`
+	Objet    int     `json:"objet"`              // objet Tiled d'apparition
+	Plage    int     `json:"plage"`              // plage d'emploi du temps en cours (-1 : aucune)
+	Etape    int     `json:"etape,omitempty"`    // patrouille : lieu visé
+	Pause    float64 `json:"pause,omitempty"`    // secondes avant le prochain déplacement
+	Replique float64 `json:"replique,omitempty"` // secondes avant de pouvoir reparler
+}

@@ -256,6 +256,45 @@ const ONGLETS = {
     await editeur.ouvrir($("donnees-menu"), $("donnees-zone"));
   },
 
+  async pnj() {
+    const [{ vivants, definitions, heure, minute }, joueurs, { modules }] = await Promise.all([
+      api("GET", "/api/pnj"), api("GET", "/api/joueurs"), api("GET", "/api/modules")]);
+    const t = el("table", {}, el("tr", {}, ...["PNJ", "Définition", "Position", "Activité", ""].map((h) => el("th", { textContent: h }))));
+    for (const p of vivants) {
+      const actions = el("div", { className: "actions" });
+      const bouton = (texte, fn) => {
+        const b = el("button", { className: "petit secondaire", textContent: texte });
+        b.onclick = fn;
+        actions.append(b);
+      };
+      bouton("Faire parler", async () => {
+        const v = await demander(`Faire parler ${p.nom}`, [{ nom: "texte", libelle: "Réplique (entendue par les joueurs proches)" }]);
+        if (v) agir("POST", `/api/pnj/${p.entite}/dire`, v, `${p.nom} a parlé.`);
+      });
+      bouton("Ramener", () => agir("POST", `/api/pnj/${p.entite}/reinitialiser`, {}, `${p.nom} est revenu à son lieu d'apparition.`));
+      t.append(el("tr", { className: p.activite === "dormir" ? "dort" : "" },
+        el("td", { textContent: p.nom }),
+        el("td", { textContent: p.connu ? p.def : `${p.def} (module inactif)` }),
+        el("td", { textContent: `${p.carte} (${Math.floor(p.x)} ; ${Math.floor(p.y)})` }),
+        el("td", { textContent: p.lieu ? `${p.activite} — ${p.lieu}` : p.activite }),
+        el("td", {}, actions)));
+    }
+    const sansCarte = definitions.filter((d) => !vivants.some((v) => v.def === d.id));
+    $("pnj-liste").replaceChildren(
+      el("p", { className: "note", textContent: `Il est ${heure} h ${String(minute).padStart(2, "0")}. Les PNJ se déclarent dans pnj.json (onglet Données) et se placent sur une carte par un objet « apparition_pnj » (pnj = « module.id »).` }),
+      vivants.length ? t : el("p", { className: "note", textContent: "Aucun PNJ nommé dans le monde." }),
+      ...sansCarte.map((d) => el("p", { className: "erreur", textContent: `⚠ ${d.id} (${d.nom}) n'est placé sur aucune carte.` })),
+    );
+    // Listes de la console (sans perdre le choix en cours).
+    const remplir = (select, valeurs) => {
+      const avant = select.value;
+      select.replaceChildren(...valeurs.map(([v, txt]) => el("option", { value: v, textContent: txt })));
+      if (valeurs.some(([v]) => v === avant)) select.value = avant;
+    };
+    remplir($("lua-module"), [["console", "bac à sable"], ...modules.filter((m) => m.actif).map((m) => [m.id, `module ${m.id}`])]);
+    remplir($("lua-moi"), [["0", "personne (0)"], ...joueurs.map((j) => [String(j.entite), `${j.nom} (${j.entite})`])]);
+  },
+
   async journal() {
     const lignes = await api("GET", "/api/journal?n=300");
     const pre = $("lignes-journal");
@@ -279,7 +318,7 @@ function choisir(nom) {
   for (const s of document.querySelectorAll(".onglet")) s.classList.toggle("actif", s.id === nom);
   rafraichir();
   clearInterval(minuterie);
-  if (["tableau", "joueurs", "discussion", "journal"].includes(nom)) minuterie = setInterval(rafraichir, 5000);
+  if (["tableau", "joueurs", "discussion", "journal", "pnj"].includes(nom)) minuterie = setInterval(rafraichir, 5000);
 }
 
 function montrerConnexion() {
@@ -326,6 +365,25 @@ $("annonce").addEventListener("submit", async (ev) => {
   if (!texte) return;
   await agir("POST", "/api/annonce", { texte }, "Annonce envoyée.");
   $("texte-annonce").value = "";
+});
+
+async function executerLua() {
+  const sortie = $("lua-sortie");
+  try {
+    const r = await api("POST", "/api/lua", { module: $("lua-module").value, code: $("lua-code").value, entite: Number($("lua-moi").value) });
+    const bloc = el("div", {}, el("div", { className: "note", textContent: `› ${$("lua-module").value} — ${r.duree}` }));
+    for (const l of r.sortie ?? []) bloc.append(el("div", { textContent: l }));
+    if (r.erreur) bloc.append(el("div", { className: "erreur", textContent: r.erreur }));
+    else if (r.resultat) bloc.append(el("div", { className: "resultat", textContent: "= " + r.resultat }));
+    sortie.append(bloc);
+    sortie.scrollTop = sortie.scrollHeight;
+  } catch (e) {
+    message(e.message, true);
+  }
+}
+$("console-lua").addEventListener("submit", (ev) => { ev.preventDefault(); executerLua(); });
+$("lua-code").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); executerLua(); }
 });
 
 const editeur = new Editeur(api, message, demander);

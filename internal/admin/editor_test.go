@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -85,6 +86,21 @@ func TestDataEditor(t *testing.T) {
 	}
 	content := v["contenu"].(map[string]any)
 	objets := content["objets"].([]any)
+
+	// L'ordre des clés du fichier est gardé à la lecture (la page le renvoie
+	// tel quel à l'enregistrement).
+	req, _ := http.NewRequest("GET", ts.URL+"/api/donnees/habitants/pnj", nil)
+	req.Header.Set("X-Admin", "1")
+	resp, err := cl.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if i, j := bytes.Index(raw, []byte(`"id"`)), bytes.Index(raw, []byte(`"apparence"`)); i < 0 || j < i {
+		t.Fatalf("ordre des clés perdu : %s", raw[:min(len(raw), 200)])
+	}
+
 	before := len(objets)
 
 	// Ajout d'un objet valide : écrit, ancienne version archivée, rechargement demandé.
@@ -140,6 +156,14 @@ func TestDataEditor(t *testing.T) {
 	}
 	if code, v := call("GET", "/api/donnees", nil); code != 200 || !strings.Contains(mustJSON(v), `"contes"`) {
 		t.Fatalf("%d %v", code, v)
+	}
+	// PNJ : un lieu d'emploi du temps absent des cartes est signalé.
+	if code, v := call("GET", "/api/donnees/habitants/pnj", nil); code == 200 {
+		pnj := v["contenu"].(map[string]any)
+		pnj["pnj"].([]any)[0].(map[string]any)["emploi_du_temps"] = []any{map[string]any{"de": 1, "a": 2, "activite": "rester", "lieu": "nulle_part"}}
+		if code, v := call("PUT", "/api/donnees/habitants/pnj", map[string]any{"contenu": pnj}); code != 200 || !strings.Contains(fmt.Sprint(v["avertissements"]), "nulle_part") {
+			t.Fatalf("%d %v", code, v)
+		}
 	}
 }
 

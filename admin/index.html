@@ -30,6 +30,7 @@
         <button data-onglet="economie" class="admin">Économie</button>
         <button data-onglet="modules" class="admin">Modules</button>
         <button data-onglet="donnees" class="admin">Données</button>
+        <button data-onglet="pnj" class="admin">PNJ &amp; Lua</button>
         <button data-onglet="journal" class="admin">Journal</button>
       </nav>
       <span id="qui"></span>
@@ -54,6 +55,20 @@
           <aside id="donnees-menu"></aside>
           <div id="donnees-zone"><p class="note">Choisissez un fichier à gauche.</p></div>
         </div>
+      </section>
+      <section id="pnj" class="onglet">
+        <div id="pnj-liste"></div>
+        <h3>Console Lua</h3>
+        <p class="note">L'extrait s'exécute <strong>dans le monde réel</strong>, avec l'API <code>jeu</code> (1 s au plus). <code>moi</code> vaut le personnage choisi ; <code>print</code> s'affiche ci-dessous ; une expression seule est renvoyée. Dans un module, ses fonctions globales sont appelables.</p>
+        <form id="console-lua">
+          <div class="barre">
+            <label>Interpréteur <select id="lua-module"></select></label>
+            <label>moi = <select id="lua-moi"></select></label>
+            <button type="submit">Exécuter (Ctrl+Entrée)</button>
+          </div>
+          <textarea id="lua-code" class="json lua" spellcheck="false" placeholder="jeu.heure()"></textarea>
+        </form>
+        <pre id="lua-sortie"></pre>
       </section>
       <section id="journal" class="onglet"><pre id="lignes-journal"></pre></section>
     </main>

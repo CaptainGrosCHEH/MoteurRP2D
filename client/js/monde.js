@@ -383,12 +383,14 @@ export class SceneMonde extends Phaser.Scene {
 
   creerEntite(e, x, y) {
     // Monstre : son icône, son nom en rouge.
-    if (e.sprite?.startsWith("monstre:")) {
-      const icone = this.add.text(0, 0, e.sprite.slice(8), {
+    // PNJ nommé à icône (module) : même rendu, nom en jaune pâle.
+    const pnj = e.sprite?.startsWith("pnj:");
+    if (e.sprite?.startsWith("monstre:") || pnj) {
+      const icone = this.add.text(0, 0, e.sprite.slice(pnj ? 4 : 8), {
         fontFamily: "system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif", fontSize: "26px",
       }).setOrigin(0.5, 0.6).setResolution(2);
       const etiquette = this.add.text(0, -18, e.nom ?? "", {
-        fontFamily: "system-ui, sans-serif", fontSize: "10px", color: "#ffb3a8", stroke: "#000000", strokeThickness: 3,
+        fontFamily: "system-ui, sans-serif", fontSize: "10px", color: pnj ? "#ffe9a8" : "#ffb3a8", stroke: "#000000", strokeThickness: 3,
       }).setOrigin(0.5, 1).setResolution(2);
       const conteneur = this.add.container(x, y, [icone, etiquette]);
       this.miniCarte?.ignore(etiquette);

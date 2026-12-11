@@ -1,0 +1,9 @@
+{
+  "id": "habitants",
+  "nom": "Habitants du village",
+  "version": "1.0.0",
+  "description": "Des PNJ nommés avec un emploi du temps : Bertrand le forgeron, Odon le garde et Minou le chat.",
+  "requires": [],
+  "optional": [],
+  "reglages": {}
+}

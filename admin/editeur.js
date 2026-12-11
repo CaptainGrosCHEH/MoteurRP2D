@@ -47,6 +47,12 @@ const SCHEMAS = {
     ["id", "text"], ["nom", "text"], ["objet", "objet"], ["icone", "text"], ["nourriture", "text", "tag de ce qu'il mange"],
     ["produit", "objet"], ["quantite", "num"], ["production_heures", "num"], ["stock_max", "num"],
   ] },
+  pnj: { cle: "pnj", champs: [
+    ["id", "text"], ["nom", "text"], ["apparence", "text", "villageois, notaire, ou un emoji (💂, 🐈…)"], ["variante", "num", "teinte d'un villageois"],
+    ["dialogue", "text", "événement lancé quand on lui parle (vide : muet)"], ["vitesse", "num", "cases/s (2,5 par défaut)"],
+    ["repliques", "json", '["Bonjour !", "Belle journée."] — dites quand un joueur passe à 3 cases'],
+    ["emploi_du_temps", "json", '[{"de": 7, "a": 12, "activite": "rester", "lieu": "devant_forge", "replique": "Au travail !"}, {"de": 22, "a": 7, "activite": "dormir"}] — activités : rester, flaner, patrouiller (lieux: [...]), dormir ; lieu = point ou zone de la carte'],
+  ] },
   module: { champs: [
     ["nom", "text"], ["version", "text"], ["description", "long"], ["requires", "liste", "modules exigés (à éviter)"],
     ["optional", "liste", "modules utilisés s'ils sont présents"], ["reglages", "json", '{"cle": {"type": "nombre", "defaut": 1, "description": "…"}}'],

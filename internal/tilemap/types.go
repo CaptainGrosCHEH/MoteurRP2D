@@ -99,7 +99,7 @@ var Classes = []ClassDef{
 		Name: ClassNPCSpawn, Color: "#ffff00ff",
 		Help: "Apparition de PNJ.",
 		Members: []Member{
-			{Name: "pnj", Type: "string", Default: "", Required: true, Help: "identifiant du type de PNJ"},
+			{Name: "pnj", Type: "string", Default: "", Required: true, Help: "villageois, notaire, ou PNJ nommé d'un module (« module.id », pnj.json)"},
 			{Name: "nombre", Type: "int", Default: 1},
 			{Name: "rayon", Type: "int", Default: 0, Help: "rayon d'apparition, en cases"},
 		},

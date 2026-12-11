@@ -1,0 +1,43 @@
+{
+  "pnj": [
+    {
+      "id": "bertrand",
+      "nom": "Bertrand",
+      "apparence": "villageois",
+      "variante": 3,
+      "dialogue": "bertrand",
+      "vitesse": 2.2,
+      "repliques": [
+        "Le fer, ça se travaille chaud !",
+        "Bien le bonjour !",
+        "Ah, mes pauvres reins…"
+      ],
+      "emploi_du_temps": [
+        {"de": 7, "a": 12, "activite": "rester", "lieu": "devant_forge", "replique": "Allez, au travail !"},
+        {"de": 12, "a": 14, "activite": "flaner", "lieu": "place du village", "replique": "C'est l'heure de la soupe."},
+        {"de": 14, "a": 19, "activite": "rester", "lieu": "devant_forge"},
+        {"de": 19, "a": 22, "activite": "flaner", "lieu": "place du village"},
+        {"de": 22, "a": 7, "activite": "dormir", "lieu": "sortie_maison", "replique": "Bonne nuit, tout le monde."}
+      ]
+    },
+    {
+      "id": "odon",
+      "nom": "Odon",
+      "apparence": "💂",
+      "dialogue": "odon",
+      "vitesse": 2,
+      "repliques": ["Circulez.", "Tout est calme.", "Rien à signaler."],
+      "emploi_du_temps": [
+        {"de": 6, "a": 22, "activite": "patrouiller", "lieux": ["ronde_nord", "ronde_est", "ronde_sud", "ronde_ouest"]},
+        {"de": 22, "a": 6, "activite": "rester", "lieu": "place du village", "replique": "Je prends la garde de nuit."}
+      ]
+    },
+    {
+      "id": "minou",
+      "nom": "Minou",
+      "apparence": "🐈",
+      "vitesse": 3,
+      "repliques": ["Miaou.", "Rrrrr…"]
+    }
+  ]
+}
