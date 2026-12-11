@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
@@ -53,9 +54,10 @@ type Player interface {
 
 // Engine est le moteur de jeu.
 type Engine struct {
-	creatorHistory string          // dossier d'archives des cartes modifiées en jeu
-	npcScan        float64         // secondes avant de rechercher les PNJ à faire apparaître
-	npcWarned      map[string]bool // avertissements déjà journalisés
+	creatorHistory string               // dossier d'archives des cartes modifiées en jeu
+	tileBackups    map[string]time.Time // dernière archive de carte pendant la peinture
+	npcScan        float64              // secondes avant de rechercher les PNJ à faire apparaître
+	npcWarned      map[string]bool      // avertissements déjà journalisés
 	atlas          *tilemap.Atlas
 	lib            *events.Library
 	log            *slog.Logger

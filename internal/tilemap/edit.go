@@ -60,41 +60,50 @@ func ApplyEdit(m *Map, e Edit, backupDir string, check func(nm *Map, id int) err
 	if err != nil {
 		return nil, 0, err
 	}
+	var c func(*Map) error
+	if check != nil {
+		c = func(nm *Map) error { return check(nm, id) }
+	}
+	nm, err := rewrite(m, root, raw, backupDir, c)
+	return nm, id, err
+}
+
+// rewrite écrit le document modifié dans un fichier d'essai, le charge, le
+// vérifie, archive l'ancienne version puis remplace le fichier.
+func rewrite(m *Map, root *omap, raw []byte, backupDir string, check func(*Map) error) (*Map, error) {
 	var buf bytes.Buffer
 	if err := writeOrdered(&buf, root); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	var out bytes.Buffer
 	if err := json.Indent(&out, buf.Bytes(), "", " "); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	out.WriteByte('\n')
-
-	// Essai : la nouvelle version doit se charger.
 	tmp := m.Path + ".essai"
 	if err := os.WriteFile(tmp, out.Bytes(), 0o644); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	defer os.Remove(tmp)
 	nm, _, err := Load(tmp)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	nm.Name, nm.Path = m.Name, m.Path
 	if check != nil {
-		if err := check(nm, id); err != nil {
-			return nil, 0, err
+		if err := check(nm); err != nil {
+			return nil, err
 		}
 	}
 	if backupDir != "" {
 		if err := backup(m.Path, raw, backupDir); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 	}
 	if err := os.Rename(tmp, m.Path); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
-	return nm, id, nil
+	return nm, nil
 }
 
 func backup(path string, raw []byte, dir string) error {

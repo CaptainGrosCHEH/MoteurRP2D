@@ -55,6 +55,7 @@ const (
 	TypeInvitation     = "invitation"
 	TypeEnLigne        = "en_ligne"
 	TypeCarteModifiee  = "carte_modifiee"
+	TypeTuiles         = "tuiles"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -124,6 +125,23 @@ type Createur struct {
 	H          int            `json:"h,omitempty"`
 	Deplacer   bool           `json:"deplacer,omitempty"` // modifier : nouvelle position (et taille)
 	Proprietes map[string]any `json:"proprietes,omitempty"`
+	// peindre : calque, sorte (cases, rectangle, remplissage), cases
+	// [[x, y, tuile]] (cases) ou x, y, w, h et tuile (rectangle,
+	// remplissage) ; tuile = GID Tiled, 0 : effacer
+	Couche string      `json:"couche,omitempty"`
+	Sorte  string      `json:"sorte,omitempty"`
+	Tuiles [][3]uint32 `json:"tuiles,omitempty"`
+	Tuile  uint32      `json:"tuile,omitempty"`
+}
+
+// Tuiles : des tuiles d'une carte ont été repeintes (mode créateur).
+// avant : état précédent, pour annuler (envoyé au peintre seulement).
+type Tuiles struct {
+	Type   string      `json:"type"`
+	Carte  string      `json:"carte"`
+	Couche string      `json:"couche"`
+	Cases  [][3]uint32 `json:"cases"`
+	Avant  [][3]uint32 `json:"avant,omitempty"`
 }
 
 // ObjetCarte : un objet de la carte, vu par le mode créateur (en cases).

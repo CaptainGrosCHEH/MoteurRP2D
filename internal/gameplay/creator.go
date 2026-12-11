@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
@@ -73,6 +74,10 @@ func (e *Engine) CreatorOp(ctx *sim.Context, id ecs.EntityID, msg protocol.Clien
 	}
 	m, ok := e.atlas.Get(pos.Carte)
 	if !ok {
+		return
+	}
+	if op.Op == "peindre" {
+		e.creatorPaint(ctx, id, m, op)
 		return
 	}
 	edit := tilemap.Edit{Op: op.Op, ID: op.Objet, Class: op.Classe, Name: strings.TrimSpace(op.Nom),
@@ -361,5 +366,60 @@ func (e *Engine) creatorSuggestionLists() map[string][]string {
 func (e *Engine) creatorTick(w *ecs.World, id ecs.EntityID, p *player, carte string) {
 	if p.creator && p.creatorMap != carte {
 		e.sendCreator(w, id, false, 0, "", "")
+	}
+}
+
+// tileBackupEvery : au plus une archive de carte par tranche, pendant
+// qu'on peint (chaque coup de pinceau réécrit le fichier).
+const tileBackupEvery = 10 * time.Minute
+
+// creatorPaint peint des tuiles sur un calque de la carte du créateur.
+func (e *Engine) creatorPaint(ctx *sim.Context, id ecs.EntityID, m *tilemap.Map, op *protocol.Createur) {
+	w := ctx.World
+	if len(op.Tuiles) > 4096 {
+		e.sendCreator(w, id, false, 0, "", "trop de cases à la fois")
+		return
+	}
+	p := tilemap.Paint{Layer: op.Couche, Kind: op.Sorte, X: op.X, Y: op.Y, W: op.W, H: op.H, GID: op.Tuile}
+	for _, t := range op.Tuiles {
+		p.Cells = append(p.Cells, tilemap.TileCell{X: int(t[0]), Y: int(t[1]), GID: t[2]})
+	}
+	backup := ""
+	if e.tileBackups == nil {
+		e.tileBackups = map[string]time.Time{}
+	}
+	if time.Since(e.tileBackups[m.Name]) > tileBackupEvery {
+		backup = e.creatorHistory
+	}
+	nm, changed, before, err := tilemap.PaintTiles(m, p, backup)
+	if err != nil {
+		e.sendCreator(w, id, false, 0, "", err.Error())
+		return
+	}
+	if len(changed) == 0 {
+		return
+	}
+	if backup != "" {
+		e.tileBackups[m.Name] = time.Now()
+	}
+	e.atlas.Replace(nm)
+	e.log.Info("mode créateur : tuiles peintes", "par", core.NameOf(w, id), "carte", nm.Name, "calque", op.Couche, "cases", len(changed))
+	e.publish(ctx, EventMapEdited, bus.Data{"carte": nm.Name, "op": "peindre", "calque": op.Couche, "cases": len(changed), "par": core.NameOf(w, id)})
+	pack := func(cs []tilemap.TileCell) [][3]uint32 {
+		out := make([][3]uint32, len(cs))
+		for i, c := range cs {
+			out[i] = [3]uint32{uint32(c.X), uint32(c.Y), c.GID}
+		}
+		return out
+	}
+	msg := protocol.Tuiles{Type: protocol.TypeTuiles, Carte: nm.Name, Couche: op.Couche, Cases: pack(changed)}
+	for _, o := range sortedPlayers(e.players) {
+		if o == id {
+			mine := msg
+			mine.Avant = pack(before)
+			e.players[o].out.Send(mine)
+		} else {
+			e.players[o].out.Send(msg)
+		}
 	}
 }

@@ -35,11 +35,23 @@ export class SceneMonde extends Phaser.Scene {
     this.scale.on("resize", (taille) => placerVoile(taille.width, taille.height));
     this.cameras.main.setZoom(1.5);
 
+    const caseSous = (pointeur) => {
+      const p = this.cameras.main.getWorldPoint(pointeur.x, pointeur.y);
+      return [Math.floor(p.x / this.carte.tw), Math.floor(p.y / this.carte.th)];
+    };
+    // Peinture (mode créateur) : appui, glissé, relâché.
+    this.input.on("pointermove", (pointeur) => {
+      if (!this.carte || !this.surGlisserCase || !pointeur.isDown) return;
+      this.surGlisserCase.glisser(...caseSous(pointeur));
+    });
+    this.input.on("pointerup", () => this.surGlisserCase?.fin());
     this.input.on("pointerdown", (pointeur) => {
       if (!this.carte || !this.connexion) return;
-      const p = this.cameras.main.getWorldPoint(pointeur.x, pointeur.y);
-      const x = Math.floor(p.x / this.carte.tw);
-      const y = Math.floor(p.y / this.carte.th);
+      const [x, y] = caseSous(pointeur);
+      if (this.surGlisserCase) {
+        this.surGlisserCase.debut(x, y);
+        return;
+      }
       this.marqueur(x, y);
       if (this.surClicCase) {
         this.surClicCase(x, y);
@@ -181,7 +193,7 @@ export class SceneMonde extends Phaser.Scene {
       couche.setDepth(-1000 + i);
       if (!donnees.visible || donnees.name.toLowerCase() === "collisions") couche.setVisible(false);
     });
-    this.carte = { nom, tilemap, couches, tw: tilemap.tileWidth, th: tilemap.tileHeight };
+    this.carte = { nom, tilemap, couches, tw: tilemap.tileWidth, th: tilemap.tileHeight, donnees: this.cache.tilemap.get(cle).data };
     this.ressources = new Map();
     this.dessinerProprietes(cle);
     if (this.dernieresRessources) this.appliquerRessources(this.dernieresRessources);
@@ -231,6 +243,60 @@ export class SceneMonde extends Phaser.Scene {
     if (choisi) dessiner(choisi, true, false);
     if (apercu) dessiner(apercu, true, true);
     this.calqueCreateur = g;
+  }
+
+  // Tuiles repeintes (message « tuiles ») : calque affiché et copie en cache.
+  appliquerTuiles(msg) {
+    const donnees = this.cache.tilemap.get(`carte:${msg.carte}`)?.data;
+    const calque = donnees && trouverCalque(donnees.layers, msg.couche);
+    for (const [x, y, g] of msg.cases) {
+      if (calque) calque.data[y * calque.width + x] = g;
+    }
+    if (this.carte?.nom !== msg.carte) return;
+    const couche = this.coucheTuiles(msg.couche);
+    if (!couche) return;
+    for (const [x, y, g] of msg.cases) {
+      if (g) couche.putTileAt(g, x, y);
+      else couche.removeTileAt(x, y);
+    }
+  }
+
+  // Calque de tuiles affiché, par son nom (« groupe/calque »).
+  coucheTuiles(nom) {
+    return this.carte?.couches.find((c) => c.layer.name === nom) ?? null;
+  }
+
+  // Noms des calques de tuiles de la carte affichée.
+  nomsCouches() {
+    return this.carte?.couches.map((c) => c.layer.name) ?? [];
+  }
+
+  // Calque mis en avant pendant la peinture (les calques cachés, comme les
+  // collisions, deviennent visibles en transparence).
+  mettreEnAvant(nom) {
+    for (const c of this.carte?.couches ?? []) {
+      c.creatorVisible ??= c.visible;
+      const actif = c.layer.name === nom;
+      c.setVisible(c.creatorVisible || actif).setAlpha(actif && !c.creatorVisible ? 0.6 : 1);
+    }
+  }
+
+  retablirCouches() {
+    for (const c of this.carte?.couches ?? []) {
+      if (c.creatorVisible !== undefined) c.setVisible(c.creatorVisible).setAlpha(1);
+      delete c.creatorVisible;
+    }
+  }
+
+  // Aperçu d'un rectangle de peinture.
+  apercuRectangle(r) {
+    this.apercuPeinture?.destroy();
+    this.apercuPeinture = null;
+    if (!r || !this.carte) return;
+    const tw = this.carte.tw, th = this.carte.th;
+    this.apercuPeinture = this.add.rectangle(r.x * tw, r.y * th, r.w * tw, r.h * th, 0xffffff, 0.15)
+      .setOrigin(0).setStrokeStyle(2, 0xffffff, 0.9).setDepth(9e4 + 2);
+    this.miniCarte?.ignore(this.apercuPeinture);
   }
 
   // Centre la vue sur une case (le personnage reste suivi ensuite).
@@ -515,4 +581,17 @@ export class SceneMonde extends Phaser.Scene {
     const e = this.dernierEtat?.entites.find((x) => x.id === this.moi);
     return e ? { carte: this.carte?.nom ?? "", x: Math.floor(e.x), y: Math.floor(e.y) } : null;
   }
+}
+
+// Calque de tuiles d'un document Tiled par son nom (« groupe/calque »).
+function trouverCalque(couches, nom, prefixe = "") {
+  for (const c of couches ?? []) {
+    if (c.type === "group") {
+      const t = trouverCalque(c.layers, nom, `${prefixe}${c.name}/`);
+      if (t) return t;
+    } else if (c.type === "tilelayer" && prefixe + c.name === nom) {
+      return c;
+    }
+  }
+  return null;
 }

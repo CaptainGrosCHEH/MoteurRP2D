@@ -50,7 +50,10 @@ type harness struct {
 	mu    sync.Mutex // protège le monde entre la goroutine des ticks et le test
 	stop  chan struct{}
 	done  chan struct{}
+	atlas *tilemap.Atlas
 }
+
+func (h *harness) atlasMap(name string) (*tilemap.Map, bool) { return h.atlas.Get(name) }
 
 func newHarness(t *testing.T, modulesActifs ...string) *harness {
 	t.Helper()
@@ -130,7 +133,7 @@ func newHarnessIn(t *testing.T, dir string, modulesActifs ...string) *harness {
 	l.AddSystem(pub.System())
 
 	mods.SetNotifier(ns)
-	h := &harness{game: game, t: t, net: ns, loop: l, world: w, stop: make(chan struct{}), done: make(chan struct{}), store: store}
+	h := &harness{game: game, t: t, net: ns, loop: l, world: w, stop: make(chan struct{}), done: make(chan struct{}), store: store, atlas: atlas}
 	h.srv = httptest.NewServer(ns.Handler())
 	h.admin = httptest.NewServer(adm.Handler())
 	go func() {
