@@ -92,8 +92,10 @@ func (c *Catalog) All() []*Def {
 
 // Objets du cœur : copies papier des actes officiels.
 const (
-	ItemDeed  = "core.acte_propriete"
-	ItemLease = "core.bail"
+	ItemDeed     = "core.acte_propriete"
+	ItemLease    = "core.bail"
+	ItemIdentity = "core.piece_identite"
+	ItemPermit   = "core.permis"
 )
 
 // CoreDefs : objets fournis par le cœur (toujours présents).
@@ -103,6 +105,10 @@ func CoreDefs() []*Def {
 			Description: "Copie d'un acte du registre de la commune.", Tags: []string{"document", "document:acte_propriete"}},
 		{ID: ItemLease, Nom: "Bail", Icone: "📄", Module: "core", PileMax: 1, Utilisable: true,
 			Description: "Copie d'un contrat de location du registre de la commune.", Tags: []string{"document", "document:bail"}},
+		{ID: ItemIdentity, Nom: "Pièce d'identité", Icone: "🪪", Module: "core", PileMax: 1, Utilisable: true,
+			Description: "Copie d'une pièce d'identité du registre de la commune.", Tags: []string{"document", "document:identite"}},
+		{ID: ItemPermit, Nom: "Permis", Icone: "📃", Module: "core", PileMax: 1, Utilisable: true,
+			Description: "Copie d'un permis du registre de la commune.", Tags: []string{"document", "document:permis"}},
 	}
 }
 

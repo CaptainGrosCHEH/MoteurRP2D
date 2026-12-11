@@ -124,6 +124,48 @@ func installAPI(mod *Module, subs *[]pendingSub) {
 		L.Push(lua.LString(sky.Meteo))
 		return 1
 	})
+	// jeu.permis(entite, permis) -> vrai si le personnage a ce permis en
+	// vigueur au registre (« identite » : sa pièce d'identité).
+	set("permis", func(L *lua.LState) int {
+		L.Push(lua.LBool(core.HasPermit(world(), entity(1), L.CheckString(2), mod.ctx.Clock.Day())))
+		return 1
+	})
+	// jeu.donner_permis(entite, permis[, jours]) -> numéro au registre.
+	// Délivré gratuitement (récompense, quête), sans pièce d'identité exigée ;
+	// jours : durée (celle du permis par défaut, 0 : sans limite).
+	set("donner_permis", func(L *lua.LState) int {
+		w, id, pid := world(), entity(1), L.CheckString(2)
+		def := mod.mgr.Permit(pid)
+		if def == nil {
+			L.ArgError(2, fmt.Sprintf("permis %q inconnu", pid))
+		}
+		if !w.Alive(id) || !ecs.Has[core.Nom](w, id) {
+			L.ArgError(1, "personnage inconnu")
+		}
+		days := int(L.OptNumber(3, lua.LNumber(def.DureeJours)))
+		day := mod.ctx.Clock.Day()
+		d := core.Document{Type: core.DocPermit, Titulaire: id, TitulaireNom: core.NameOf(w, id),
+			Permis: def.ID, PermisNom: def.Nom, Emetteur: "Registre de la commune (" + mod.ID + ")"}
+		if days > 0 {
+			d.Expire = day + int64(days) - 1
+		}
+		num := core.IssuePaper(w, d, day)
+		if inv := ecs.Get[core.Inventaire](w, id); inv != nil {
+			items.AddRef(inv, items.ItemPermit, uint64(num))
+		}
+		mod.ctx.RequestSave()
+		L.Push(lua.LNumber(num))
+		return 1
+	})
+	// jeu.retirer_permis(entite, permis[, motif]) -> nombre de permis retirés.
+	set("retirer_permis", func(L *lua.LState) int {
+		n := core.RevokePermit(world(), entity(1), L.CheckString(2), L.OptString(3, "retiré par l'autorité"), mod.ctx.Clock.Day())
+		if n > 0 {
+			mod.ctx.RequestSave()
+		}
+		L.Push(lua.LNumber(n))
+		return 1
+	})
 	// jeu.nom(entite).
 	set("nom", func(L *lua.LState) int {
 		L.Push(lua.LString(core.NameOf(world(), entity(1))))

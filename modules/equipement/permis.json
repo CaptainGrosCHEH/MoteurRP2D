@@ -1,0 +1,7 @@
+{
+  "permis": [
+    {"id": "armurier", "nom": "Licence d'armurier", "icone": "🛡️",
+     "description": "Autorise à fabriquer boucliers et armures pour soi ou pour la vente.",
+     "prix": 40, "niveau_min": 2}
+  ]
+}

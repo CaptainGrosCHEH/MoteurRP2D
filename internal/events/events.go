@@ -124,6 +124,9 @@ type Condition struct {
 	Objet string `json:"objet,omitempty"`
 	// Tag : le personnage a un objet portant ce tag (sac ou équipement).
 	Tag string `json:"tag,omitempty"`
+	// Permis : le personnage a ce permis en vigueur au registre
+	// (« module.id », ou « identite » pour la pièce d'identité).
+	Permis string `json:"permis,omitempty"`
 	// Argent : le personnage a au moins cette somme.
 	Argent *int `json:"argent,omitempty"`
 	// Lua : condition fournie par un module (« module.nom »), avec ses arguments.
@@ -435,6 +438,9 @@ func validateCondition(c *Condition, reg LuaRegistry) error {
 	if c.Argent != nil {
 		n++
 	}
+	if c.Permis != "" {
+		n++
+	}
 	luaMissing := false
 	if c.Lua != "" {
 		n++
@@ -468,7 +474,7 @@ func validateCondition(c *Condition, reg LuaRegistry) error {
 		}
 	}
 	if n != 1 {
-		return errors.New("une condition porte sur exactement un critère : interrupteur, variable, periode, saison, meteo, objet, tag, argent ou lua")
+		return errors.New("une condition porte sur exactement un critère : interrupteur, variable, periode, saison, meteo, objet, tag, argent, permis ou lua")
 	}
 	if c.Portee != "" && c.Portee != ScopeCharacter && c.Portee != ScopeWorld {
 		return fmt.Errorf("portee %q inconnue", c.Portee)

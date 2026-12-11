@@ -136,6 +136,10 @@ func (e *Engine) harvest(ctx *sim.Context, id ecs.EntityID, m *tilemap.Map, o *t
 		e.notify(id, "Il vous faut "+toolName(cat, tool)+".")
 		return
 	}
+	if why := e.needPermit(w, id, o.Str("permis")); why != "" {
+		e.notify(id, why)
+		return
+	}
 	r := e.resourceState(w, m, o, now, true)
 	if r.Stock <= 0 {
 		left := (r.RepousseA - now + clock.MsPerHour - 1) / clock.MsPerHour
@@ -240,6 +244,9 @@ func (e *Engine) tryCraft(w *ecs.World, id ecs.EntityID, r *items.Recipe) (*core
 	if r.Poste != "" && !e.stationNear(w, id, r.Poste) {
 		return nil, "Il faut travailler près d'un poste adapté (" + toolName(cat, r.Poste) + ")."
 	}
+	if why := e.needPermit(w, id, r.Permis); why != "" {
+		return nil, why
+	}
 	trial := &core.Inventaire{Cases: slices.Clone(inv.Cases)}
 	for _, in := range r.Ingredients {
 		ok := false
@@ -298,6 +305,9 @@ func (e *Engine) recipesMessage(w *ecs.World, id ecs.EntityID) protocol.Recettes
 	for _, r := range e.recipes() {
 		pr := protocol.Recette{ID: r.ID, Nom: r.Nom, Resultat: r.Resultat, Quantite: r.Qty(),
 			Ingredients: []protocol.Ingredient{}, Outils: []protocol.BesoinOutil{}, Poste: r.Poste, PosteOK: true}
+		if r.Permis != "" {
+			pr.Permis, pr.PermisOK = e.permitName(r.Permis), e.needPermit(w, id, r.Permis) == ""
+		}
 		for _, in := range r.Ingredients {
 			have := 0
 			if in.Objet != "" {

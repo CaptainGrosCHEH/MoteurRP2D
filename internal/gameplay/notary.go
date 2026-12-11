@@ -88,10 +88,7 @@ func (e *Engine) issue(ctx *sim.Context, d core.Document, recipients ...ecs.Enti
 	}
 	id := w.NewEntity()
 	ecs.Add(w, id, d)
-	item := items.ItemDeed
-	if d.Type == core.DocLease {
-		item = items.ItemLease
-	}
+	item := paperItem(d.Type)
 	for _, r := range recipients {
 		if r == 0 || !w.Alive(r) {
 			continue
@@ -132,9 +129,10 @@ func (e *Engine) regularize(w *ecs.World, day int64) {
 	deeds, leases := map[ecs.EntityID]bool{}, map[ecs.EntityID]bool{}
 	ecs.Each(w, func(_ ecs.EntityID, d *core.Document) {
 		if d.Statut == core.DocInForce {
-			if d.Type == core.DocDeed {
+			switch d.Type {
+			case core.DocDeed:
 				deeds[d.Propriete] = true
-			} else {
+			case core.DocLease:
 				leases[d.Propriete] = true
 			}
 		}
@@ -163,6 +161,9 @@ func (e *Engine) documentText(w *ecs.World, num ecs.EntityID) string {
 	d := ecs.Get[core.Document](w, num)
 	if d == nil {
 		return fmt.Sprintf("Aucun acte n° %d au registre : ce document est un faux.", num)
+	}
+	if d.Type == core.DocIdentity || d.Type == core.DocPermit {
+		return e.paperText(w, num, d)
 	}
 	var b strings.Builder
 	typ := "propriété"
@@ -204,7 +205,7 @@ func (e *Engine) documentText(w *ecs.World, num ecs.EntityID) string {
 func myDocuments(w *ecs.World, id ecs.EntityID) []ecs.EntityID {
 	var list []ecs.EntityID
 	ecs.Each(w, func(did ecs.EntityID, d *core.Document) {
-		if d.Statut == core.DocInForce && (d.Proprietaire == id || d.Locataire == id) {
+		if d.Statut == core.DocInForce && d.Propriete != 0 && (d.Proprietaire == id || d.Locataire == id) {
 			list = append(list, did)
 		}
 	})
@@ -402,9 +403,9 @@ func (e *Engine) notaryMenu(ctx *sim.Context, id, npc ecs.EntityID) *events.Even
 		options = append(options, events.Option{Texte: "Mes actes et contrats", Commandes: []events.Command{{Choix: "Lequel ?", Nom: who, Options: append(list, back)}}})
 	}
 
-	options = append(options, events.Option{Texte: "Rien, merci"})
+	options = append(options, e.papersMenu(w, id, who, back), events.Option{Texte: "Rien, merci"})
 	return &events.Event{Name: "notaire", Commandes: []events.Command{
-		say("Bonjour {joueur}. Je tiens le registre des biens de la commune."),
+		say("Bonjour {joueur}. Je tiens le registre de la commune : biens, papiers et permis."),
 		{Choix: "Que puis-je faire pour vous ?", Nom: who, Options: options},
 	}}
 }
@@ -422,7 +423,7 @@ func (e *Engine) notaryCommand(ctx *sim.Context, id ecs.EntityID, name string, a
 		return e.documentText(w, did), true
 	case "core.copie":
 		d := ecs.Get[core.Document](w, did)
-		if d == nil || (d.Proprietaire != id && d.Locataire != id) {
+		if d == nil || (d.Titulaire != id && (d.Propriete == 0 || (d.Proprietaire != id && d.Locataire != id))) {
 			return "Je ne peux pas vous remettre cet acte.", true
 		}
 		if e.ledger != nil {
@@ -430,12 +431,8 @@ func (e *Engine) notaryCommand(ctx *sim.Context, id ecs.EntityID, name string, a
 				return fmt.Sprintf("Une copie coûte %d pièces.", copyFee), true
 			}
 		}
-		item := items.ItemDeed
-		if d.Type == core.DocLease {
-			item = items.ItemLease
-		}
 		e.ensureInventory(w, id)
-		if !items.AddRef(ecs.Get[core.Inventaire](w, id), item, uint64(did)) {
+		if !items.AddRef(ecs.Get[core.Inventaire](w, id), paperItem(d.Type), uint64(did)) {
 			if e.ledger != nil {
 				e.ledger.Mint(ctx, id, copyFee, fmt.Sprintf("remboursement de la copie de l'acte n° %d (sac plein)", did))
 			}
@@ -465,6 +462,11 @@ func (e *Engine) notaryCommand(ctx *sim.Context, id ecs.EntityID, name string, a
 			msg += fmt.Sprintf(" Objets du locataire : %d rendus, %d restés sur place.", back, left)
 		}
 		return msg, true
+	case "core.identite":
+		return e.issueIdentity(ctx, id), true
+	case "core.permis":
+		p, _ := args["permis"].(string)
+		return e.issuePermit(ctx, id, p), true
 	case "core.offre_location":
 		pid := ecs.EntityID(argNum(args, "propriete"))
 		p, t := ecs.Get[core.Propriete](w, pid), ecs.Get[core.Titre](w, pid)

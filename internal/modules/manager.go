@@ -63,6 +63,7 @@ type Manager struct {
 	effects    []*items.EffectDef
 	monsters   []*items.MonsterDef
 	spells     []*items.SpellDef
+	permits    []*items.PermitDef
 	npcs       []*items.NPCDef
 	crops      []*items.CropDef
 	animals    []*items.AnimalDef
@@ -116,6 +117,19 @@ func (m *Manager) Spell(id string) *items.SpellDef {
 	for _, s := range m.spells {
 		if s.ID == id {
 			return s
+		}
+	}
+	return nil
+}
+
+// Permits renvoie les permis des modules actifs.
+func (m *Manager) Permits() []*items.PermitDef { return m.permits }
+
+// Permit renvoie un permis par identifiant (nil s'il est inconnu).
+func (m *Manager) Permit(id string) *items.PermitDef {
+	for _, p := range m.permits {
+		if p.ID == id {
+			return p
 		}
 	}
 	return nil
@@ -212,6 +226,11 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
 		}
 		next.spells = append(next.spells, sp...)
+		pe, err := items.LoadPermits(man.ID, man.Dir)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
+		}
+		next.permits = append(next.permits, pe...)
 		mo, w, err := items.LoadMonsters(man.ID, man.Dir, next.catalog)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("module %s : %w", man.ID, err))
@@ -235,6 +254,17 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 	for _, s := range next.spells {
 		if s.Effet != "" && !slices.ContainsFunc(next.effects, func(e *items.EffectDef) bool { return e.ID == s.Effet }) {
 			next.warnings = append(next.warnings, fmt.Sprintf("sort %s : effet %q inconnu (module absent ou désactivé), il sera ignoré", s.ID, s.Effet))
+		}
+	}
+	// Recettes qui exigent un permis inconnu : elles restent impossibles.
+	for _, r := range next.recipes {
+		if r.Permis != "" && !slices.ContainsFunc(next.permits, func(p *items.PermitDef) bool { return p.ID == r.Permis }) {
+			next.warnings = append(next.warnings, fmt.Sprintf("recette %s : permis %q inconnu (module absent ou désactivé), elle est impossible", r.ID, r.Permis))
+		}
+	}
+	for _, x := range next.monsters {
+		if x.Permis != "" && !slices.ContainsFunc(next.permits, func(p *items.PermitDef) bool { return p.ID == x.Permis }) {
+			next.warnings = append(next.warnings, fmt.Sprintf("monstre %s : permis %q inconnu (module absent ou désactivé), personne ne pourra l'attaquer", x.ID, x.Permis))
 		}
 	}
 	// Objets dont l'effet vient d'un module absent : l'effet est ignoré.
@@ -262,6 +292,7 @@ func (m *Manager) Load(active []string, settings map[string]map[string]any) erro
 	m.modules, m.commands, m.conditions, m.catalog = next.modules, next.commands, next.conditions, next.catalog
 	m.recipes, m.warnings = next.recipes, next.warnings
 	m.crops, m.animals, m.effects, m.monsters, m.spells = next.crops, next.animals, next.effects, next.monsters, next.spells
+	m.permits = next.permits
 	m.npcs = next.npcs
 	for _, mod := range m.modules {
 		mod.mgr = m

@@ -30,7 +30,10 @@ type MonsterDef struct {
 	// et défense).
 	Experience int `json:"experience,omitempty"`
 	// Boss : sa chute est annoncée à toute la carte ; il est plus grand.
-	Boss   bool   `json:"boss,omitempty"`
+	Boss bool `json:"boss,omitempty"`
+	// Permis : permis exigé pour l'attaquer (gros gibier) ; se défendre
+	// quand il attaque reste permis.
+	Permis string `json:"permis,omitempty"`
 	Module string `json:"-"`
 }
 

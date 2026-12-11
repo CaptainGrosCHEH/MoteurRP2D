@@ -75,6 +75,7 @@ var Classes = []ClassDef{
 			{Name: "carte_cible", Type: "string", Default: "", Required: true, Help: "nom du fichier de la carte, sans .tmj"},
 			{Name: "point_cible", Type: "string", Default: "", Required: true, Help: "nom d'un objet « point » de la carte cible"},
 			{Name: "niveau_min", Type: "int", Default: 0, Help: "niveau du personnage requis pour passer (entrée de donjon)"},
+			{Name: "permis", Type: "string", Default: "", Help: "permis exigé pour passer (« module.id », ou identite pour la pièce d'identité) ; vide : aucun"},
 		},
 	},
 	{
@@ -135,6 +136,7 @@ var Classes = []ClassDef{
 			{Name: "produit", Type: "string", Default: "", Required: true, Help: "objet obtenu, par exemple artisanat.bois"},
 			{Name: "quantite", Type: "int", Default: 1, Help: "nombre obtenu à chaque récolte"},
 			{Name: "outil", Type: "string", Default: "", Help: "tag de l'outil nécessaire (sac ou équipement), par exemple outil:hache ; vide : à la main"},
+			{Name: "permis", Type: "string", Default: "", Help: "permis exigé pour récolter (« module.id ») ; vide : aucun"},
 			{Name: "stock", Type: "int", Default: 3, Help: "récoltes possibles avant épuisement"},
 			{Name: "repousse_heures", Type: "int", Default: 24, Help: "heures de jeu pour se reconstituer une fois épuisée"},
 			{Name: "action", Type: "string", Default: "Récolter", Help: "verbe du bouton : Couper, Miner, Pêcher…"},
