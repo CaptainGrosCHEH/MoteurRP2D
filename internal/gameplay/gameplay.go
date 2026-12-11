@@ -53,14 +53,15 @@ type Player interface {
 
 // Engine est le moteur de jeu.
 type Engine struct {
-	npcScan   float64         // secondes avant de rechercher les PNJ à faire apparaître
-	npcWarned map[string]bool // avertissements déjà journalisés
-	atlas     *tilemap.Atlas
-	lib       *events.Library
-	log       *slog.Logger
-	bus       *bus.Bus
-	mods      *modules.Manager
-	players   map[ecs.EntityID]*player
+	creatorHistory string          // dossier d'archives des cartes modifiées en jeu
+	npcScan        float64         // secondes avant de rechercher les PNJ à faire apparaître
+	npcWarned      map[string]bool // avertissements déjà journalisés
+	atlas          *tilemap.Atlas
+	lib            *events.Library
+	log            *slog.Logger
+	bus            *bus.Bus
+	mods           *modules.Manager
+	players        map[ecs.EntityID]*player
 
 	bagSize, chestSize int
 	noItems            *items.Catalog // catalogue vide quand aucun module n'est relié
@@ -107,6 +108,8 @@ type player struct {
 	lastGroup     string
 	lastGuild     string
 	lastOnline    string
+	creator       bool         // mode créateur ouvert
+	creatorMap    string       // carte dont les objets ont été envoyés
 	shop          ecs.EntityID // étal ouvert, ou 0
 	lastShop      string
 }
@@ -589,6 +592,7 @@ func (e *Engine) System() sim.System {
 			e.sendRecipes(w, id, p)
 			e.sendCharacter(w, id, p)
 			e.sendResources(w, p, pos.Carte)
+			e.creatorTick(w, id, p, pos.Carte)
 			e.sendShop(w, id, p)
 			e.sendGroup(w, id, p)
 			e.sendGuild(w, id, p)

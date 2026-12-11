@@ -7,22 +7,36 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 )
 
 // Atlas est l'ensemble des cartes du monde, indexées par nom.
 type Atlas struct {
 	Dir  string
+	mu   sync.RWMutex // une carte peut être remplacée (mode créateur)
 	maps map[string]*Map
 }
 
 // Get renvoie une carte par son nom.
 func (a *Atlas) Get(name string) (*Map, bool) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	m, ok := a.maps[name]
 	return m, ok
 }
 
+// Replace remplace une carte déjà connue (rechargée après modification).
+func (a *Atlas) Replace(m *Map) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.maps[m.Name] = m
+}
+
 // Names renvoie les noms des cartes, triés.
 func (a *Atlas) Names() []string {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	names := make([]string, 0, len(a.maps))
 	for n := range a.maps {
 		names = append(names, n)
@@ -32,7 +46,13 @@ func (a *Atlas) Names() []string {
 }
 
 // Len renvoie le nombre de cartes.
-func (a *Atlas) Len() int { return len(a.maps) }
+func (a *Atlas) Len() int {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return len(a.maps)
+}
+
+func timestamp() string { return time.Now().Format("20060102-150405.000") }
 
 // LoadDir charge toutes les cartes .tmj d'un dossier (sous-dossiers
 // compris) et vérifie les liens entre elles (portes). Le nom d'une carte

@@ -1,0 +1,195 @@
+package netserver_test
+
+import (
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/gameplay"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/protocol"
+)
+
+// copyMonde copie cartes, tilesets et événements du dépôt.
+func copyMonde(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	for _, d := range []string{"cartes", "tilesets", "evenements"} {
+		src := filepath.Join("../../monde", d)
+		filepath.WalkDir(src, func(p string, e os.DirEntry, err error) error {
+			if err != nil || e.IsDir() {
+				return err
+			}
+			rel, _ := filepath.Rel(src, p)
+			dst := filepath.Join(root, d, rel)
+			os.MkdirAll(filepath.Dir(dst), 0o755)
+			b, _ := os.ReadFile(p)
+			return os.WriteFile(dst, b, 0o644)
+		})
+	}
+	return root
+}
+
+// creator envoie une opération du mode créateur et attend la réponse.
+func (c *client) creator(op protocol.Createur) map[string]any {
+	c.t.Helper()
+	c.send(protocol.ClientMessage{Type: protocol.TypeCreateur, Createur: &op})
+	return c.next(protocol.TypeCreateur)
+}
+
+func objectNamed(st map[string]any, name string) map[string]any {
+	for _, o := range st["objets"].([]any) {
+		if om := o.(map[string]any); om["nom"] == name {
+			return om
+		}
+	}
+	return nil
+}
+
+func TestCreatorMode(t *testing.T) {
+	dir := copyMonde(t)
+	h := newHarnessIn(t, dir, "base", "artisanat", "bestiaire", "habitants")
+	c, me := h.play("Arthur", "excalibur", "Arthur")
+
+	// Réservé aux administrateurs.
+	c.send(protocol.ClientMessage{Type: protocol.TypeCreateur, Createur: &protocol.Createur{Op: "ouvrir"}})
+	c.notification("réservé aux administrateurs")
+	h.mu.Lock()
+	h.game.SetRole(ecs.EntityID(me), "admin")
+	h.mu.Unlock()
+
+	st := c.creator(protocol.Createur{Op: "ouvrir"})
+	if st["actif"] != true || st["carte"] != "village" || len(st["classes"].([]any)) != 9 || objectNamed(st, "coffre_place") == nil {
+		t.Fatalf("%v", st["classes"])
+	}
+	if sug := st["suggestions"].(map[string]any); len(sug["monstres"].([]any)) == 0 || len(sug["evenements"].([]any)) == 0 {
+		t.Fatalf("%v", sug)
+	}
+	porte := objectNamed(st, "porte maison")
+	if porte["modifiable"] != false {
+		t.Fatalf("les portes restent dans Tiled : %v", porte)
+	}
+
+	// Poser un pommier (ressource) : la carte est rechargée, on peut récolter.
+	st = c.creator(protocol.Createur{Op: "ajouter", Classe: "ressource", Nom: "Pommier", X: 22, Y: 21,
+		Proprietes: map[string]any{"produit": "base.pomme", "icone": "🌳", "stock": 2.0, "action": "Cueillir"}})
+	if st["erreur"] != nil {
+		t.Fatal(st["erreur"])
+	}
+	tree := objectNamed(st, "Pommier")
+	if tree == nil || st["selection"] != tree["id"] {
+		t.Fatalf("%v", st)
+	}
+	if m := c.latest[protocol.TypeCarteModifiee]; m == nil || m["carte"] != "village" {
+		t.Fatal("carte_modifiee non reçue avant la réponse du créateur")
+	}
+	resp, _ := http.Get(h.srv.URL + "/api/cartes/village")
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if !strings.Contains(string(body), "Pommier") {
+		t.Fatal("la carte servie au client n'a pas le pommier")
+	}
+	c.walkTo(me, 22, 20)
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionHarvest, Cible: c.actionsWith(gameplay.ActionHarvest, "Cueillir « Pommier »")})
+	c.notification("+1 Pomme")
+
+	// Refus : données inconnues ; le fichier ne change pas.
+	file := filepath.Join(dir, "cartes", "village.tmj")
+	before, _ := os.ReadFile(file)
+	for _, bad := range []protocol.Createur{
+		{Op: "ajouter", Classe: "evenement", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"script": "inexistant"}},
+		{Op: "ajouter", Classe: "apparition_pnj", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"pnj": "villageois"}},
+		{Op: "ajouter", Classe: "ressource", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"produit": "base.licorne"}},
+		{Op: "ajouter", Classe: "coffre", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"verrouille": true}},
+		{Op: "supprimer", Objet: int(porte["id"].(float64))},
+	} {
+		if st := c.creator(bad); st["erreur"] == nil {
+			t.Errorf("accepté à tort : %+v", bad)
+		}
+	}
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Fatal("un refus a modifié la carte")
+	}
+
+	// Zone de monstres : les lapins apparaissent ; zone supprimée : ils partent.
+	st = c.creator(protocol.Createur{Op: "ajouter", Classe: "zone_monstres", Nom: "Clairière", X: 30, Y: 8, W: 3, H: 3,
+		Proprietes: map[string]any{"monstre": "bestiaire.lapin", "nombre": 2.0}})
+	zone := int(objectNamed(st, "Clairière")["id"].(float64))
+	count := func() int {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		n := 0
+		ecs.Each(h.world, func(_ ecs.EntityID, m *core.Monstre) {
+			if m.Zone == zone {
+				n++
+			}
+		})
+		return n
+	}
+	waitFor(t, func() bool { return count() == 2 }, "lapins de la clairière")
+	st = c.creator(protocol.Createur{Op: "supprimer", Objet: zone})
+	if st["erreur"] != nil || objectNamed(st, "Clairière") != nil {
+		t.Fatalf("%v", st)
+	}
+	if count() != 0 {
+		t.Fatal("monstres d'une zone supprimée restés")
+	}
+
+	// PNJ nommé posé en jeu : il apparaît ; déplacé, puis supprimé.
+	st = c.creator(protocol.Createur{Op: "ajouter", Classe: "apparition_pnj", Nom: "Minou bis", X: 25, Y: 20,
+		Proprietes: map[string]any{"pnj": "habitants.minou"}})
+	spawn := int(objectNamed(st, "Minou bis")["id"].(float64))
+	npcs := func() int {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		n := 0
+		ecs.Each(h.world, func(_ ecs.EntityID, p *core.PNJ) {
+			if p.Objet == spawn {
+				n++
+			}
+		})
+		return n
+	}
+	if npcs() != 1 {
+		t.Fatal("PNJ non apparu")
+	}
+	st = c.creator(protocol.Createur{Op: "modifier", Objet: spawn, Nom: "Minou bis", Deplacer: true, X: 26, Y: 21})
+	if o := objectNamed(st, "Minou bis"); o["x"] != 26.0 || o["y"] != 21.0 {
+		t.Fatalf("%v", o)
+	}
+	c.creator(protocol.Createur{Op: "supprimer", Objet: spawn})
+	if npcs() != 0 {
+		t.Fatal("PNJ d'une apparition supprimée resté")
+	}
+
+	// Coffre posé, rempli à l'ouverture : on ne peut pas le supprimer plein.
+	st = c.creator(protocol.Createur{Op: "ajouter", Classe: "coffre", Nom: "coffre_test", X: 23, Y: 20,
+		Proprietes: map[string]any{"contenu": "base.pomme:2"}})
+	chest := int(objectNamed(st, "coffre_test")["id"].(float64))
+	c.send(protocol.ClientMessage{Type: protocol.TypeAction, Action: gameplay.ActionOpen, Cible: c.actionsWith(gameplay.ActionOpen, "coffre_test")})
+	c.next(protocol.TypeConteneur)
+	if st := c.creator(protocol.Createur{Op: "supprimer", Objet: chest}); !strings.Contains(st["erreur"].(string), "videz-le") {
+		t.Fatalf("%v", st)
+	}
+
+	// Fermer.
+	if st := c.creator(protocol.Createur{Op: "fermer"}); st["actif"] != false {
+		t.Fatalf("%v", st)
+	}
+}
+
+func waitFor(t *testing.T, cond func() bool, what string) {
+	t.Helper()
+	for range 100 {
+		if cond() {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatalf("%s : jamais", what)
+}

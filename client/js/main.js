@@ -8,6 +8,7 @@ import { Inventaire, verbePose, nomCarac, texteEffet, duree } from "./inventaire
 import { Artisanat } from "./artisanat.js";
 import { Commerce } from "./commerce.js";
 import { Societe } from "./societe.js";
+import { Createur } from "./createur.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -123,6 +124,8 @@ $("bouton-discussion").addEventListener("click", () => {
   $("bouton-discussion").classList.remove("non-lu");
   if (ouverte) $("discussion-journal").scrollTop = 1e9;
 });
+const createur = new Createur(scene, (m) => connexion?.send(m), $, afficherMessage);
+createur.surChange = () => majBoutonsMenu();
 scene.iconeObjet = (id) => inventaire.def(id).icone || "▪";
 
 // Mode « poser » : le prochain clic sur la carte choisit la case.
@@ -145,6 +148,7 @@ function modePose(caseSac, def) {
 }
 function quitterModePose() {
   scene.surClicCase = null;
+  createur.appliquerMode();
   $("mode-pose").hidden = true;
   afficherActions(actionsPossibles);
 }
@@ -199,6 +203,9 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   });
   c.on("bienvenue", (msg) => {
     moi = msg;
+    // Mode créateur : bouton pour les administrateurs seulement.
+    $("menu").querySelector('[data-action="createur"]').hidden = msg.role !== "admin";
+    createur.recevoir({ actif: false });
     $("hud-nom").textContent = msg.nom;
     scene.setConnexion(c);
     scene.setMoi(msg.entite);
@@ -237,6 +244,10 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
     if (panneauOuvert === "personnage") rafraichirPersonnage();
   });
   c.on("ressources", (msg) => scene.appliquerRessources(msg));
+  c.on("createur", (msg) => createur.recevoir(msg));
+  c.on("carte_modifiee", (msg) => {
+    scene.rechargerCarte(msg.carte).catch((e) => afficherMessage(`Carte indisponible : ${e.message}`));
+  });
   c.on("parole", (msg) => societe.ajouter(msg));
   c.on("invitation", (msg) => societe.inviter(msg));
   c.on("groupe", (msg) => {
@@ -503,7 +514,7 @@ $("panneau-fermer").addEventListener("click", () => fermerPanneau());
 function majBoutonsMenu() {
   for (const b of document.querySelectorAll("#menu button")) {
     const a = b.dataset.action;
-    b.classList.toggle("actif", a === panneauOuvert || (a === "carte" && scene.miniCarteVoulue));
+    b.classList.toggle("actif", a === panneauOuvert || (a === "carte" && scene.miniCarteVoulue) || (a === "createur" && createur.actif));
     b.querySelector("kbd").textContent = touches.raccourci(a) === "—" ? "" : touches.raccourci(a);
   }
 }
@@ -693,6 +704,9 @@ function executer(action) {
     case "aide":
       ouvrirPanneau(action);
       break;
+    case "createur":
+      if (moi?.role === "admin") createur.basculer();
+      break;
     case "carte":
       scene.basculerMiniCarte();
       majBoutonsMenu();
@@ -778,7 +792,12 @@ window.addEventListener("keydown", (ev) => {
     }
   }
 
-  if (t === TOUCHE_ECHAP && scene.surClicCase) {
+  if (t === TOUCHE_ECHAP && createur.actif && (createur.brouillon || createur.mode !== "choisir") && $("mode-pose").hidden) {
+    ev.preventDefault();
+    createur.annuler();
+    return;
+  }
+  if (t === TOUCHE_ECHAP && !$("mode-pose").hidden) {
     ev.preventDefault();
     quitterModePose();
     return;

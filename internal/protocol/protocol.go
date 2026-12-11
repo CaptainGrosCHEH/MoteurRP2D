@@ -5,7 +5,7 @@
 package protocol
 
 // Version est incrémentée à chaque changement incompatible.
-const Version = 7
+const Version = 8
 
 // Types de messages du client vers le serveur.
 const (
@@ -26,6 +26,7 @@ const (
 	TypeGroupe            = "groupe"   // aussi serveur → client
 	TypeGuilde            = "guilde"   // aussi serveur → client
 	TypeBoutique          = "boutique" // aussi serveur → client
+	TypeCreateur          = "createur" // aussi serveur → client
 )
 
 // Types de messages du serveur vers le client.
@@ -53,6 +54,7 @@ const (
 	TypeParole         = "parole"
 	TypeInvitation     = "invitation"
 	TypeEnLigne        = "en_ligne"
+	TypeCarteModifiee  = "carte_modifiee"
 )
 
 // ClientMessage regroupe tous les champs possibles d'un message client ;
@@ -105,6 +107,79 @@ type ClientMessage struct {
 	A       string `json:"a,omitempty"`
 	Prix    int    `json:"prix,omitempty"`
 	Article int    `json:"article,omitempty"`
+	// createur : opération du mode créateur (administrateurs)
+	Createur *Createur `json:"createur,omitempty"`
+}
+
+// Createur : opération du mode créateur. op : ouvrir, fermer, ajouter,
+// modifier, supprimer. Positions et tailles en cases.
+type Createur struct {
+	Op         string         `json:"op"`
+	Objet      int            `json:"objet,omitempty"`  // modifier, supprimer
+	Classe     string         `json:"classe,omitempty"` // ajouter
+	Nom        string         `json:"nom,omitempty"`
+	X          int            `json:"x,omitempty"`
+	Y          int            `json:"y,omitempty"`
+	W          int            `json:"w,omitempty"`
+	H          int            `json:"h,omitempty"`
+	Deplacer   bool           `json:"deplacer,omitempty"` // modifier : nouvelle position (et taille)
+	Proprietes map[string]any `json:"proprietes,omitempty"`
+}
+
+// ObjetCarte : un objet de la carte, vu par le mode créateur (en cases).
+type ObjetCarte struct {
+	ID         int            `json:"id"`
+	Classe     string         `json:"classe"`
+	Nom        string         `json:"nom"`
+	Forme      string         `json:"forme"` // point, rectangle, ellipse, polygone
+	X          int            `json:"x"`
+	Y          int            `json:"y"`
+	W          int            `json:"w"`
+	H          int            `json:"h"`
+	Proprietes map[string]any `json:"proprietes"`
+	Modifiable bool           `json:"modifiable"`
+}
+
+// MembreClasse : une propriété d'une classe d'objet.
+type MembreClasse struct {
+	Nom         string   `json:"nom"`
+	Type        string   `json:"type"` // string, int, float, bool
+	Valeurs     []string `json:"valeurs,omitempty"`
+	Defaut      any      `json:"defaut"`
+	Obligatoire bool     `json:"obligatoire,omitempty"`
+	Aide        string   `json:"aide,omitempty"`
+	Suggestions string   `json:"suggestions,omitempty"` // clé de CreateurEtat.Suggestions
+}
+
+// ClasseCarte : une classe d'objet que le créateur peut poser.
+type ClasseCarte struct {
+	Nom            string         `json:"nom"`
+	Aide           string         `json:"aide"`
+	Couleur        string         `json:"couleur"` // #RRGGBB
+	NomObligatoire bool           `json:"nom_obligatoire"`
+	Point          bool           `json:"point"` // posée comme un point
+	Membres        []MembreClasse `json:"membres"`
+}
+
+// CreateurEtat : objets de la carte pour le mode créateur ; classes et
+// suggestions à l'ouverture ; message ou erreur après une opération.
+type CreateurEtat struct {
+	Type        string              `json:"type"`
+	Actif       bool                `json:"actif"`
+	Carte       string              `json:"carte"`
+	Objets      []ObjetCarte        `json:"objets"`
+	Classes     []ClasseCarte       `json:"classes,omitempty"`
+	Suggestions map[string][]string `json:"suggestions,omitempty"`
+	Selection   int                 `json:"selection,omitempty"`
+	Message     string              `json:"message,omitempty"`
+	Erreur      string              `json:"erreur,omitempty"`
+}
+
+// CarteModifiee : la carte a été modifiée (mode créateur) ; le client la
+// recharge.
+type CarteModifiee struct {
+	Type  string `json:"type"`
+	Carte string `json:"carte"`
 }
 
 // Personnage : un personnage du compte (écran de choix).
@@ -130,6 +205,7 @@ type Bienvenue struct {
 	Type   string `json:"type"`
 	Entite uint64 `json:"entite"` // identifiant du personnage
 	Nom    string `json:"nom"`
+	Role   string `json:"role,omitempty"` // rôle du compte : joueur, moderateur, admin
 }
 
 // Carte : le joueur est (ou vient d'arriver) sur cette carte.

@@ -143,6 +143,7 @@ export class SceneMonde extends Phaser.Scene {
   // Charge et affiche une carte (message « carte »).
   async chargerCarte(nom, url) {
     this.carteEnCours = nom;
+    this.urlCarte = url;
     const cle = `carte:${nom}`;
     if (!this.cache.tilemap.exists(cle)) {
       const rep = await fetch(url);
@@ -188,6 +189,61 @@ export class SceneMonde extends Phaser.Scene {
     cam.setBounds(0, 0, tilemap.widthInPixels, tilemap.heightInPixels);
     this.placerMiniCarte();
     if (this.dernierEtat) this.appliquerEtat(this.dernierEtat);
+    this.surCarteAffichee?.();
+  }
+
+  // La carte a été modifiée (mode créateur) : on la relit si on y est.
+  rechargerCarte(nom) {
+    const cle = `carte:${nom}`;
+    if (this.cache.tilemap.exists(cle)) this.cache.tilemap.remove(cle);
+    if (this.carte?.nom === nom && this.urlCarte) return this.chargerCarte(nom, this.urlCarte);
+    return Promise.resolve();
+  }
+
+  // Calque du mode créateur : tous les objets de la carte (contours,
+  // icône, nom), l'objet choisi en évidence, l'aperçu d'un objet à poser.
+  dessinerCreateur(objets, selection, apercu, couleurs, icones) {
+    this.calqueCreateur?.destroy();
+    for (const t of this.textesCreateur ?? []) t.destroy();
+    this.textesCreateur = [];
+    this.calqueCreateur = null;
+    if (!objets || !this.carte) return;
+    const tw = this.carte.tw, th = this.carte.th;
+    const g = this.add.graphics().setDepth(9e4);
+    this.miniCarte?.ignore(g);
+    const dessiner = (o, choisi, fantome) => {
+      const c = Phaser.Display.Color.HexStringToColor(couleurs[o.classe] ?? "#ffffff").color;
+      const x = o.x * tw, y = o.y * th, w = o.w * tw, h = o.h * th;
+      if (o.forme === "point") {
+        g.fillStyle(c, choisi ? 0.9 : 0.6).fillCircle(x + tw / 2, y + th / 2, choisi ? 9 : 6);
+      } else {
+        g.fillStyle(c, fantome ? 0.35 : choisi ? 0.3 : 0.12).fillRect(x, y, w, h);
+      }
+      g.lineStyle(choisi ? 3 : 1.5, choisi ? 0xffffff : c, choisi ? 1 : 0.9).strokeRect(x + 1, y + 1, w - 2, h - 2);
+      const t = this.add.text(x + 2, y + 1, `${icones[o.classe] ?? "▪"} ${o.nom || ""}`, {
+        fontFamily: "system-ui, sans-serif", fontSize: "10px", color: "#ffffff", stroke: "#000000", strokeThickness: 3,
+      }).setResolution(2).setDepth(9e4 + 1).setAlpha(o.modifiable === false ? 0.6 : 1);
+      this.miniCarte?.ignore(t);
+      this.textesCreateur.push(t);
+    };
+    for (const o of objets) if (o.id !== selection) dessiner(o, false, false);
+    const choisi = objets.find((o) => o.id === selection);
+    if (choisi) dessiner(choisi, true, false);
+    if (apercu) dessiner(apercu, true, true);
+    this.calqueCreateur = g;
+  }
+
+  // Centre la vue sur une case (le personnage reste suivi ensuite).
+  regarder(x, y) {
+    if (!this.carte) return;
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.pan(x * this.carte.tw + this.carte.tw / 2, y * this.carte.th + this.carte.th / 2, 300);
+  }
+
+  suivreMoi() {
+    const e = this.entites.get(this.moi);
+    if (e) this.cameras.main.startFollow(e.conteneur, true, 0.15, 0.15);
   }
 
   // Contours des propriétés (objets « propriete » de la carte), pour savoir

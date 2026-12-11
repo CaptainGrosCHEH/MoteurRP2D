@@ -1,4 +1,4 @@
-# Protocole de jeu — version 7
+# Protocole de jeu — version 8
 
 Un seul protocole pour tous les joueurs, humains (client web) ou bots : le serveur ne
 fait pas la différence. Le code qui fait foi est `internal/protocol/protocol.go`.
@@ -59,13 +59,14 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `guilde` | `operation`, `cible`, `nom` | `fonder` (nom, 3 à 30 caractères, prix `societe.cout_guilde`), `inviter` (chef ou officier), `accepter`, `refuser`, `quitter`, `exclure` (rang inférieur), `promouvoir` / `retrograder` (chef ; promouvoir un officier lui cède la direction). |
 | `lancer` | `sort` | Lancer un sort connu (voir `sorts` dans `personnage`). Refusé en silence pendant sa recharge ; notification si le mana manque ou si aucune cible n'est à portée. |
 | `ping` | `n` | Le serveur répond `pong` avec le même `n`. |
+| `createur` | `createur` {`op`, `objet`, `classe`, `nom`, `x`, `y`, `w`, `h`, `deplacer`, `proprietes`} | Mode créateur (administrateurs) : `ouvrir`, `fermer`, `ajouter` (classe, nom, case, taille, propriétés), `modifier` (objet, nom, propriétés ; `deplacer` : nouvelle case et taille), `supprimer` (objet). Positions en cases. Réponse : `createur`. |
 
 ## Serveur → client
 
 | type | champs |
 |---|---|
 | `compte` | `version_protocole`, `compte`, `nouveau` (compte créé à l'instant), `personnages` [{`id`, `nom`, `carte`}], `max` |
-| `bienvenue` | `entite` (mon personnage), `nom` |
+| `bienvenue` | `entite` (mon personnage), `nom`, `role` (joueur, moderateur, admin) |
 | `carte` | `nom`, `url` (carte au format Tiled JSON, tilesets intégrés, images sous `/monde/…`) |
 | `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`, `vie` (en %, seulement si blessé), `guilde` (nom)}] |
 | `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, attaquer, echanger, inviter_groupe, boutique, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat, sur les recettes du poste `poste` donné dans l'action), `libelle`, `cible`}] |
@@ -91,6 +92,8 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `conteneur_ferme` | — : coffre fermé (ou joueur trop loin) |
 | `erreur` | `message`, `fatale` (le serveur ferme ensuite la connexion) |
 | `pong` | `n` |
+| `createur` | `actif`, `carte`, `objets` [{`id`, `classe`, `nom`, `forme` (point, rectangle, ellipse, polygone), `x`, `y`, `w`, `h` (cases), `proprietes`, `modifiable`}], `classes` [{`nom`, `aide`, `couleur`, `nom_obligatoire`, `point`, `membres` [{`nom`, `type`, `valeurs`, `defaut`, `obligatoire`, `aide`, `suggestions`}]}] et `suggestions` {clé: valeurs} (à l'ouverture), `selection` (objet créé ou modifié), `message`, `erreur` — à l'ouverture, au changement de carte et après chaque opération |
+| `carte_modifiee` | `carte` : la carte a été modifiée en jeu ; le client la recharge (`/api/cartes/{nom}`) |
 
 Un objet posé apparaît dans `etat` avec `sprite` = `objet:<identifiant>` (le client
 l'affiche avec l'icône du catalogue) ; une culture ou un animal avec `sprite` =
