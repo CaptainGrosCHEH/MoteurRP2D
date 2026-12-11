@@ -349,7 +349,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	if cfg.Admin.Adresse != "" && net != nil {
 		adm = admin.New(admin.Options{Addr: cfg.Admin.Adresse, Accounts: acctSvc, Store: store, Game: game, Net: net,
 			Modules: mods, Config: cfg, Reload: func() { reload.Store(true) }, Started: time.Now(), Version: Version,
-			Log: log, UI: adminui.Files})
+			Log: log, UI: adminui.Files, Atlas: atlas})
 		addr, err := adm.Listen()
 		if err != nil {
 			return fmt.Errorf("administration : %w", err)

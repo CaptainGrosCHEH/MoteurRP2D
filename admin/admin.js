@@ -1,4 +1,6 @@
 // Page d'administration : appels à l'API JSON (en-tête X-Admin exigé).
+import { Editeur } from "./editeur.js";
+
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...enfants) => {
   const e = document.createElement(tag);
@@ -250,6 +252,10 @@ const ONGLETS = {
     zone.append(b, " ", r);
   },
 
+  async donnees() {
+    await editeur.ouvrir($("donnees-menu"), $("donnees-zone"));
+  },
+
   async journal() {
     const lignes = await api("GET", "/api/journal?n=300");
     const pre = $("lignes-journal");
@@ -321,5 +327,8 @@ $("annonce").addEventListener("submit", async (ev) => {
   await agir("POST", "/api/annonce", { texte }, "Annonce envoyée.");
   $("texte-annonce").value = "";
 });
+
+const editeur = new Editeur(api, message, demander);
+window.addEventListener("beforeunload", (ev) => { if (editeur.modifie) ev.preventDefault(); });
 
 api("GET", "/api/moi").then(demarrer).catch(montrerConnexion);

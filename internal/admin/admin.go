@@ -34,6 +34,7 @@ import (
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/netserver"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/persistence"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/sim"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/tilemap"
 )
 
 const (
@@ -61,7 +62,8 @@ type Options struct {
 	Started  time.Time
 	Version  string
 	Log      *slog.Logger
-	UI       fs.FS // page d'administration (index.html, admin.js, admin.css)
+	UI       fs.FS          // page d'administration (index.html, admin.js, admin.css)
+	Atlas    *tilemap.Atlas // pour vérifier les événements modifiés
 }
 
 type session struct {
@@ -259,6 +261,12 @@ func (s *Server) Handler() http.Handler {
 	}))
 	mux.Handle("GET /api/modules", s.wrap(adm, s.moduleList))
 	mux.Handle("POST /api/modules", s.wrap(adm, s.moduleSave))
+	mux.Handle("GET /api/donnees", s.wrap(adm, s.dataIndex))
+	mux.Handle("GET /api/donnees/catalogue", s.wrap(adm, s.catalog))
+	mux.Handle("GET /api/donnees/{module}/{fichier}", s.wrap(adm, s.dataGet))
+	mux.Handle("PUT /api/donnees/{module}/{fichier}", s.wrap(adm, s.dataPut))
+	mux.Handle("DELETE /api/donnees/evenements/{nom}", s.wrap(adm, s.eventDelete))
+	mux.Handle("POST /api/donnees/modules", s.wrap(adm, s.moduleCreate))
 	mux.Handle("POST /api/recharger", s.wrap(adm, func(_ http.ResponseWriter, _ *http.Request, who *session) (any, error) {
 		s.opt.Log.Info("administration : rechargement demandé", "par", who.account)
 		s.opt.Reload()

@@ -44,4 +44,25 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 #boite-champs { display: grid; gap: 8px; margin: 10px 0; }
 #boite-champs label { display: grid; gap: 4px; }
 menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
+/* Éditeur de données */
+.editeur { display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: start; }
+#donnees-menu { background: var(--carte); border-radius: 8px; padding: 10px; position: sticky; top: 10px; max-height: 85vh; overflow: auto; }
+#donnees-menu h4 { margin: 10px 0 4px; color: var(--discret); font-weight: 500; }
+#donnees-menu button.lien { display: block; width: 100%; text-align: left; background: transparent; color: var(--texte); padding: 3px 6px; }
+#donnees-menu button.lien.actif { background: #2a3550; }
+#donnees-menu select { width: 100%; }
+.entrees { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.entrees button { background: var(--carte); color: var(--texte); border: 1px solid #2a3245; }
+.entrees button.actif { border-color: var(--accent); }
+.formulaire { background: var(--carte); border-radius: 8px; padding: 12px; display: grid; grid-template-columns: 180px 1fr; gap: 8px 12px; align-items: center; }
+.formulaire label { color: var(--discret); }
+.formulaire input[type=text], .formulaire input[type=number], .formulaire select, .formulaire textarea { width: 100%; }
+.formulaire textarea { font: 12px ui-monospace, monospace; min-height: 60px; background: #0e121a; color: var(--texte); border: 1px solid #4a556b; border-radius: 6px; padding: 6px; }
+.formulaire .aide { grid-column: 2; color: var(--discret); font-size: 12px; margin-top: -4px; }
+.barre { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; align-items: center; }
+textarea.json { width: 100%; min-height: 50vh; font: 12px ui-monospace, monospace; background: #0e121a; color: var(--texte); border: 1px solid #4a556b; border-radius: 6px; padding: 8px; }
+.apercu { background: var(--carte); border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 13px; }
+.apercu ul { margin: 2px 0; padding-left: 18px; }
+.modifie::after { content: " ●"; color: #ffb36b; }
+@media (max-width: 900px) { .editeur { grid-template-columns: 1fr; } .formulaire { grid-template-columns: 1fr; } .formulaire .aide { grid-column: 1; } }
 @media (max-width: 700px) { th:nth-child(n+5), td:nth-child(n+5) { display: none; } }

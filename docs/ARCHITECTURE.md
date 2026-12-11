@@ -153,7 +153,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 5 | Inventaires, monnaie, propriété, chargeur de modules | terminé : 5a modules (PR #6), 5b objets et inventaires (PR #7), 5c monnaie et propriétés (PR #8), 5d notaire et actes (PR #9) |
 | 6 | Équipement, crafting, récolte, élevage, alchimie | terminé : 6a récolte et artisanat (PR #10), 6b ferme et élevage (PR #11), 6c équipement, alchimie et effets (PR #12), retouches 6d (PR #13) |
 | 7 | Combat, magie, économie, immobilier, société | en cours : 7a combat (PR #14), 7b magie (PR #15), 7c économie entre joueurs (PR #16), 7d immobilier entre joueurs (PR #17), 7e société (PR #18) |
-| 8 | Administration, éditeurs de données et de PNJ | en cours : 8a administration et modération (branche `etape-8a-administration`) ; à venir : 8b éditeur de données web, 8c éditeur de PNJ, 8d API publique pour un site |
+| 8 | Administration, éditeurs de données et de PNJ | en cours : 8a administration et modération (PR #19), 8b éditeur de données web (branche `etape-8b-editeur-donnees`) ; à venir : 8c éditeur de PNJ, 8d API publique pour un site |
 | 9 | Mode créateur en jeu | à faire |
 | 10 | Bots Ollama (optionnel) | à faire |
 
@@ -591,6 +591,26 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   fatal puis fermeture), commandes `/annonce`, `/expulser`, `/muet`, `/parole`. Bus :
   `moderation`. Tout est écrit dans le journal du serveur.
 
+### Étape 8b — ce qui existe (éditeur de données web)
+
+- Onglet **Données** de l'administration (administrateurs) : choix du module et du
+  fichier (`module.json`, objets, recettes, effets, sorts, monstres, ferme ; un fichier
+  absent se crée), liste des entrées (icône, identifiant, nom), formulaire par entrée
+  (texte, nombres, cases, listes séparées par des virgules, JSON pour les champs
+  composés, listes de choix tirées du catalogue chargé : objets, effets, sorts,
+  emplacements), ajouter / dupliquer / supprimer. Les champs inconnus du formulaire
+  sont conservés ; les champs vides sont omis.
+- **Événements et dialogues** : éditeur JSON avec aperçu lisible (messages, choix et
+  options, conditions alors / sinon, saisies, autres commandes) ; création et
+  suppression.
+- Création d'un module (inactif, `module.json` minimal).
+- **Écriture sûre** : chaque enregistrement est essayé sur une copie des dossiers
+  (modules actifs + le module modifié, puis événements) ; erreur → rien n'est écrit et
+  le message est montré ; sinon l'ancienne version est archivée dans
+  `historique-editeur/` (à côté de la base, hors des dossiers chargés), le fichier est
+  remplacé atomiquement (ordre des clés conservé) et le serveur recharge à chaud. Les
+  avertissements (objet d'un module absent…) sont affichés.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -745,6 +765,10 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
 - 2026-12-11 — Étape 8 découpée : 8a administration et modération, 8b éditeur de
   données web, 8c éditeur de PNJ, 8d API publique pour un site.
+- 2026-12-11 — Éditeur 8b : formulaires pour les champs simples, JSON pour les champs
+  composés et les événements (avec aperçu), plutôt qu'un éditeur visuel complet de
+  dialogues ; la validation est celle du serveur (rechargement à blanc), une seule
+  source de vérité.
 - 2026-12-11 — Administration 8a : mêmes comptes que le jeu (un rôle en plus), pas de
   compte d'administration séparé ; port privé à part, jamais exposé ; la page est
   embarquée comme le client. Les modules activés depuis l'administration sont écrits
