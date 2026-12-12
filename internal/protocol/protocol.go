@@ -436,6 +436,11 @@ type Conteneur struct {
 	Cible string `json:"cible"`
 	Nom   string `json:"nom"`
 	Cases []Pile `json:"cases"`
+	// Banque : compte ou coffre de guilde, avec son argent ; Retrait : le
+	// personnage peut en retirer (coffre de guilde : selon son rang).
+	Banque  bool `json:"banque,omitempty"`
+	Argent  int  `json:"argent,omitempty"`
+	Retrait bool `json:"retrait,omitempty"`
 }
 
 // ConteneurFerme : le coffre n'est plus ouvert (fermé, ou trop loin).

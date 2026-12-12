@@ -24,6 +24,7 @@ const (
 	ClassStation  = "poste"
 	ClassMonsters = "zone_monstres"
 	ClassPvP      = "zone_jcj"
+	ClassBank     = "banque"
 )
 
 // Classe de calque de tuiles : toute tuile posée sur un tel calque bloque.
@@ -147,6 +148,13 @@ var Classes = []ClassDef{
 			{Name: "monstre", Type: "string", Default: "", Required: true, Help: "identifiant du monstre, par exemple bestiaire.loup"},
 			{Name: "nombre", Type: "int", Default: 3, Help: "nombre de monstres vivants dans la zone"},
 			{Name: "reapparition_minutes", Type: "int", Default: 30, Help: "minutes de jeu avant qu'un monstre abattu soit remplacé"},
+		},
+	},
+	{
+		Name: ClassBank, NameRequired: true, Color: "#ffd4a017",
+		Help: "Guichet de banque : compte personnel et coffres de guilde, les mêmes à toutes les banques",
+		Members: []Member{
+			{Name: "icone", Type: "string", Default: "🏦", Help: "emoji affiché sur la carte"},
 		},
 	},
 	{

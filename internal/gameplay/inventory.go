@@ -134,6 +134,9 @@ func (e *Engine) sendInventory(w *ecs.World, id ecs.EntityID, p *player) {
 	}
 	cm := protocol.Conteneur{Type: protocol.TypeConteneur, Cible: fmt.Sprintf("objet:%s:%d", c.Carte, c.Objet),
 		Nom: c.Nom, Cases: piles(inv.Cases)}
+	if c.Banque {
+		cm.Cible, cm.Banque, cm.Argent, cm.Retrait = fmt.Sprintf("entite:%d", p.container), true, economy.Balance(w, p.container), e.canTake(w, id, c)
+	}
 	if b, _ := json.Marshal(cm); string(b) != p.lastContainer {
 		p.lastContainer = string(b)
 		p.out.Send(cm)
@@ -150,6 +153,9 @@ func (e *Engine) closeContainer(p *player) {
 
 // chestInReach : le personnage est toujours à portée du coffre.
 func (e *Engine) chestInReach(w *ecs.World, id ecs.EntityID, c *core.Conteneur) bool {
+	if c.Banque {
+		return e.nearBank(w, id) && e.vaultAllowed(w, id, c)
+	}
 	pos := ecs.Get[core.Position](w, id)
 	if pos == nil || pos.Carte != c.Carte {
 		return false
@@ -311,6 +317,20 @@ func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to, 
 		}
 		delete(eq.Emplacements, equipSlot)
 
+	case "deposer_argent", "retirer_argent":
+		amount := qty
+		if op == "retirer_argent" {
+			amount = -qty
+		}
+		if qty <= 0 {
+			refuse("montant invalide")
+			return
+		}
+		if err := e.bankMoney(ctx, id, amount); err != nil {
+			refuse(err.Error())
+			return
+		}
+
 	case "jeter":
 		if !inBag(slot) {
 			refuse("case vide")
@@ -357,6 +377,9 @@ func (e *Engine) ItemOp(ctx *sim.Context, id ecs.EntityID, op string, slot, to, 
 		from, dest := chest, bag
 		if op == "deposer" {
 			from, dest = bag, chest
+		} else if !e.canTake(w, id, c) {
+			refuse("seuls le chef et les officiers retirent du coffre de guilde")
+			return
 		}
 		if slot < 0 || slot >= len(from.Cases) || from.Cases[slot].Vide() {
 			refuse("case vide")

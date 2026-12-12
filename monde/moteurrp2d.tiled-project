@@ -287,9 +287,26 @@
             ]
         },
         {
-            "color": "#ffe0115f",
+            "color": "#ffd4a017",
             "drawFill": true,
             "id": 13,
+            "members": [
+                {
+                    "name": "icone",
+                    "type": "string",
+                    "value": "🏦"
+                }
+            ],
+            "name": "banque",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffe0115f",
+            "drawFill": true,
+            "id": 14,
             "name": "zone_jcj",
             "type": "class",
             "useAs": [
@@ -299,7 +316,7 @@
         {
             "color": "#ff6a5acd",
             "drawFill": true,
-            "id": 14,
+            "id": 15,
             "members": [
                 {
                     "name": "tag",

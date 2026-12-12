@@ -328,7 +328,7 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   });
   c.on("conteneur", (msg) => {
     inventaire.coffre = msg;
-    PANNEAUX.coffre.titre = `Coffre « ${msg.nom} »`;
+    PANNEAUX.coffre.titre = msg.banque ? `🏦 ${msg.nom}` : `Coffre « ${msg.nom} »`;
     if (panneauOuvert === "coffre") rafraichirPanneau();
     else ouvrirPanneau("coffre");
   });

@@ -156,7 +156,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
 | 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (PR #25) |
 | 10 | Bots Ollama (optionnel) | **annulé** (décision du 11/12/2026) |
-| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (branche `etape-11c-sol-obstacles`) ; à venir : 11d banque et coffre de guilde, 11e donjons, 11f saisons et météo, 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
+| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (branche `etape-11d-banque-guilde`) ; à venir : 11e donjons, 11f saisons et météo, 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
 
 ### Étape 1 — ce qui existe
 
@@ -765,6 +765,19 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   des objets posés `bloquant` (le lit) et des ressources `bloquant` ; une ressource
   `bloquant` épuisée et masquée libère sa case, même si la tuile dessous bloque (arbre
   abattu). Village : chêne, hêtre, vieux pin et rocher sont bloquants.
+
+### Étape 11d — ce qui existe (banque et coffre de guilde)
+
+- Objet Tiled `banque` (guichet, icône 🏦) : actions « Mon compte » et « Coffre de
+  la guilde X » (membres). Compte et coffre sont des `core.Conteneur` `Banque`
+  (`Titulaire` ou `Guilde`), les mêmes à tous les guichets, avec objets
+  (`taille_banque` 48, `taille_coffre_guilde` 60) et argent (`core.Bourse`, mouvements
+  par le registre : dépôt/retrait journalisés comme transferts). Opérations
+  `deposer_argent` / `retirer_argent` ; le panneau du coffre montre l'argent.
+- Coffre de guilde : tout membre dépose ; retirer (objets ou argent) demande le rang
+  `societe.retrait_coffre_guilde` (`officier` : chef et officiers ; `membre` : tous).
+  Un personnage qui quitte la guilde ou s'éloigne du guichet voit le coffre se fermer.
+- Village : « Banque du village » (17,13).
 
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 

@@ -233,6 +233,8 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	game.SetModules(mods)
 	game.SetInventorySizes(cfg.Inventaires.TailleSac, cfg.Inventaires.TailleCoffre)
 	game.SetGroundMinutes(cfg.Inventaires.DureeAuSolMinutes)
+	game.SetBank(gameplay.BankRules{Size: cfg.Inventaires.TailleBanque, GuildSize: cfg.Inventaires.TailleCoffreGuilde,
+		GuildTake: cfg.Societe.RetraitCoffreGuilde})
 	game.SetPlacementRules(cfg.Proprietes.TagsAutorises)
 	game.SetNotary(cfg.Proprietes.ViaNotaire)
 
