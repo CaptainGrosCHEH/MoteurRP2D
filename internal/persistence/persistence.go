@@ -48,6 +48,19 @@ type Store interface {
 	Close() error
 }
 
+// SaveStats : ce que la dernière sauvegarde a réellement écrit en base
+// (sauvegarde incrémentale : seuls les composants modifiés sont réécrits).
+type SaveStats struct {
+	Written int  // entités et composants ajoutés ou réécrits
+	Deleted int  // entités et composants supprimés
+	Full    bool // sauvegarde complète (première de la session)
+}
+
+// SaveReporter : base qui sait dire ce que sa dernière sauvegarde a écrit.
+type SaveReporter interface {
+	LastSaveStats() SaveStats
+}
+
 // TransactionLog permet de relire le journal (administration, -transactions).
 type TransactionLog interface {
 	RecentTransactions(ctx context.Context, limit int) ([]Transaction, error)

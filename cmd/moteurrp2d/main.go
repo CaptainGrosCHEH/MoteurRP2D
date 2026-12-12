@@ -362,6 +362,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 			MaxCharacters: cfg.Comptes.PersonnagesMax,
 			Game:          game,
 			Public:        pubHandler,
+			TLS:           httpsOptions(cfg.Reseau.HTTPS),
 		}, atlas, acctSvc, log)
 		if err != nil {
 			return err
@@ -720,4 +721,13 @@ func applyRole(cfg config.Config, arg string, out io.Writer) error {
 	}
 	fmt.Fprintf(out, "Le compte « %s » a maintenant le rôle %s.\n", name, role)
 	return nil
+}
+
+// httpsOptions : réglages HTTPS de l'entrée publique (nil : HTTP).
+func httpsOptions(h config.HTTPS) *netserver.TLSOptions {
+	if !h.Active() {
+		return nil
+	}
+	return &netserver.TLSOptions{CertFile: h.Certificat, KeyFile: h.Cle, Domains: h.Domaines, Email: h.Email,
+		CacheDir: h.DossierCache, RedirectAddr: h.Redirection}
 }

@@ -225,7 +225,23 @@ type Reseau struct {
 	EnvoiTousLesTicks int `json:"envoi_tous_les_ticks"`
 	// VitesseJoueur : en cases par seconde.
 	VitesseJoueur float64 `json:"vitesse_joueur"`
+	// HTTPS : servir le jeu en HTTPS directement (sans relais devant).
+	HTTPS HTTPS `json:"https"`
 }
+
+// HTTPS : un certificat existant (fichiers PEM) ou un certificat
+// Let's Encrypt automatique pour des domaines. Tout vide : HTTP simple.
+type HTTPS struct {
+	Certificat   string   `json:"certificat"`    // fichier PEM (chaîne complète)
+	Cle          string   `json:"cle"`           // clé privée PEM
+	Domaines     []string `json:"domaines"`      // Let's Encrypt automatique
+	Email        string   `json:"email"`         // contact Let's Encrypt (facultatif)
+	DossierCache string   `json:"dossier_cache"` // certificats automatiques
+	Redirection  string   `json:"redirection"`   // adresse HTTP qui redirige vers HTTPS (« :80 »)
+}
+
+// Active indique si HTTPS est demandé.
+func (h HTTPS) Active() bool { return h.Certificat != "" || len(h.Domaines) > 0 }
 
 // Persistance règle la sauvegarde.
 type Persistance struct {
@@ -380,6 +396,20 @@ func (c Config) Validate() error {
 		}
 		if c.Reseau.VitesseJoueur <= 0 || c.Reseau.VitesseJoueur > 50 {
 			return errors.New("reseau.vitesse_joueur doit être entre 0 et 50")
+		}
+		h := c.Reseau.HTTPS
+		switch {
+		case h.Certificat != "" && len(h.Domaines) > 0:
+			return errors.New("reseau.https : soit certificat et cle, soit domaines (Let's Encrypt), pas les deux")
+		case (h.Certificat == "") != (h.Cle == ""):
+			return errors.New("reseau.https : certificat et cle vont ensemble")
+		case h.Redirection != "" && !h.Active():
+			return errors.New("reseau.https.redirection demande un certificat ou des domaines")
+		}
+		for _, d := range h.Domaines {
+			if d == "" || strings.ContainsAny(d, " /:") {
+				return fmt.Errorf("reseau.https.domaines : %q n'est pas un nom de domaine", d)
+			}
 		}
 	}
 	if c.Comptes.PersonnagesMax < 1 || c.Comptes.PersonnagesMax > 20 {

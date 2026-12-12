@@ -169,7 +169,7 @@ func (e *Engine) papersMenu(w *ecs.World, id ecs.EntityID, who string, back even
 	}
 	if e.mods != nil && len(e.mods.Permits()) > 0 {
 		var list []events.Option
-		for _, p := range limit9(e.mods.Permits()) {
+		for _, p := range e.mods.Permits() {
 			terms := "sans limite de durée"
 			if p.DureeJours > 0 {
 				terms = fmt.Sprintf("%d jour(s)", p.DureeJours)
@@ -182,11 +182,11 @@ func (e *Engine) papersMenu(w *ecs.World, id ecs.EntityID, who string, back even
 			list = append(list, events.Option{Texte: label, Commandes: []events.Command{{Choix: ask, Nom: who,
 				Options: []events.Option{{Texte: "Oui, le demander", Commandes: []events.Command{cmd("core.permis", map[string]any{"permis": p.ID})}}, {Texte: "Non"}}}}})
 		}
-		sub = append(sub, events.Option{Texte: "Demander ou renouveler un permis", Commandes: []events.Command{{Choix: "Quel permis ?", Nom: who, Options: append(list, back)}}})
+		sub = append(sub, events.Option{Texte: "Demander ou renouveler un permis", Commandes: []events.Command{{Choix: "Quel permis ?", Nom: who, Options: pages(list, "Quel permis ?", who, back)}}})
 	}
 	if papers := core.PapersOf(w, id); len(papers) > 0 {
 		var list []events.Option
-		for _, did := range limit9(papers) {
+		for _, did := range papers {
 			d := ecs.Get[core.Document](w, did)
 			name := "Pièce d'identité"
 			if d.Type == core.DocPermit {
@@ -201,7 +201,7 @@ func (e *Engine) papersMenu(w *ecs.World, id ecs.EntityID, who string, back even
 				back,
 			}}}})
 		}
-		sub = append(sub, events.Option{Texte: "Mes papiers", Commandes: []events.Command{{Choix: "Lequel ?", Nom: who, Options: append(list, back)}}})
+		sub = append(sub, events.Option{Texte: "Mes papiers", Commandes: []events.Command{{Choix: "Lequel ?", Nom: who, Options: pages(list, "Lequel ?", who, back)}}})
 	}
 	if len(sub) == 0 {
 		return events.Option{Texte: "Papiers et permis", Commandes: []events.Command{say("Je n'ai rien à vous délivrer.")}}

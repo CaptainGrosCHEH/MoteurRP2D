@@ -92,6 +92,9 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `reseau.dossier_client` | vide | Servir le client depuis ce dossier au lieu de la copie intégrée |
 | `reseau.envoi_tous_les_ticks` | 1 | Fréquence d'envoi de l'état aux joueurs |
 | `reseau.vitesse_joueur` | 4 | Cases par seconde (multipliées par la caractéristique `vitesse`) |
+| `reseau.https.certificat`, `cle` | vide | HTTPS avec un certificat existant (PEM, chaîne complète) ; relu tout seul quand le fichier change (renouvellement certbot) |
+| `reseau.https.domaines`, `email`, `dossier_cache` | vide | HTTPS avec un certificat Let's Encrypt obtenu et renouvelé automatiquement (port public 443 joignable depuis Internet) |
+| `reseau.https.redirection` | vide | Adresse HTTP (`:80`) qui renvoie vers HTTPS (et sert les défis Let's Encrypt) |
 | `persistance.chemin` | `data/monde.db` | Fichier SQLite |
 | `persistance.intervalle_sauvegarde_s` | 30 | Sauvegarde automatique (0 : seulement à l'arrêt) |
 | `journal.niveau` | `info` | `debug`, `info`, `warn`, `error` |
@@ -100,6 +103,22 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `monde_de_test` | `true` | Peuple un monde neuf avec des villageois et des arbres de démonstration |
 
 Une clé inconnue (faute de frappe) empêche le démarrage, avec un message clair.
+
+### HTTPS
+
+Trois possibilités pour servir le jeu en HTTPS (le client passe tout seul en `wss://`) :
+
+1. **Let's Encrypt automatique** : `"adresse": ":443"` et
+   `"https": {"domaines": ["jeu.exemple.fr"], "email": "vous@exemple.fr", "redirection": ":80"}`.
+   Le domaine doit pointer sur la machine et les ports 443 et 80 être ouverts. Les
+   certificats sont gardés dans `dossier_cache` (`certificats` par défaut).
+2. **Certificat existant** (certbot, autorité interne…) :
+   `"https": {"certificat": "/etc/letsencrypt/live/jeu.exemple.fr/fullchain.pem", "cle": "…/privkey.pem"}` ;
+   un renouvellement est pris sans redémarrer (contrôle une fois par minute).
+3. **Relais** (Caddy, nginx) devant le serveur, qui reste en HTTP sur le réseau
+   interne : rien à régler ici.
+
+L'administration reste en HTTP sur son port privé : elle ne doit jamais être exposée.
 
 ## Administration
 

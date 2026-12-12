@@ -149,6 +149,17 @@ func (l *Loop) saved(st *persistence.State) {
 	}
 }
 
+// saveStats : lignes écrites et supprimées par la dernière sauvegarde, si
+// la base sait le dire (sauvegarde incrémentale).
+func (l *Loop) saveStats() []any {
+	r, ok := l.store.(persistence.SaveReporter)
+	if !ok {
+		return nil
+	}
+	st := r.LastSaveStats()
+	return []any{"écrits", st.Written, "supprimés", st.Deleted, "complète", st.Full}
+}
+
 // SaveNow sauvegarde immédiatement (appel bloquant, hors boucle).
 func (l *Loop) SaveNow(ctx context.Context) error {
 	if l.store == nil {
@@ -164,8 +175,8 @@ func (l *Loop) SaveNow(ctx context.Context) error {
 	}
 	l.saved(st)
 	l.lastSave = time.Now()
-	l.log.Info("monde sauvegardé", "tick", st.Clock.Tick, "heure", l.clock.String(),
-		"entités", len(st.World.Entities), "durée", time.Since(start).Round(time.Microsecond))
+	l.log.Info("monde sauvegardé", append([]any{"tick", st.Clock.Tick, "heure", l.clock.String(),
+		"entités", len(st.World.Entities), "durée", time.Since(start).Round(time.Microsecond)}, l.saveStats()...)...)
 	return nil
 }
 
@@ -192,8 +203,8 @@ func (l *Loop) Run(ctx context.Context) error {
 					continue
 				}
 				l.saved(st)
-				l.log.Info("monde sauvegardé", "tick", st.Clock.Tick,
-					"entités", len(st.World.Entities), "durée", time.Since(start).Round(time.Microsecond))
+				l.log.Info("monde sauvegardé", append([]any{"tick", st.Clock.Tick,
+					"entités", len(st.World.Entities), "durée", time.Since(start).Round(time.Microsecond)}, l.saveStats()...)...)
 			}
 		}()
 	}

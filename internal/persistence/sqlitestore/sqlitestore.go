@@ -8,10 +8,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/maphash"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/accounts"
@@ -81,10 +83,19 @@ const (
 type Store struct {
 	db       *sql.DB
 	readOnly bool
+
+	// Sauvegarde incrémentale : empreinte de chaque composant tel qu'il est
+	// en base (connue après Load ou une première sauvegarde complète).
+	mu     sync.Mutex
+	synced bool
+	seed   maphash.Seed
+	saved  map[ecs.EntityID]map[string]uint64
+	stats  persistence.SaveStats
 }
 
 var (
 	_ persistence.Store          = (*Store)(nil)
+	_ persistence.SaveReporter   = (*Store)(nil)
 	_ accounts.Store             = (*Store)(nil)
 	_ persistence.TransactionLog = (*Store)(nil)
 	_ accounts.AdminStore        = (*Store)(nil)
@@ -269,7 +280,41 @@ func (s *Store) Load(ctx context.Context) (*persistence.State, error) {
 		}
 		st.World.Entities[i].Components[typ] = json.RawMessage(data)
 	}
-	return st, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	s.remember(st)
+	return st, nil
+}
+
+// remember note l'empreinte de ce qui est en base (après Load ou Save).
+func (s *Store) remember(st *persistence.State) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.saved = s.fingerprints(st)
+	s.synced = true
+}
+
+func (s *Store) fingerprints(st *persistence.State) map[ecs.EntityID]map[string]uint64 {
+	if s.seed == (maphash.Seed{}) {
+		s.seed = maphash.MakeSeed()
+	}
+	out := make(map[ecs.EntityID]map[string]uint64, len(st.World.Entities))
+	for _, e := range st.World.Entities {
+		m := make(map[string]uint64, len(e.Components))
+		for typ, data := range e.Components {
+			m[typ] = maphash.Bytes(s.seed, data)
+		}
+		out[e.ID] = m
+	}
+	return out
+}
+
+// LastSaveStats implémente persistence.SaveReporter.
+func (s *Store) LastSaveStats() persistence.SaveStats {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.stats
 }
 
 // Save implémente persistence.Store. Tout est écrit dans une seule
@@ -291,34 +336,79 @@ func (s *Store) Save(ctx context.Context, st *persistence.State) (err error) {
 		}
 	}()
 
-	// Sauvegarde complète : on remplace tout. Suffisant pour l'instant ;
-	// une sauvegarde incrémentale (entités modifiées seulement) viendra
-	// quand le monde grossira.
-	if _, err = tx.ExecContext(ctx, "DELETE FROM composants"); err != nil {
-		return err
+	// Sauvegarde incrémentale : seuls les entités et composants ajoutés,
+	// modifiés ou supprimés depuis la dernière sauvegarde (ou le chargement)
+	// sont écrits. Sans référence (première sauvegarde d'une base qui n'a pas
+	// été chargée), on remplace tout.
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	next := s.fingerprints(st)
+	stats := persistence.SaveStats{Full: !s.synced}
+	if !s.synced {
+		if _, err = tx.ExecContext(ctx, "DELETE FROM composants"); err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, "DELETE FROM entites"); err != nil {
+			return err
+		}
 	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM entites"); err != nil {
-		return err
+	prev := s.saved
+	if !s.synced {
+		prev = nil
 	}
-	insE, err := tx.PrepareContext(ctx, "INSERT INTO entites (id) VALUES (?)")
+	insE, err := tx.PrepareContext(ctx, "INSERT OR IGNORE INTO entites (id) VALUES (?)")
 	if err != nil {
 		return err
 	}
 	defer insE.Close()
-	insC, err := tx.PrepareContext(ctx, "INSERT INTO composants (entite_id, type, donnees) VALUES (?, ?, ?)")
+	insC, err := tx.PrepareContext(ctx, `INSERT INTO composants (entite_id, type, donnees) VALUES (?, ?, ?)
+		ON CONFLICT(entite_id, type) DO UPDATE SET donnees = excluded.donnees`)
 	if err != nil {
 		return err
 	}
 	defer insC.Close()
+	delC, err := tx.PrepareContext(ctx, "DELETE FROM composants WHERE entite_id = ? AND type = ?")
+	if err != nil {
+		return err
+	}
+	defer delC.Close()
 	for _, e := range st.World.Entities {
-		if _, err = insE.ExecContext(ctx, int64(e.ID)); err != nil {
-			return fmt.Errorf("entité %d : %w", e.ID, err)
+		old, known := prev[e.ID]
+		if !known {
+			if _, err = insE.ExecContext(ctx, int64(e.ID)); err != nil {
+				return fmt.Errorf("entité %d : %w", e.ID, err)
+			}
+			stats.Written++
 		}
 		for typ, data := range e.Components {
+			if h, ok := old[typ]; ok && h == next[e.ID][typ] {
+				continue
+			}
 			if _, err = insC.ExecContext(ctx, int64(e.ID), typ, string(data)); err != nil {
 				return fmt.Errorf("composant %q de l'entité %d : %w", typ, e.ID, err)
 			}
+			stats.Written++
 		}
+		for typ := range old {
+			if _, still := e.Components[typ]; !still {
+				if _, err = delC.ExecContext(ctx, int64(e.ID), typ); err != nil {
+					return fmt.Errorf("composant %q de l'entité %d : %w", typ, e.ID, err)
+				}
+				stats.Deleted++
+			}
+		}
+	}
+	for id := range prev {
+		if _, still := next[id]; still {
+			continue
+		}
+		if _, err = tx.ExecContext(ctx, "DELETE FROM composants WHERE entite_id = ?", int64(id)); err != nil {
+			return fmt.Errorf("entité %d : %w", id, err)
+		}
+		if _, err = tx.ExecContext(ctx, "DELETE FROM entites WHERE id = ?", int64(id)); err != nil {
+			return fmt.Errorf("entité %d : %w", id, err)
+		}
+		stats.Deleted++
 	}
 
 	// Journal de la monnaie : ajout seulement ; une ligne déjà écrite (même
@@ -356,7 +446,11 @@ func (s *Store) Save(ctx context.Context, st *persistence.State) (err error) {
 			return err
 		}
 	}
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	s.saved, s.synced, s.stats = next, true, stats
+	return nil
 }
 
 // Close ferme la base (et fusionne le journal WAL dans le fichier principal).

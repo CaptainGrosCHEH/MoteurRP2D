@@ -156,7 +156,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
 | 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (PR #25) |
 | 10 | Bots Ollama (optionnel) | **annulé** (décision du 11/12/2026) |
-| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (PR #29), 11e donjons (PR #30), 11f saisons et météo (PR #31), 11g identité et permis (PR #32), 11h besoins des PNJ (PR #33), 11i rôle créateur, portes et propriétés en jeu (branche `etape-11i-role-createur`) ; à venir : 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
+| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (PR #29), 11e donjons (PR #30), 11f saisons et météo (PR #31), 11g identité et permis (PR #32), 11h besoins des PNJ (PR #33), 11i rôle créateur, portes et propriétés en jeu (PR #34), 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS (branche `etape-11j-notaire-sauvegarde-https`) ; reste : sprites LPC |
 
 ### Étape 1 — ce qui existe
 
@@ -855,12 +855,27 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   un bien posé crée son entité (à vendre ou à louer aussitôt), le prix et le loyer d'un
   bien de la commune suivent la carte ; un bien vendu ou loué ne se supprime pas.
 
+### Étape 11j — ce qui existe (notaire paginé, sauvegarde incrémentale, HTTPS)
+
+- **Notaire** : plus de limite à 8 biens ; les listes (acheter, louer, vendre, actes,
+  permis, papiers, acheteurs) se découpent en pages de 7 avec « Suivants ▸ (n de
+  plus) » (`pages`), dans la limite de 9 options par choix.
+- **Sauvegarde incrémentale** (`sqlitestore`) : la base garde l'empreinte
+  (`maphash`) de chaque composant écrit ou chargé ; une sauvegarde n'écrit que les
+  entités et composants ajoutés, modifiés ou supprimés, toujours dans une seule
+  transaction. Première sauvegarde d'une base non chargée : complète. Le journal
+  indique `écrits`, `supprimés`, `complète` (`persistence.SaveReporter`).
+- **HTTPS** natif (`reseau.https`) : certificat PEM relu quand il change, ou
+  Let's Encrypt automatique (`autocert`, défi TLS-ALPN sur 443 ou HTTP-01 via la
+  redirection) ; redirection HTTP → HTTPS facultative. HTTP/1.1 seulement (WebSocket).
+  L'administration reste en HTTP sur son port privé.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - ~~Météo et saisons~~ : fait à l'étape 11f.
 - Bus d'événements + tags : avec le chargeur de modules (étape 5). Pour l'instant les
   changements de période et de jour sont seulement journalisés.
-- Sauvegarde incrémentale (seulement les entités modifiées) : quand le monde grossira.
+- ~~Sauvegarde incrémentale~~ : fait à l'étape 11j.
 - Rechargement à chaud des cartes (aujourd'hui : au démarrage) : avec l'administration.
 - Passage d'une porte (téléportation) : c'est une action, étape 4 ; les données sont prêtes.
 - Chemins entre cartes (passer par les portes) et évitement entre entités.
@@ -869,12 +884,12 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   toute la carte à chaque tick, suffisant pour de petites cartes).
 - Sprites LPC (personnages en calques, animations de marche).
 - API HTTP + WebSocket public en lecture seule pour le site.
-- HTTPS : à faire par le reverse proxy (Caddy ou nginx) devant le serveur.
+- ~~HTTPS~~ : natif à l'étape 11j (un relais reste possible).
 - ~~Conditions « permis requis » sur les actions~~ : fait à l'étape 11g.
 - **Vente** d'un bien entre joueurs, baux à durée fixe, préavis, caution : module
   Immobilier, étape 7. Transferts d'argent entre joueurs (don, paiement) : étape 7.
-- ~~Permis et pièces d'identité dans le registre~~ (11g) ; menus du notaire de plus de
-  8 biens (pagination).
+- ~~Permis et pièces d'identité dans le registre~~ (11g) ; ~~menus du notaire de plus
+  de 8 biens~~ (11j).
 - Société : banque et coffre de guilde, terres de guilde, partage du butin en groupe,
   sourdine et signalement, canal commerce, emotes.
 - Combat entre joueurs (zones, consentement, prison), objets au sol, expérience et
@@ -1009,6 +1024,13 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
 - 2026-12-11 — Bots Ollama (étape 10) annulés. Étape 11 : toutes les tâches
   reportées, découpées en 11a à 11j (une PR chacune).
+- 2026-12-11 — 11j : sauvegarde incrémentale par comparaison d'empreintes dans la
+  base plutôt qu'un suivi des modifications dans l'ECS (aucun système à instrumenter,
+  impossible d'oublier une écriture) ; l'instantané reste complet, seules les
+  écritures disque diminuent. HTTPS natif en plus du relais, pour un serveur seul sur
+  une machine ; Let's Encrypt par `golang.org/x/crypto/acme/autocert` (première
+  dépendance hors SQLite, WebSocket et Lua). Pagination du notaire dans les menus
+  existants (pages imbriquées) plutôt qu'un nouvel écran.
 - 2026-12-11 — Rôle créateur 11i : rôle à part, hors de l'échelle de modération (un
   créateur ne modère pas, un modérateur ne construit pas) ; les portes et propriétés,
   laissées à Tiled en 9a, s'éditent en jeu avec les gardes qui manquaient (point
