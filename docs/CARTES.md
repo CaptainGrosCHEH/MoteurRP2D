@@ -17,6 +17,8 @@
 - Encodage des calques : CSV, ou Base64 sans compression, zlib ou gzip (pas zstd).
 - Tilesets intégrés ou externes en `.tsj` ou `.tsx`.
 - Pas d'objets tournés, pas de modèles d'objets (templates) pour l'instant.
+- Propriété de carte facultative `interieur` (booléen, Carte → Propriétés de la carte) :
+  la météo (pluie, neige, ralentissement) ne s'y applique pas et n'y est pas dessinée.
 
 ## Collisions
 

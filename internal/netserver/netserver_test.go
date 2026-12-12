@@ -118,6 +118,7 @@ func newHarnessIn(t *testing.T, dir string, modulesActifs ...string) *harness {
 	game.InitNPCs(w)
 	game.SetCreatorHistory(filepath.Join(t.TempDir(), "historique"))
 	game.SetEventsDir(filepath.Join(dir, "evenements"))
+	game.SetWeather(gameplay.WeatherRules{DaysPerSeason: 7, MinHours: 2, MaxHours: 8}) // toujours clair : tests reproductibles
 	l := sim.New(c, w, nil, sim.Options{Log: log})
 	game.SetKicker(ns.Kick)
 	adm := admin.New(admin.Options{Accounts: acc, Store: store, Game: game, Net: ns, Modules: mods,
@@ -129,6 +130,7 @@ func newHarnessIn(t *testing.T, dir string, modulesActifs ...string) *harness {
 	l.AddSystem(game.MonsterSystem())
 	l.AddSystem(game.NPCSystem())
 	l.AddSystem(game.WorldSystem())
+	l.AddSystem(game.SkySystem())
 	l.AddSystem(core.MovementSystem(atlas))
 	l.AddSystem(game.System())
 	l.AddSystem(ns.OutputSystem())

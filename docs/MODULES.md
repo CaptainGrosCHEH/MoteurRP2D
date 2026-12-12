@@ -198,7 +198,8 @@ des objets Tiled `zone_monstres`.
 {
   "cultures": [
     {"id": "carotte", "nom": "Carottes", "graine": "ferme.graines_carotte", "produit": "ferme.carotte",
-     "quantite": 3, "graines_rendues": 1, "croissance_heures": 12, "etapes": ["🌱", "🌿", "🥕"], "arrosage": true}
+     "quantite": 3, "graines_rendues": 1, "croissance_heures": 12, "etapes": ["🌱", "🌿", "🥕"], "arrosage": true,
+     "saisons": ["printemps", "ete", "automne"]}
   ],
   "animaux": [
     {"id": "poule", "nom": "Poule", "objet": "ferme.poule", "icone": "🐔", "nourriture": "aliment:volaille",
@@ -214,7 +215,8 @@ des objets Tiled `zone_monstres`.
 | `graines_rendues` | Graines rendues en plus à la récolte (0 par défaut) |
 | `croissance_heures` | Heures de jeu jusqu'à maturité |
 | `etapes` | Icônes des stades (au moins deux ; la dernière = mûre) |
-| `arrosage` | La culture ne pousse que si elle a été arrosée depuis moins d'un jour (objet de tag `outil:arrosoir`) |
+| `arrosage` | La culture ne pousse que si elle a été arrosée depuis moins d'un jour (objet de tag `outil:arrosoir`) ; la pluie arrose aussi |
+| `saisons` | Saisons où l'on peut semer (toutes si absent). La saison règle aussi la vitesse de pousse : printemps ×1,2, été ×1, automne ×0,8, hiver ×0,25 |
 
 | Champ (animal) | Rôle |
 |---|---|
@@ -281,7 +283,8 @@ apparaît dans les 5 secondes si son objet `apparition_pnj` existe.
 | `jeu.commande(nom, function(entite, args) … end)` | Commande pour les événements : `{"lua": "<module>.<nom>", "args": {…}}`. Si elle renvoie un texte, il s'affiche. |
 | `jeu.condition(nom, function(entite, args) … end)` | Condition pour les événements : `{"si": {"lua": "<module>.<nom>"}, …}` |
 | `jeu.reglage(cle)` | Valeur d'un réglage du module |
-| `jeu.heure()` | `{jour, heure, minute, periode, lumiere}` |
+| `jeu.heure()` | `{jour, heure, minute, periode, lumiere, saison, meteo}` |
+| `jeu.meteo([temps[, heures]])` | Temps actuel ; avec un temps, l'impose pour `heures` heures de jeu (2 par défaut) |
 | `jeu.nom(entite)`, `jeu.position(entite)` | Nom ; `{carte, x, y}` ou `nil` |
 | `jeu.joueurs()` | Liste des personnages en jeu |
 | `jeu.notifier(entite, texte)`, `jeu.annoncer(texte)` | Message court à un joueur, à tous |
@@ -314,6 +317,8 @@ commande, condition), pas au chargement du script.
 | `nouveau_jour` | `jour` |
 | `nouvelle_heure` | `jour`, `heure` |
 | `periode` | `periode` : nuit, aube, jour, crépuscule |
+| `saison` | `saison` : printemps, ete, automne, hiver |
+| `meteo` | `meteo`, `saison` — le temps vient de changer |
 | `joueur_entre` | `entite`, `nom`, `compte` |
 | `joueur_sort` | `entite`, `nom` |
 | `action` | `entite`, `action` (examiner, ouvrir, parler, franchir, recolter, travailler, attaquer…), `cible` |

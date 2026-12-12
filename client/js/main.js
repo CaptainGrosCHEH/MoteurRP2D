@@ -239,7 +239,11 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   c.on("etat", (msg) => {
     heure = msg.heure;
     if (cible) afficherCible(msg);
+    const saisons = { printemps: "🌸 printemps", ete: "☀️ été", automne: "🍂 automne", hiver: "❄️ hiver" };
+    const temps = { clair: "", nuageux: "☁️", pluie: "🌧️", orage: "⛈️", neige: "🌨️", brouillard: "🌫️" };
     $("hud-heure").textContent = `Jour ${heure.jour} — ${deux(heure.heure)}:${deux(heure.minute)} (${heure.periode})`;
+    $("hud-heure").title = heure.saison ? `${saisons[heure.saison] ?? heure.saison}${heure.meteo ? ` · ${heure.meteo}` : ""}` : "";
+    if (heure.saison) $("hud-heure").textContent += ` · ${saisons[heure.saison] ?? ""} ${temps[heure.meteo] ?? ""}`;
     scene.appliquerEtat(msg);
     if (panneauOuvert === "personnage") rafraichirPersonnage();
   });

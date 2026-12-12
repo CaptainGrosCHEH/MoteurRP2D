@@ -64,11 +64,12 @@ func TestValidation(t *testing.T) {
 
 // fakeEnv : mémoires en clair, téléportations notées.
 type fakeEnv struct {
-	perso, monde core.Memoire
-	period       string
-	teleports    []Destination
-	bag          map[string]int
-	money        int
+	season, weather string
+	perso, monde    core.Memoire
+	period          string
+	teleports       []Destination
+	bag             map[string]int
+	money           int
 }
 
 func (f *fakeEnv) Memory(scope string) *core.Memoire {
@@ -77,6 +78,7 @@ func (f *fakeEnv) Memory(scope string) *core.Memoire {
 	}
 	return &f.perso
 }
+func (f *fakeEnv) Sky() (string, string)        { return f.season, f.weather }
 func (f *fakeEnv) Period() string               { return f.period }
 func (f *fakeEnv) Text(s string) string         { return strings.ReplaceAll(s, "{joueur}", "Perceval") }
 func (f *fakeEnv) Teleport(d Destination) error { f.teleports = append(f.teleports, d); return nil }
@@ -259,5 +261,22 @@ func TestInput(t *testing.T) {
 	out, _ = r.Continue(env, 7)
 	if out.Text != "beaucoup" || env.perso.Var("n") != 7 {
 		t.Fatalf("%+v", out)
+	}
+}
+
+func TestSkyConditions(t *testing.T) {
+	env := &fakeEnv{season: "hiver", weather: "neige"}
+	for _, x := range []struct {
+		c    Condition
+		want bool
+	}{{Condition{Saison: "hiver"}, true}, {Condition{Saison: "ete"}, false}, {Condition{Meteo: "neige"}, true}, {Condition{Meteo: "pluie"}, false}} {
+		if got := (&Run{}).test(&x.c, env); got != x.want {
+			t.Errorf("%+v : %v", x.c, got)
+		}
+	}
+	for _, bad := range []Condition{{Saison: "mousson"}, {Meteo: "grêle"}, {Saison: "ete", Meteo: "clair"}} {
+		if err := validateCondition(&bad, nil); err == nil {
+			t.Errorf("accepté : %+v", bad)
+		}
 	}
 }

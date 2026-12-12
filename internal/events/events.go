@@ -115,6 +115,10 @@ type Condition struct {
 	Portee   string `json:"portee,omitempty"`
 	// Periode : "nuit", "aube", "jour" ou "crépuscule".
 	Periode string `json:"periode,omitempty"`
+	// Saison : printemps, ete, automne, hiver ; Meteo : clair, nuageux,
+	// pluie, orage, neige, brouillard.
+	Saison string `json:"saison,omitempty"`
+	Meteo  string `json:"meteo,omitempty"`
 	// Objet : le personnage a au moins Min (1 par défaut) exemplaires de
 	// cet objet dans son sac.
 	Objet string `json:"objet,omitempty"`
@@ -451,8 +455,20 @@ func validateCondition(c *Condition, reg LuaRegistry) error {
 			return fmt.Errorf("période %q inconnue (nuit, aube, jour, crépuscule)", c.Periode)
 		}
 	}
+	if c.Saison != "" {
+		n++
+		if !slices.Contains([]string{"printemps", "ete", "automne", "hiver"}, c.Saison) {
+			return fmt.Errorf("saison %q inconnue (printemps, ete, automne, hiver)", c.Saison)
+		}
+	}
+	if c.Meteo != "" {
+		n++
+		if !slices.Contains([]string{"clair", "nuageux", "pluie", "orage", "neige", "brouillard"}, c.Meteo) {
+			return fmt.Errorf("météo %q inconnue (clair, nuageux, pluie, orage, neige, brouillard)", c.Meteo)
+		}
+	}
 	if n != 1 {
-		return errors.New("une condition porte sur exactement un critère : interrupteur, variable, periode, objet, tag, argent ou lua")
+		return errors.New("une condition porte sur exactement un critère : interrupteur, variable, periode, saison, meteo, objet, tag, argent ou lua")
 	}
 	if c.Portee != "" && c.Portee != ScopeCharacter && c.Portee != ScopeWorld {
 		return fmt.Errorf("portee %q inconnue", c.Portee)

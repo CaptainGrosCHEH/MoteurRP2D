@@ -38,7 +38,7 @@ démarrage, avant la première mise à jour, l'API répond `503` avec `Retry-Aft
 | Chemin | Contenu |
 |---|---|
 | `/api/v1/` | Version et liste des chemins |
-| `/api/v1/statut` | `nom`, `version`, `en_ligne`, `demarre_le`, `mis_a_jour_le`, `joueurs_en_ligne`, `personnages`, `guildes`, `jour`, `heure` (« 14:05 »), `periode` (nuit, aube, jour, crépuscule), `modules` |
+| `/api/v1/statut` | `nom`, `version`, `en_ligne`, `demarre_le`, `mis_a_jour_le`, `joueurs_en_ligne`, `personnages`, `guildes`, `jour`, `heure` (« 14:05 »), `periode` (nuit, aube, jour, crépuscule), `saison`, `meteo`, `modules` |
 | `/api/v1/joueurs` | Personnages en ligne : `[{nom, guilde}]`, par nom |
 | `/api/v1/guildes` | `[{nom, fondee_jour, chef, nombre, en_ligne, membres: [{nom, rang, en_ligne}]}]`, des plus grandes aux plus petites |
 | `/api/v1/guildes/{nom}` | Une guilde (nom sans tenir compte des majuscules, espaces encodés `%20`) |

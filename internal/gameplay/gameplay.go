@@ -59,6 +59,7 @@ type Engine struct {
 	progression    Progression
 	groundMinutes  int // minutes de jeu avant qu'un objet au sol disparaisse
 	bank           BankRules
+	weather        WeatherRules
 	obstacleWait   float64              // secondes avant de recalculer les collisions dynamiques
 	tileBackups    map[string]time.Time // dernière archive de carte pendant la peinture
 	npcScan        float64              // secondes avant de rechercher les PNJ à faire apparaître
@@ -128,7 +129,8 @@ func New(atlas *tilemap.Atlas, lib *events.Library, log *slog.Logger) *Engine {
 	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{}, respawns: map[zoneKey][]int64{},
 		bagSize: DefaultBagSize, chestSize: DefaultChestSize, placement: DefaultPlacementRules, viaNotary: true,
 		combat:  CombatRules{Cooldown: 1, BaseDmg: 3, LossPct: 10},
-		society: SocietyRules{LocalRange: 12, World: true, GroupMax: 6, GuildCost: 100, LootShare: "hasard", ShareRange: 20}, progression: DefaultProgression, groundMinutes: 120, bank: BankRules{Size: 48, GuildSize: 60, GuildTake: "officier"}}
+		society: SocietyRules{LocalRange: 12, World: true, GroupMax: 6, GuildCost: 100, LootShare: "hasard", ShareRange: 20}, progression: DefaultProgression, groundMinutes: 120, bank: BankRules{Size: 48, GuildSize: 60, GuildTake: "officier"},
+		weather: WeatherRules{DaysPerSeason: 7, MinHours: 2, MaxHours: 8, Active: true}}
 }
 
 // SetBus relie le moteur au bus d'événements (joueur_entre, joueur_sort,
@@ -443,7 +445,8 @@ func (v env) Memory(scope string) *core.Memoire {
 	return core.MemoryOf(v.ctx.World, v.id)
 }
 
-func (v env) Period() string { return v.ctx.Clock.Period().String() }
+func (v env) Sky() (string, string) { return SkyNow(v.ctx.World) }
+func (v env) Period() string        { return v.ctx.Clock.Period().String() }
 
 func (v env) Teleport(d events.Destination) error { return v.e.teleport(v.ctx.World, v.id, d) }
 

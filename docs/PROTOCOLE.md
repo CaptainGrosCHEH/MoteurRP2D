@@ -69,7 +69,7 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | `compte` | `version_protocole`, `compte`, `nouveau` (compte créé à l'instant), `personnages` [{`id`, `nom`, `carte`}], `max` |
 | `bienvenue` | `entite` (mon personnage), `nom`, `role` (joueur, moderateur, admin) |
 | `carte` | `nom`, `url` (carte au format Tiled JSON, tilesets intégrés, images sous `/monde/…`) |
-| `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`, `vie` (en %, seulement si blessé), `guilde` (nom), `niveau` (personnage, ou monstre au niveau connu)}] |
+| `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1, `saison`, `meteo`}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`, `vie` (en %, seulement si blessé), `guilde` (nom), `niveau` (personnage, ou monstre au niveau connu)}] |
 | `cible` | `entite` : cible choisie (0 : aucune — refusée, tombée ou partie) |
 | `niveau` | `entite`, `niveau` : un personnage de la carte passe un niveau |
 | `actions` | `liste` [{`id` (examiner, ouvrir, parler, franchir, consulter, acheter, louer, rendre, ramasser, attaquer, echanger, inviter_groupe, boutique, recolter, travailler, cueillir, arroser, arracher, nourrir, collecter, reprendre — `travailler` : le client ouvre aussi son panneau Artisanat, sur les recettes du poste `poste` donné dans l'action), `libelle`, `cible`}] |

@@ -102,6 +102,7 @@ func Register(w *ecs.World) error {
 		ecs.Register[Exploits](w, "core.exploits"),
 		ecs.Register[Niveau](w, "core.niveau"),
 		ecs.Register[AuSol](w, "core.au_sol"),
+		ecs.Register[Ciel](w, "core.ciel"),
 	} {
 		if err != nil {
 			return err

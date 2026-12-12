@@ -75,6 +75,9 @@ func (e *Engine) Stats(w *ecs.World, id ecs.EntityID) map[string]float64 {
 			s[k] += v * float64(lvl-1)
 		}
 	}
+	if _, wx := SkyNow(w); weatherSpeed[wx] > 0 && e.outdoors(w, id) {
+		s[items.StatSpeed] *= weatherSpeed[wx]
+	}
 	s[items.StatLifeMax] = math.Max(s[items.StatLifeMax], 1)
 	s[items.StatSpeed] = math.Max(s[items.StatSpeed], 0.2)
 	return s

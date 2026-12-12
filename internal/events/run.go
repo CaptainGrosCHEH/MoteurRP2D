@@ -13,6 +13,8 @@ type Env interface {
 	Memory(scope string) *core.Memoire
 	// Period renvoie la période de la journée ("jour", "nuit"…).
 	Period() string
+	// Sky renvoie la saison et le temps qu'il fait.
+	Sky() (season, weather string)
 	// Text remplace les champs {joueur}, {pnj}, {var:nom}… d'un texte.
 	Text(s string) string
 	// Teleport déplace le personnage vers une destination.
@@ -224,6 +226,12 @@ func (r *Run) test(c *Condition, env Env) bool {
 		return true
 	case c.Periode != "":
 		return env.Period() == c.Periode
+	case c.Saison != "":
+		s, _ := env.Sky()
+		return s == c.Saison
+	case c.Meteo != "":
+		_, m := env.Sky()
+		return m == c.Meteo
 	case c.Lua != "":
 		ok, err := env.LuaCondition(c.Lua, c.Args)
 		return err == nil && ok

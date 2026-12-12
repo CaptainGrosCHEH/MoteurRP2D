@@ -112,6 +112,12 @@
     "jcj_niveau_min": 3,
     "jcj_guilde": false
   },
+  "meteo": {
+    "active": true,
+    "jours_par_saison": 7,
+    "duree_min_heures": 2,
+    "duree_max_heures": 8
+  },
   "proprietes": {
     "via_notaire": true,
     "tags_autorises": {

@@ -77,3 +77,36 @@ func WorldMemory(w *ecs.World) *Memoire {
 // l'identifiant du module (un module ne voit que les siennes). Elles restent
 // en place quand le module est désactivé.
 type DonneesModules map[string]map[string]any
+
+// Ciel : saison et météo du monde (sur l'entité du monde).
+type Ciel struct {
+	Saison string `json:"saison"`
+	Meteo  string `json:"meteo"`
+	Jusqua int64  `json:"jusqua"` // temps de jeu (ms) du prochain changement de temps
+}
+
+// SkyOf renvoie le ciel du monde (créé au besoin).
+func SkyOf(w *ecs.World) *Ciel {
+	WorldMemory(w)
+	var c *Ciel
+	ecs.Each(w, func(e ecs.EntityID, _ *MondeGlobal) {
+		if c == nil {
+			if !ecs.Has[Ciel](w, e) {
+				ecs.Add(w, e, Ciel{})
+			}
+			c = ecs.Get[Ciel](w, e)
+		}
+	})
+	return c
+}
+
+// Sky renvoie le ciel du monde s'il existe (sans le créer).
+func Sky(w *ecs.World) *Ciel {
+	var c *Ciel
+	ecs.Each(w, func(_ ecs.EntityID, x *Ciel) {
+		if c == nil {
+			c = x
+		}
+	})
+	return c
+}

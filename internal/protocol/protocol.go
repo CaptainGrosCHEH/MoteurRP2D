@@ -261,7 +261,9 @@ type Heure struct {
 	Heure   int     `json:"heure"`
 	Minute  int     `json:"minute"`
 	Periode string  `json:"periode"`
-	Lumiere float64 `json:"lumiere"` // 0 (nuit) à 1 (jour)
+	Lumiere float64 `json:"lumiere"`          // 0 (nuit) à 1 (jour)
+	Saison  string  `json:"saison,omitempty"` // printemps, ete, automne, hiver
+	Meteo   string  `json:"meteo,omitempty"`  // clair, nuageux, pluie, orage, neige, brouillard
 }
 
 // Entite : une entité visible.

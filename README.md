@@ -78,6 +78,9 @@ go test -short ./...   # sans le test de bout en bout de l'exécutable
 | `inventaires.taille_banque`, `taille_coffre_guilde` | 48, 60 | Cases du compte en banque de chaque personnage et du coffre de chaque guilde |
 | `societe.retrait_coffre_guilde` | `officier` | Qui retire du coffre de guilde : `officier` (chef et officiers) ou `membre` (tous) |
 | `inventaires.duree_au_sol_minutes` | 120 | Minutes de jeu avant qu'un objet jeté au sol (ou un butin qui ne tenait pas dans le sac) disparaisse |
+| `meteo.active` | `true` | Saisons et météo ; faux : toujours printemps, temps clair |
+| `meteo.jours_par_saison` | 7 | Jours de jeu par saison (printemps, été, automne, hiver) |
+| `meteo.duree_min_heures`, `duree_max_heures` | 2, 8 | Durée d'un temps (pluie, neige…) en heures de jeu |
 | `combat.jcj` | `zones` | Combat entre joueurs : `zones` (dans les `zone_jcj` des cartes), `partout` ou `jamais` |
 | `combat.jcj_niveau_min`, `combat.jcj_guilde` | 3, `false` | Niveau minimal pour attaquer ou être attaqué ; combat permis entre membres d'une même guilde |
 | `societe.partage_butin`, `societe.rayon_partage` | `hasard`, 20 | Butin d'un groupe : chaque objet à un membre tiré au sort (`hasard`) ou tout à celui qui abat (`vainqueur`) ; distance de partage (cases) |

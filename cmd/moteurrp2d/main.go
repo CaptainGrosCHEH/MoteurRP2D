@@ -233,6 +233,8 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	game.SetModules(mods)
 	game.SetInventorySizes(cfg.Inventaires.TailleSac, cfg.Inventaires.TailleCoffre)
 	game.SetGroundMinutes(cfg.Inventaires.DureeAuSolMinutes)
+	game.SetWeather(gameplay.WeatherRules{DaysPerSeason: cfg.Meteo.JoursParSaison, MinHours: cfg.Meteo.DureeMinHeures,
+		MaxHours: cfg.Meteo.DureeMaxHeures, Active: cfg.Meteo.Active})
 	game.SetBank(gameplay.BankRules{Size: cfg.Inventaires.TailleBanque, GuildSize: cfg.Inventaires.TailleCoffreGuilde,
 		GuildTake: cfg.Societe.RetraitCoffreGuilde})
 	game.SetPlacementRules(cfg.Proprietes.TagsAutorises)
@@ -405,6 +407,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	loop.AddSystem(game.MonsterSystem())
 	loop.AddSystem(game.NPCSystem())
 	loop.AddSystem(game.WorldSystem())
+	loop.AddSystem(game.SkySystem())
 	if cfg.MondeDeTest {
 		for _, s := range testworld.Systems(atlas) {
 			loop.AddSystem(s)
