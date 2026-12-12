@@ -48,8 +48,10 @@ type Titre struct {
 
 // Types d'actes.
 const (
-	DocDeed  = "acte_propriete"
-	DocLease = "bail"
+	DocDeed     = "acte_propriete"
+	DocLease    = "bail"
+	DocIdentity = "identite"
+	DocPermit   = "permis"
 )
 
 // Statuts d'un acte au registre.
@@ -80,6 +82,18 @@ type Document struct {
 	FinPrevue       int64        `json:"fin_prevue,omitempty"`  // bail : dernier jour inclus (0 : sans durée)
 	Caution         int          `json:"caution,omitempty"`
 	Motif           string       `json:"motif,omitempty"` // raison de la fin
+	// Papiers (pièce d'identité, permis) : titulaire, permis délivré
+	// (« module.id ») et dernier jour de validité (0 : sans limite).
+	Titulaire    ecs.EntityID `json:"titulaire,omitempty"`
+	TitulaireNom string       `json:"titulaire_nom,omitempty"`
+	Permis       string       `json:"permis,omitempty"`
+	PermisNom    string       `json:"permis_nom,omitempty"`
+	Expire       int64        `json:"expire,omitempty"`
+}
+
+// ValidOn indique si un papier (ou un acte) est en vigueur ce jour-là.
+func (d *Document) ValidOn(day int64) bool {
+	return d.Statut == DocInForce && (d.Expire == 0 || day <= d.Expire)
 }
 
 // PNJService : PNJ qui rend un service (notaire…), créé depuis un objet

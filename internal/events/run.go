@@ -15,6 +15,8 @@ type Env interface {
 	Period() string
 	// Sky renvoie la saison et le temps qu'il fait.
 	Sky() (season, weather string)
+	// HasPermit : le personnage a ce permis en vigueur (faux pour le monde).
+	HasPermit(permit string) bool
 	// Text remplace les champs {joueur}, {pnj}, {var:nom}… d'un texte.
 	Text(s string) string
 	// Teleport déplace le personnage vers une destination.
@@ -245,6 +247,8 @@ func (r *Run) test(c *Condition, env Env) bool {
 		return env.HasTag(c.Tag)
 	case c.Argent != nil:
 		return env.Money() >= *c.Argent
+	case c.Permis != "":
+		return env.HasPermit(c.Permis)
 	}
 	return false
 }

@@ -156,7 +156,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
 | 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (PR #25) |
 | 10 | Bots Ollama (optionnel) | **annulé** (décision du 11/12/2026) |
-| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (PR #29), 11e donjons (PR #30), 11f saisons et météo (branche `etape-11f-saisons-meteo`) ; à venir : 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
+| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (PR #29), 11e donjons (PR #30), 11f saisons et météo (PR #31), 11g identité et permis (branche `etape-11g-identite-permis`) ; à venir : 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
 
 ### Étape 1 — ce qui existe
 
@@ -814,6 +814,23 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   l'intérieur (maison, crypte).
 - Protocole : `heure` porte `saison` et `meteo` ; l'API publique `/api/v1/statut` aussi.
 
+### Étape 11g — ce qui existe (identité et permis)
+
+- Deux papiers de plus au registre (`core.document`) : **pièce d'identité** (gratuite,
+  une par personnage ; la lire montre nom, niveau et guilde actuels) et **permis**
+  (`titulaire`, `permis`, `expire` : dernier jour valable, 0 = sans limite). Copies
+  papier `core.piece_identite` 🪪 et `core.permis` 📃, comme les actes.
+- Permis déclarés par les modules (`permis.json` : nom, prix, durée, niveau minimal).
+  Fournis : licence d'armurier (équipement : bouclier, armure de cuir), permis de chasse
+  (bestiaire : 7 jours, pour le sanglier).
+- Notaire : entrée « Papiers et permis » (établir sa pièce d'identité, demander ou
+  renouveler un permis, lire ou recopier ses papiers). Pas de permis sans pièce
+  d'identité.
+- Exigences : champ `permis` des recettes (affiché dans l'artisanat) et des monstres ;
+  propriété `permis` des portes et ressources Tiled ; condition d'événement `permis` ;
+  Lua `jeu.permis`, `jeu.donner_permis`, `jeu.retirer_permis` (retrait par un
+  administrateur depuis la console). Événement `permis_delivre`.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - ~~Météo et saisons~~ : fait à l'étape 11f.
@@ -829,11 +846,11 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 - Sprites LPC (personnages en calques, animations de marche).
 - API HTTP + WebSocket public en lecture seule pour le site.
 - HTTPS : à faire par le reverse proxy (Caddy ou nginx) devant le serveur.
-- Conditions « permis requis » sur les actions : avec les documents officiels.
+- ~~Conditions « permis requis » sur les actions~~ : fait à l'étape 11g.
 - **Vente** d'un bien entre joueurs, baux à durée fixe, préavis, caution : module
   Immobilier, étape 7. Transferts d'argent entre joueurs (don, paiement) : étape 7.
-- Permis et pièces d'identité dans le registre ; menus du notaire de plus de 8 biens
-  (pagination).
+- ~~Permis et pièces d'identité dans le registre~~ (11g) ; menus du notaire de plus de
+  8 biens (pagination).
 - Société : banque et coffre de guilde, terres de guilde, partage du butin en groupe,
   sourdine et signalement, canal commerce, emotes.
 - Combat entre joueurs (zones, consentement, prison), objets au sol, expérience et
@@ -968,6 +985,10 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
 - 2026-12-11 — Bots Ollama (étape 10) annulés. Étape 11 : toutes les tâches
   reportées, découpées en 11a à 11j (une PR chacune).
+- 2026-12-11 — Identité et permis 11g : le registre fait foi (comme pour les actes) ;
+  porter la copie n'est pas exigé, ce qui évite qu'un sac plein ou un vol retire un
+  droit. Se défendre contre un gibier protégé reste permis. Retrait d'un permis par la
+  console Lua plutôt qu'un écran d'administration dédié.
 - 2026-12-11 — Saisons et météo 11f : un seul ciel pour tout le monde (pas de météo
   par carte ou par région) ; seules les cartes marquées `interieur` y échappent. Le
   temps est tiré au hasard selon la saison, donc imprévisible ; les tests le coupent

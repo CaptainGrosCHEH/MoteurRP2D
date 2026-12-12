@@ -49,6 +49,11 @@
                     "name": "niveau_min",
                     "type": "int",
                     "value": 0
+                },
+                {
+                    "name": "permis",
+                    "type": "string",
+                    "value": ""
                 }
             ],
             "name": "porte",
@@ -229,6 +234,11 @@
                 },
                 {
                     "name": "outil",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "permis",
                     "type": "string",
                     "value": ""
                 },

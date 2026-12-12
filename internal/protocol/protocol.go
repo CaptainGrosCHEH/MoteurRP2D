@@ -467,6 +467,8 @@ type Recette struct {
 	Outils      []BesoinOutil `json:"outils"`
 	Poste       string        `json:"poste,omitempty"` // tag du poste de travail nécessaire
 	PosteOK     bool          `json:"poste_ok"`
+	Permis      string        `json:"permis,omitempty"` // nom du permis exigé
+	PermisOK    bool          `json:"permis_ok,omitempty"`
 	Possible    bool          `json:"possible"` // tout y est, y compris la place dans le sac
 }
 

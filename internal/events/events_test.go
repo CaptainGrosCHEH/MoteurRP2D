@@ -70,6 +70,7 @@ type fakeEnv struct {
 	teleports       []Destination
 	bag             map[string]int
 	money           int
+	permits         map[string]bool
 }
 
 func (f *fakeEnv) Memory(scope string) *core.Memoire {
@@ -79,6 +80,7 @@ func (f *fakeEnv) Memory(scope string) *core.Memoire {
 	return &f.perso
 }
 func (f *fakeEnv) Sky() (string, string)        { return f.season, f.weather }
+func (f *fakeEnv) HasPermit(p string) bool      { return f.permits[p] }
 func (f *fakeEnv) Period() string               { return f.period }
 func (f *fakeEnv) Text(s string) string         { return strings.ReplaceAll(s, "{joueur}", "Perceval") }
 func (f *fakeEnv) Teleport(d Destination) error { f.teleports = append(f.teleports, d); return nil }
@@ -278,5 +280,23 @@ func TestSkyConditions(t *testing.T) {
 		if err := validateCondition(&bad, nil); err == nil {
 			t.Errorf("accepté : %+v", bad)
 		}
+	}
+}
+
+func TestPermitCondition(t *testing.T) {
+	env := &fakeEnv{permits: map[string]bool{"identite": true, "equipement.armurier": true}}
+	for _, x := range []struct {
+		c    Condition
+		want bool
+	}{{Condition{Permis: "identite"}, true}, {Condition{Permis: "equipement.armurier"}, true}, {Condition{Permis: "bestiaire.chasse"}, false}} {
+		if got := (&Run{}).test(&x.c, env); got != x.want {
+			t.Errorf("%+v : %v", x.c, got)
+		}
+	}
+	if err := validateCondition(&Condition{Permis: "identite", Argent: new(int)}, nil); err == nil {
+		t.Error("deux critères acceptés")
+	}
+	if err := validateCondition(&Condition{Permis: "identite"}, nil); err != nil {
+		t.Error(err)
 	}
 }

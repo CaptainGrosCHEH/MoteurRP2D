@@ -379,6 +379,10 @@ func (e *Engine) passDoor(ctx *sim.Context, id ecs.EntityID, door *tilemap.Objec
 		e.notify(id, fmt.Sprintf("Un frisson vous arrête : il faut être niveau %d pour entrer (vous êtes niveau %d).", n, Level(ctx.World, id)))
 		return
 	}
+	if why := e.needPermit(ctx.World, id, door.Str("permis")); why != "" {
+		e.notify(id, "Un garde vous arrête. "+why)
+		return
+	}
 	dest := events.Destination{Carte: door.Str("carte_cible"), Point: door.Str("point_cible")}
 	if err := e.teleport(ctx.World, id, dest); err != nil {
 		e.log.Error("porte", "objet", door.ID, "erreur", err)
@@ -446,7 +450,11 @@ func (v env) Memory(scope string) *core.Memoire {
 }
 
 func (v env) Sky() (string, string) { return SkyNow(v.ctx.World) }
-func (v env) Period() string        { return v.ctx.Clock.Period().String() }
+
+func (v env) HasPermit(permit string) bool {
+	return core.HasPermit(v.ctx.World, v.id, permit, v.ctx.Clock.Day())
+}
+func (v env) Period() string { return v.ctx.Clock.Period().String() }
 
 func (v env) Teleport(d events.Destination) error { return v.e.teleport(v.ctx.World, v.id, d) }
 

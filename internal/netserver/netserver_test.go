@@ -642,7 +642,7 @@ func (c *client) item(op string, slot int, extra ...func(*protocol.ClientMessage
 func TestInventoryAndChests(t *testing.T) {
 	h := newHarness(t)
 	c, me := h.play("Bohort", "graal123", "Bohort")
-	if cat := c.next(protocol.TypeObjets); len(cat["liste"].([]any)) != 16 {
+	if cat := c.next(protocol.TypeObjets); len(cat["liste"].([]any)) != 18 {
 		t.Fatalf("catalogue : %v", cat)
 	}
 	c.inv(func(sac []any, _ map[string]any) bool { return len(sac) == gameplay.DefaultBagSize })

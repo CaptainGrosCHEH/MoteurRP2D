@@ -120,6 +120,12 @@ func (e *Engine) strike(ctx *sim.Context, id, to ecs.EntityID, raw float64, icon
 	}
 	if m := ecs.Get[core.Monstre](w, to); m != nil {
 		def := e.monsterDef(m.Espece)
+		if def != nil && def.Permis != "" && m.Cible != id {
+			if why := e.needPermit(w, id, def.Permis); why != "" {
+				e.notify(id, why)
+				return
+			}
+		}
 		defense := 0.0
 		if def != nil {
 			defense = float64(def.Defense)

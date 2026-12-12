@@ -120,6 +120,7 @@ inconnu », inutilisable) et redevient normal quand le module est réactivé.
 | `ingredients` | Consommés. Chacun : soit `objet` (identifiant précis), soit `tag` (n'importe quel objet qui le porte) ; `quantite` (1 par défaut) |
 | `outils` | Tags d'objets à avoir dans le sac ou équipés ; non consommés |
 | `poste` | Tag d'un poste de travail à une case au plus : objet posé (un établi chez soi) ou objet Tiled `poste` (établi communal) |
+| `permis` | Permis exigé (`module.id`, voir `permis.json`) ; la recette est impossible sans lui |
 
 Les recettes s'affichent dans l'ordre du fichier. Une recette qui utilise l'objet d'un
 module absent est écartée avec un avertissement (visible avec `-verifier-cartes`). La
@@ -187,6 +188,7 @@ premiers sorts connus vont dans la barre de sorts (touches 1 à 5).
 | `niveau` | Niveau affiché ; l'expérience gagnée baisse de 15 % par niveau d'écart sous celui du personnage (10 % au moins) et monte d'autant au-dessus (150 % au plus) |
 | `experience` | Expérience de base gagnée en l'abattant (par défaut : vie/4 + attaque + défense) |
 | `boss` | Sa chute est annoncée à tous les joueurs de la carte (événement `boss_vaincu`) |
+| `permis` | Permis exigé pour l'attaquer (gros gibier : `bestiaire.chasse`) ; se défendre quand il vous poursuit reste permis |
 
 Dégâts d'un coup : (attaque, ou `combat.degats_base` + force pour un personnage) à ±20 %,
 moins la défense de la cible, au moins 1. Les monstres sont placés sur les cartes par
@@ -225,6 +227,25 @@ des objets Tiled `zone_monstres`.
 | `nourriture` | Tag de ce qu'il mange ; nourri, il produit pendant un jour de jeu |
 | `produit`, `quantite`, `production_heures` | Production toutes les N heures (nourri) |
 | `stock_max` | Production accumulée au plus avant collecte (3 × quantité par défaut) |
+
+## permis.json
+
+```json
+{
+  "permis": [
+    {"id": "armurier", "nom": "Licence d'armurier", "icone": "🛡️", "description": "Autorise à fabriquer boucliers et armures.",
+     "prix": 40, "duree_jours": 0, "niveau_min": 2}
+  ]
+}
+```
+
+Un permis se demande au notaire (« Papiers et permis »), pièce d'identité exigée
+(gratuite, établie au même endroit). Il est inscrit au **registre**, qui fait foi : la
+copie papier (`core.permis`) se lit mais n'est pas nécessaire pour être en règle.
+`prix` : payé à la commune ; `duree_jours` : 0 = sans limite, sinon on le renouvelle à
+l'échéance ; `niveau_min` : niveau du personnage requis. Exiger un permis : champ
+`permis` d'une recette ou d'un monstre, propriété `permis` d'une porte ou d'une
+ressource Tiled, condition `{"permis": "…"}` d'un événement, `jeu.permis` en Lua.
 
 ## pnj.json
 
@@ -284,6 +305,9 @@ apparaît dans les 5 secondes si son objet `apparition_pnj` existe.
 | `jeu.condition(nom, function(entite, args) … end)` | Condition pour les événements : `{"si": {"lua": "<module>.<nom>"}, …}` |
 | `jeu.reglage(cle)` | Valeur d'un réglage du module |
 | `jeu.heure()` | `{jour, heure, minute, periode, lumiere, saison, meteo}` |
+| `jeu.permis(entite, permis)` | Vrai si le personnage a ce permis en vigueur (`identite` : sa pièce d'identité) |
+| `jeu.donner_permis(entite, permis[, jours])` | Délivre un permis (gratuit, sans pièce d'identité : récompense de quête) ; renvoie son numéro |
+| `jeu.retirer_permis(entite, permis[, motif])` | Retire le permis au registre (statut « résilié ») ; renvoie le nombre retiré |
 | `jeu.meteo([temps[, heures]])` | Temps actuel ; avec un temps, l'impose pour `heures` heures de jeu (2 par défaut) |
 | `jeu.nom(entite)`, `jeu.position(entite)` | Nom ; `{carte, x, y}` ou `nil` |
 | `jeu.joueurs()` | Liste des personnages en jeu |
@@ -319,6 +343,7 @@ commande, condition), pas au chargement du script.
 | `periode` | `periode` : nuit, aube, jour, crépuscule |
 | `saison` | `saison` : printemps, ete, automne, hiver |
 | `meteo` | `meteo`, `saison` — le temps vient de changer |
+| `permis_delivre` | `entite`, `permis` (`identite` pour la pièce d'identité), `numero` |
 | `joueur_entre` | `entite`, `nom`, `compte` |
 | `joueur_sort` | `entite`, `nom` |
 | `action` | `entite`, `action` (examiner, ouvrir, parler, franchir, recolter, travailler, attaquer…), `cible` |

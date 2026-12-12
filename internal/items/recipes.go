@@ -21,6 +21,7 @@ type Recipe struct {
 	Ingredients []Ingredient `json:"ingredients"`
 	Outils      []string     `json:"outils,omitempty"` // tags d'outils (sac ou équipement), non consommés
 	Poste       string       `json:"poste,omitempty"`  // tag d'un objet posé à portée (établi…), vide : à la main
+	Permis      string       `json:"permis,omitempty"` // permis exigé (« module.id »), vide : aucun
 	Module      string       `json:"-"`
 }
 

@@ -115,6 +115,7 @@ export class Artisanat {
         const n = this.nomTag(r.poste);
         besoins.append(this.besoin(`À côté d'un poste : ${n.icone} ${n.nom}`, r.poste_ok));
       }
+      if (r.permis) besoins.append(this.besoin(`Permis : 📃 ${r.permis}`, !!r.permis_ok));
       bloc.append(besoins);
 
       const b = document.createElement("button");

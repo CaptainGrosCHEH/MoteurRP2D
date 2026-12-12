@@ -1,0 +1,7 @@
+{
+  "permis": [
+    {"id": "chasse", "nom": "Permis de chasse", "icone": "🏹",
+     "description": "Autorise la chasse au gros gibier pendant une saison.",
+     "prix": 15, "duree_jours": 7}
+  ]
+}
