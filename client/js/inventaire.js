@@ -236,8 +236,8 @@ export class Inventaire {
       this.deplacement = true;
       this.remplirInventaire(c);
     });
-    bouton("Jeter", () => {
-      if (confirm(`Jeter ${d.nom}${pile.quantite > 1 ? ` × ${pile.quantite}` : ""} ? Il sera perdu.`)) {
+    bouton("Jeter au sol", () => {
+      if (confirm(`Poser ${d.nom}${pile.quantite > 1 ? ` × ${pile.quantite}` : ""} au sol ? N'importe qui pourra le ramasser ; il disparaîtra au bout d'un moment.`)) {
         this.envoyer({ type: "objet", operation: "jeter", case: i });
         this.selection = null;
       }

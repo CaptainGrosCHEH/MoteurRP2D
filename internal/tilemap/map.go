@@ -75,6 +75,7 @@ type Map struct {
 	Width, Height         int
 	TileWidth, TileHeight int
 	blocked               []bool
+	dyn                   *Overlay
 	Objects               []*Object
 	// TileLayers : calques de tuiles (« groupe/calque » dans un groupe).
 	TileLayers []string
@@ -95,7 +96,16 @@ func (m *Map) InBounds(c Cell) bool {
 }
 
 // Walkable indique si la case est dans la carte et franchissable.
-func (m *Map) Walkable(c Cell) bool { return m.InBounds(c) && !m.blocked[m.index(c)] }
+func (m *Map) Walkable(c Cell) bool {
+	if !m.InBounds(c) {
+		return false
+	}
+	blocked, freed := m.dyn.state(c)
+	return !blocked && (!m.blocked[m.index(c)] || freed)
+}
+
+// StaticWalkable : franchissable d'après la carte seule (tuiles, obstacles).
+func (m *Map) StaticWalkable(c Cell) bool { return m.InBounds(c) && !m.blocked[m.index(c)] }
 
 // BlockedCount renvoie le nombre de cases infranchissables.
 func (m *Map) BlockedCount() int {

@@ -103,7 +103,8 @@
       "tags": [
         "meuble"
       ],
-      "posable": true
+      "posable": true,
+      "bloquant": true
     },
     {
       "id": "fleurs",

@@ -232,6 +232,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	game.SetBus(eventBus)
 	game.SetModules(mods)
 	game.SetInventorySizes(cfg.Inventaires.TailleSac, cfg.Inventaires.TailleCoffre)
+	game.SetGroundMinutes(cfg.Inventaires.DureeAuSolMinutes)
 	game.SetPlacementRules(cfg.Proprietes.TagsAutorises)
 	game.SetNotary(cfg.Proprietes.ViaNotaire)
 
@@ -401,6 +402,7 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	loop.AddSystem(game.EffectsSystem())
 	loop.AddSystem(game.MonsterSystem())
 	loop.AddSystem(game.NPCSystem())
+	loop.AddSystem(game.WorldSystem())
 	if cfg.MondeDeTest {
 		for _, s := range testworld.Systems(atlas) {
 			loop.AddSystem(s)

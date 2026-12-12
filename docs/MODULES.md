@@ -83,6 +83,7 @@ Dans `config.json` (l'administration prendra le relais à l'étape 8) :
 | `effet` | Effet temporaire lancé quand on l'utilise (`alchimie.rapidite`) |
 | `guerit` | Tags des effets retirés quand on l'utilise (`["poison"]`) |
 | `niveau` | Niveau du personnage requis pour l'équiper ou l'utiliser |
+| `bloquant` | Posé sur une propriété, il bloque le passage (lit, armoire…) |
 | `recharge_minutes` | Minutes de jeu avant de pouvoir réutiliser un objet du même type |
 | `mana` | Mana rendu quand on l'utilise |
 | `apprend` | Sort appris quand on l'utilise (`magie.boule_feu`) ; l'objet n'est pas consommé si le sort est déjà connu. Un tag `parchemin` fait afficher « Lire ». |

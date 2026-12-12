@@ -33,6 +33,7 @@ type Def struct {
 	Consommable bool     `json:"consommable,omitempty"` // disparaît quand on l'utilise
 	Utilisable  bool     `json:"utilisable,omitempty"`  // propose « Utiliser »
 	Posable     bool     `json:"posable,omitempty"`     // peut être posé sur une propriété
+	Bloquant    bool     `json:"bloquant,omitempty"`    // posé, il bloque le passage
 	// Bonus : caractéristiques ajoutées tant que l'objet est équipé.
 	Bonus map[string]float64 `json:"bonus,omitempty"`
 	// Quand on l'utilise : soin immédiat (négatif : dégâts), effet

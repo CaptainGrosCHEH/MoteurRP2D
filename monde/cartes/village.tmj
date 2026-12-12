@@ -2772,6 +2772,11 @@
        "name": "icone_epuisee",
        "type": "string",
        "value": "🪵"
+      },
+      {
+       "name": "bloquant",
+       "type": "bool",
+       "value": true
       }
      ]
     },
@@ -2820,6 +2825,11 @@
        "name": "icone_epuisee",
        "type": "string",
        "value": "🪵"
+      },
+      {
+       "name": "bloquant",
+       "type": "bool",
+       "value": true
       }
      ]
     },
@@ -2868,6 +2878,11 @@
        "name": "icone_epuisee",
        "type": "string",
        "value": "🪵"
+      },
+      {
+       "name": "bloquant",
+       "type": "bool",
+       "value": true
       }
      ]
     },
@@ -3002,6 +3017,11 @@
        "name": "icone",
        "type": "string",
        "value": "🪨"
+      },
+      {
+       "name": "bloquant",
+       "type": "bool",
+       "value": true
       }
      ]
     },

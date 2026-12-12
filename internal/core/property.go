@@ -195,3 +195,10 @@ type Niveau struct {
 	Valeur int `json:"valeur"`
 	XP     int `json:"xp,omitempty"`
 }
+
+// AuSol : une pile d'objets posée par terre (jetée, butin qui ne tenait
+// pas dans le sac) ; elle disparaît à Expire (temps de jeu, ms).
+type AuSol struct {
+	Pile   Pile  `json:"pile"`
+	Expire int64 `json:"expire"`
+}
