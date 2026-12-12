@@ -17,6 +17,9 @@ type Env interface {
 	Sky() (season, weather string)
 	// HasPermit : le personnage a ce permis en vigueur (faux pour le monde).
 	HasPermit(permit string) bool
+	// NPCNeed : niveau d'un besoin du PNJ de l'événement (ok faux : pas de
+	// PNJ ou pas ce besoin).
+	NPCNeed(need string) (float64, bool)
 	// Text remplace les champs {joueur}, {pnj}, {var:nom}… d'un texte.
 	Text(s string) string
 	// Teleport déplace le personnage vers une destination.
@@ -249,6 +252,12 @@ func (r *Run) test(c *Condition, env Env) bool {
 		return env.Money() >= *c.Argent
 	case c.Permis != "":
 		return env.HasPermit(c.Permis)
+	case c.Besoin != "":
+		v, ok := env.NPCNeed(c.Besoin)
+		if !ok || (c.Min != nil && v < float64(*c.Min)) || (c.Max != nil && v > float64(*c.Max)) {
+			return false
+		}
+		return true
 	}
 	return false
 }

@@ -287,6 +287,28 @@ un `point` ou une `zone` de la carte où il apparaît ; vide : son lieu d'appari
 l'emploi du temps modifiés s'appliquent au rechargement à chaud ; un PNJ ajouté
 apparaît dans les 5 secondes si son objet `apparition_pnj` existe.
 
+### Besoins
+
+```json
+"besoins": [
+  {"id": "faim", "nom": "Faim", "hausse_par_heure": 6, "seuil": 75, "activite": "flaner", "lieu": "place du village",
+   "duree_heures": 1, "replique": "J'ai l'estomac dans les talons…", "objet_tag": "nourriture", "merci": "Oh, merci !"},
+  {"id": "fatigue", "nom": "Fatigue", "hausse_par_heure": 4, "seuil": 95, "lieu": "sortie_maison",
+   "duree_heures": 2, "satisfait_par": "dormir"}
+]
+```
+
+Chaque besoin a un niveau de 0 à 100 qui monte de `hausse_par_heure` par heure de jeu.
+Au `seuil` (70 par défaut), le PNJ quitte son emploi du temps (sauf s'il dort), dit
+`replique`, va au `lieu` avec l'`activite` (`rester` par défaut, ou `flaner`) et y passe
+`duree_heures` (1 par défaut) : le besoin retombe à 0 et il reprend son emploi du
+temps. `satisfait_par` : activité de l'emploi du temps qui le fait baisser (dormir
+repose). `objet_tag` : dès la moitié du seuil, un joueur proche qui a un objet portant
+ce tag voit « Offrir … à … » ; le besoin est comblé et le PNJ dit `merci`. Événement
+`pnj_besoin` (`etat` : urgent ou comble, `par` : le joueur) ; condition de dialogue
+`{"besoin": "faim", "min": 60}` ; Lua `jeu.besoin(pnj, besoin[, valeur])`. Le niveau
+des besoins se voit dans l'onglet « PNJ & Lua » de l'administration.
+
 ## Règles d'indépendance
 
 - Un module **n'appelle jamais** un autre module : il publie (`jeu.emettre`) et écoute
@@ -305,6 +327,7 @@ apparaît dans les 5 secondes si son objet `apparition_pnj` existe.
 | `jeu.condition(nom, function(entite, args) … end)` | Condition pour les événements : `{"si": {"lua": "<module>.<nom>"}, …}` |
 | `jeu.reglage(cle)` | Valeur d'un réglage du module |
 | `jeu.heure()` | `{jour, heure, minute, periode, lumiere, saison, meteo}` |
+| `jeu.besoin(pnj, besoin[, valeur])` | Niveau (0 à 100) d'un besoin d'un PNJ nommé, `nil` s'il ne l'a pas ; avec une valeur, le fixe |
 | `jeu.permis(entite, permis)` | Vrai si le personnage a ce permis en vigueur (`identite` : sa pièce d'identité) |
 | `jeu.donner_permis(entite, permis[, jours])` | Délivre un permis (gratuit, sans pièce d'identité : récompense de quête) ; renvoie son numéro |
 | `jeu.retirer_permis(entite, permis[, motif])` | Retire le permis au registre (statut « résilié ») ; renvoie le nombre retiré |
@@ -343,6 +366,7 @@ commande, condition), pas au chargement du script.
 | `periode` | `periode` : nuit, aube, jour, crépuscule |
 | `saison` | `saison` : printemps, ete, automne, hiver |
 | `meteo` | `meteo`, `saison` — le temps vient de changer |
+| `pnj_besoin` | `pnj`, `nom`, `besoin`, `etat` (urgent, comble), `par` (joueur qui l'a comblé, 0 sinon) |
 | `permis_delivre` | `entite`, `permis` (`identite` pour la pièce d'identité), `numero` |
 | `joueur_entre` | `entite`, `nom`, `compte` |
 | `joueur_sort` | `entite`, `nom` |

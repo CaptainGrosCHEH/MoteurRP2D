@@ -71,6 +71,7 @@ type fakeEnv struct {
 	bag             map[string]int
 	money           int
 	permits         map[string]bool
+	needs           map[string]float64
 }
 
 func (f *fakeEnv) Memory(scope string) *core.Memoire {
@@ -79,8 +80,12 @@ func (f *fakeEnv) Memory(scope string) *core.Memoire {
 	}
 	return &f.perso
 }
-func (f *fakeEnv) Sky() (string, string)        { return f.season, f.weather }
-func (f *fakeEnv) HasPermit(p string) bool      { return f.permits[p] }
+func (f *fakeEnv) Sky() (string, string)   { return f.season, f.weather }
+func (f *fakeEnv) HasPermit(p string) bool { return f.permits[p] }
+func (f *fakeEnv) NPCNeed(n string) (float64, bool) {
+	v, ok := f.needs[n]
+	return v, ok
+}
 func (f *fakeEnv) Period() string               { return f.period }
 func (f *fakeEnv) Text(s string) string         { return strings.ReplaceAll(s, "{joueur}", "Perceval") }
 func (f *fakeEnv) Teleport(d Destination) error { f.teleports = append(f.teleports, d); return nil }
@@ -298,5 +303,22 @@ func TestPermitCondition(t *testing.T) {
 	}
 	if err := validateCondition(&Condition{Permis: "identite"}, nil); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestNeedCondition(t *testing.T) {
+	env := &fakeEnv{needs: map[string]float64{"faim": 80}}
+	sixty, ninety := 60, 90
+	for _, x := range []struct {
+		c    Condition
+		want bool
+	}{{Condition{Besoin: "faim", Min: &sixty}, true}, {Condition{Besoin: "faim", Min: &ninety}, false},
+		{Condition{Besoin: "faim", Max: &sixty}, false}, {Condition{Besoin: "soif", Min: &sixty}, false}} {
+		if got := (&Run{}).test(&x.c, env); got != x.want {
+			t.Errorf("%+v : %v", x.c, got)
+		}
+	}
+	if err := validateCondition(&Condition{Besoin: "faim"}, nil); err == nil {
+		t.Error("besoin sans borne accepté")
 	}
 }

@@ -52,6 +52,7 @@ Une condition porte sur **un seul** critère :
 {"objet": "base.pomme", "min": 3}                 // au moins 3 pommes dans le sac (min 1 par défaut)
 {"tag": "cle:maison"}                             // un objet avec ce tag (sac ou équipement)
 {"argent": 100}                                   // au moins 100 pièces
+{"besoin": "faim", "min": 60}                     // besoin du PNJ à qui l'on parle (min, max)
 {"permis": "bestiaire.chasse"}                    // permis en vigueur au registre ("identite" : pièce d'identité)
 {"lua": "accueil.habitue", "args": {"min": 3}}    // condition fournie par un module
 ```
