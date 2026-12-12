@@ -108,11 +108,12 @@ func TestCombat(t *testing.T) {
 			t.Fatalf("cible : %v", m)
 		}
 		deadline := time.Now().Add(3 * time.Second)
+		m := c.latest[protocol.TypeActions]
 		for {
-			m := c.next(protocol.TypeActions)
-			if l := m["liste"].([]any); len(l) > 0 && l[0].(map[string]any)["cible"] == fmt.Sprintf("entite:%d", want) {
+			if l, _ := m["liste"].([]any); len(l) > 0 && l[0].(map[string]any)["cible"] == fmt.Sprintf("entite:%d", want) {
 				break
 			}
+			m = c.next(protocol.TypeActions)
 			if time.Now().After(deadline) {
 				t.Fatalf("la cible %d n'est pas en tête des actions", want)
 			}

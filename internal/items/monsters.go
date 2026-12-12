@@ -28,8 +28,10 @@ type MonsterDef struct {
 	Niveau int `json:"niveau,omitempty"`
 	// Experience : gagnée en l'abattant (0 : calculée depuis vie, attaque
 	// et défense).
-	Experience int    `json:"experience,omitempty"`
-	Module     string `json:"-"`
+	Experience int `json:"experience,omitempty"`
+	// Boss : sa chute est annoncée à toute la carte ; il est plus grand.
+	Boss   bool   `json:"boss,omitempty"`
+	Module string `json:"-"`
 }
 
 // XP : expérience de base du monstre.

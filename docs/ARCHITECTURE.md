@@ -156,7 +156,7 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
 | 8 | Administration, éditeurs de données et de PNJ | terminé : 8a administration et modération (PR #19), 8b éditeur de données web (PR #20), 8c PNJ nommés et console Lua (PR #21), 8d API publique pour un site (PR #22) |
 | 9 | Mode créateur en jeu | terminé : 9a objets des cartes (PR #23), 9b peinture des tuiles (PR #24), 9c événements et dialogues écrits en jeu (PR #25) |
 | 10 | Bots Ollama (optionnel) | **annulé** (décision du 11/12/2026) |
-| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (branche `etape-11d-banque-guilde`) ; à venir : 11e donjons, 11f saisons et météo, 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
+| 11 | Tâches reportées | en cours : 11a cible et niveaux (PR #26), 11b combat entre joueurs et partage en groupe (PR #27), 11c objets au sol et obstacles dynamiques (PR #28), 11d banque et coffre de guilde (PR #29), 11e donjons (branche `etape-11e-donjons`) ; à venir : 11f saisons et météo, 11g identité et permis, 11h besoins des PNJ, 11i rôle créateur, portes et propriétés en jeu, 11j notaire au-delà de 8 biens, sauvegarde incrémentale, HTTPS |
 
 ### Étape 1 — ce qui existe
 
@@ -779,6 +779,22 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   Un personnage qui quitte la guilde ou s'éloigne du guichet voit le coffre se fermer.
 - Village : « Banque du village » (17,13).
 
+### Étape 11e — ce qui existe (donjons)
+
+- Porte `niveau_min` : niveau requis pour passer (entrée de donjon).
+- Coffre `personnel` : un exemplaire par personnage (`core.Conteneur.Titulaire`),
+  rempli de `contenu`, et de nouveau toutes les `reappro_heures` heures de jeu
+  (`Rempli`) : le trésor du donjon n'est pas raflé par le premier venu.
+- Monstre `boss` : sa chute est annoncée à toute la carte (`boss_vaincu`).
+- Module **donjon** et carte **crypte** (30 × 20, trois salles) : entrée gardée au
+  niveau 3 à l'est du village (38,17), squelettes (niv. 4) dans l'ossuaire,
+  chauves-souris (niv. 2), la Liche (boss niv. 8, réapparition 4 h) dans le tombeau,
+  « Trésor d'Aldebert » personnel quotidien (élixirs, poussière d'âme), plaque
+  (événement `plaque_crypte`). Butin : os, poussière d'âme, épée runique (niv. 5),
+  amulette de la Liche (niv. 6).
+- Pas d'instances (une copie de la carte par groupe) : la crypte est partagée ; les
+  trésors personnels et les boss à longue réapparition jouent ce rôle.
+
 ### Reporté à plus tard (prévu au §4, non fait aux étapes 1 à 5)
 
 - Météo et saisons (avec les modules de nature / météo).
@@ -933,6 +949,9 @@ Tous les modules et métiers sont **activables/désactivables** par l'administra
   au troc ; pas de commande de don séparée. Les étals vendent même vendeur absent.
 - 2026-12-11 — Bots Ollama (étape 10) annulés. Étape 11 : toutes les tâches
   reportées, découpées en 11a à 11j (une PR chacune).
+- 2026-12-11 — Donjons 11e : carte partagée plutôt qu'instanciée (le monde
+  persistant reste un seul monde ; les instances demanderaient de dupliquer cartes,
+  monstres et événements par groupe). Trésors personnels pour l'équité.
 - 2026-12-11 — JcJ 11b : par zones par défaut (le reste du monde reste sûr), avec un
   niveau minimal contre l'acharnement sur les débutants ; l'argent perdu revient au
   vainqueur plutôt que d'être détruit.

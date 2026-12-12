@@ -1,0 +1,9 @@
+{
+  "objets": [
+    {"id": "os", "nom": "Os", "icone": "🦴", "description": "Vieux et cassant.", "tags": ["materiau:os"], "pile_max": 30},
+    {"id": "poussiere_ame", "nom": "Poussière d'âme", "icone": "✨", "description": "Elle luit faiblement.", "tags": ["materiau:magique"], "pile_max": 30},
+    {"id": "epee_runique", "nom": "Épée runique", "icone": "🗡️", "description": "Des runes pâles courent sur la lame.", "tags": ["arme"], "emplacement": "main_droite", "bonus": {"force": 6}, "niveau": 5},
+    {"id": "amulette_liche", "nom": "Amulette de la Liche", "icone": "📿", "description": "Froide au toucher, elle aiguise l'esprit.", "tags": ["bijou"], "emplacement": "cou", "bonus": {"magie": 4, "mana_max": 15}, "niveau": 6},
+    {"id": "elixir", "nom": "Élixir de la crypte", "icone": "🧪", "description": "Rend beaucoup de vie.", "tags": ["potion"], "pile_max": 5, "utilisable": true, "consommable": true, "soin": 60}
+  ]
+}

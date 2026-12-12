@@ -40,11 +40,11 @@ automatiquement ; celles qu'on ne modifie pas gardent leur valeur par défaut.
 
 | Classe | Nom de l'objet | Propriétés | Rôle |
 |---|---|---|---|
-| `porte` | libre | `carte_cible`*, `point_cible`* | Mène au point nommé de la carte cible, dès qu'on marche dessus |
+| `porte` | libre | `carte_cible`*, `point_cible`*, `niveau_min` | Mène au point nommé de la carte cible, dès qu'on marche dessus `niveau_min` : niveau du personnage requis pour passer (entrée de donjon). |
 | `point` | **obligatoire, unique** | — | Arrivée d'une porte, point de départ… |
 | `zone` | **obligatoire, unique** | — | Zone nommée (place, quartier…) |
 | `obstacle` | libre | — | Cases infranchissables |
-| `coffre` | **obligatoire, unique** (identifiant) | `verrouille`, `cle`, `contenu` | Coffre que l'on ouvre pour prendre ou déposer des objets. `contenu` : contenu de départ, par exemple `base.pomme:3, base.pain`. Verrouillé : s'ouvre si le joueur a un objet portant le tag `cle` (par exemple `cle:maison`). |
+| `coffre` | **obligatoire, unique** (identifiant) | `verrouille`, `cle`, `contenu`, `personnel`, `reappro_heures` | Coffre que l'on ouvre pour prendre ou déposer des objets. `contenu` : contenu de départ, par exemple `base.pomme:3, base.pain`. Verrouillé : s'ouvre si le joueur a un objet portant le tag `cle` (par exemple `cle:maison`). `personnel` : chaque personnage a son propre exemplaire, rempli de `contenu`, et de nouveau toutes les `reappro_heures` heures de jeu (trésor de donjon). |
 | `apparition_pnj` | libre (nom du PNJ pour un notaire) | `pnj`*, `nombre`, `rayon` | Fait apparaître des PNJ. `pnj` = `notaire` : le notaire de la commune (un seul, au point exact), qui gère les actes de propriété et les baux. `pnj` = `module.id` (par exemple `habitants.bertrand`) : un **PNJ nommé** déclaré dans le `pnj.json` d'un module (un seul, au point exact ; son emploi du temps l'emmène vers des `point` et des `zone` de la même carte). |
 | `evenement` | libre (sert de libellé : « Examiner « panneau » ») | `declencheur` (action, contact, automatique), `script`*, `une_fois` | Lance l'événement `script` (voir [EVENEMENTS.md](EVENEMENTS.md)) |
 

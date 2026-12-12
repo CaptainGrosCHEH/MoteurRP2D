@@ -1,0 +1,7 @@
+{
+  "commandes": [
+    {"message": "Une plaque de bronze, mangée par le vert-de-gris : « Ici repose le mage Aldebert. Que nul ne trouble son sommeil. »", "nom": "Plaque"},
+    {"si": {"periode": "nuit"},
+     "alors": [{"message": "Un murmure glacé monte du fond de la crypte…"}]}
+  ]
+}

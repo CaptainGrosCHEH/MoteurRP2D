@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/bus"
+	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/clock"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/core"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/economy"
 	"github.com/CaptainGrosCHEH/MoteurRP2D/internal/ecs"
@@ -174,31 +175,46 @@ func (e *Engine) chestInReach(w *ecs.World, id ecs.EntityID, c *core.Conteneur) 
 
 // chestEntity retrouve (ou crée, avec son contenu de départ) l'entité d'un
 // coffre de carte.
-func (e *Engine) chestEntity(w *ecs.World, m *tilemap.Map, o *tilemap.Object) ecs.EntityID {
+// Un coffre « personnel » existe en un exemplaire par personnage (who),
+// rempli de son contenu, et de nouveau tous les « reappro_heures ».
+func (e *Engine) chestEntity(w *ecs.World, m *tilemap.Map, o *tilemap.Object, who ecs.EntityID) ecs.EntityID {
+	owner := ecs.EntityID(0)
+	if o.Bool("personnel") {
+		owner = who
+	}
 	var found ecs.EntityID
 	ecs.Each(w, func(id ecs.EntityID, c *core.Conteneur) {
-		if found == 0 && c.Carte == m.Name && c.Objet == o.ID {
+		if found == 0 && !c.Banque && c.Carte == m.Name && c.Objet == o.ID && c.Titulaire == owner {
 			found = id
 		}
 	})
+	start, _ := items.ParseList(o.Str("contenu")) // validé au chargement
 	if found != 0 {
+		c := ecs.Get[core.Conteneur](w, found)
+		if h := o.Int("reappro_heures"); owner != 0 && h > 0 && e.now-c.Rempli >= int64(h)*clock.MsPerHour {
+			e.fillChest(m, o, ecs.Get[core.Inventaire](w, found), start)
+			c.Rempli = e.now
+		}
 		return found
 	}
+	inv := items.NewInventory(max(e.chestSize, len(start)))
+	e.fillChest(m, o, &inv, start)
+	id := w.NewEntity()
+	ecs.Add(w, id, core.Conteneur{Carte: m.Name, Objet: o.ID, Nom: o.Name, Titulaire: owner, Rempli: e.now})
+	ecs.Add(w, id, inv)
+	return id
+}
+
+// fillChest ajoute le contenu de départ (ce qui tient).
+func (e *Engine) fillChest(m *tilemap.Map, o *tilemap.Object, inv *core.Inventaire, start []core.Pile) {
 	cat := e.catalog()
-	start, _ := items.ParseList(o.Str("contenu")) // validé au chargement
-	size := max(e.chestSize, len(start))
-	inv := items.NewInventory(size)
 	for _, pl := range start {
 		if !cat.Has(pl.Objet) {
 			e.log.Warn("coffre : objet inconnu ignoré", "carte", m.Name, "coffre", o.Name, "objet", pl.Objet)
 			continue
 		}
-		cat.Add(&inv, pl.Objet, pl.Quantite)
+		cat.Add(inv, pl.Objet, pl.Quantite)
 	}
-	id := w.NewEntity()
-	ecs.Add(w, id, core.Conteneur{Carte: m.Name, Objet: o.ID, Nom: o.Name})
-	ecs.Add(w, id, inv)
-	return id
 }
 
 // openChest ouvre un coffre (si le personnage a la clé quand il est
@@ -216,7 +232,8 @@ func (e *Engine) openChest(ctx *sim.Context, id ecs.EntityID, m *tilemap.Map, o 
 			return
 		}
 	}
-	p.container, p.lastContainer = e.chestEntity(w, m, o), ""
+	e.now = ctx.Clock.GameTimeMs()
+	p.container, p.lastContainer = e.chestEntity(w, m, o, id), ""
 	e.publish(ctx, EventChestOpen, bus.Data{"entite": uint64(id), "carte": m.Name, "coffre": o.Name})
 }
 

@@ -155,6 +155,9 @@ func (e *Engine) strike(ctx *sim.Context, id, to ecs.EntityID, raw float64, icon
 	}
 }
 
+// EventBossKilled : un boss est tombé {entite, monstre, carte}.
+const EventBossKilled = "boss_vaincu"
+
 // EventPvPWin : un personnage en a vaincu un autre {entite, vaincu}.
 const EventPvPWin = "victoire_jcj"
 
@@ -280,6 +283,15 @@ func (e *Engine) killMonster(ctx *sim.Context, killer, mid ecs.EntityID, m *core
 			msg = name + " est vaincu. Butin : " + joinFr(got[to]) + "."
 		}
 		e.notify(to, msg)
+	}
+	if def.Boss {
+		text := fmt.Sprintf("⚔️ Victoire ! %s tombe sous les coups de %s.", name, core.NameOf(w, killer))
+		for o, q := range e.players {
+			if op := ecs.Get[core.Position](w, o); op != nil && op.Carte == carte {
+				q.out.Send(protocol.Notification{Type: protocol.TypeNotification, Texte: text})
+			}
+		}
+		e.publish(ctx, EventBossKilled, bus.Data{"entite": uint64(killer), "monstre": espece, "carte": carte})
 	}
 	ctx.RequestSave()
 	exploit(ctx.World, killer, func(x *core.Exploits) { x.MonstresTues++ })

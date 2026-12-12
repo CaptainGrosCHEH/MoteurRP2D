@@ -1,0 +1,9 @@
+{
+  "id": "donjon",
+  "nom": "La Crypte",
+  "version": "1.0.0",
+  "description": "Un donjon sous le village : squelettes, chauves-souris, la Liche (boss) et un trésor personnel qui se remplit chaque jour.",
+  "requires": [],
+  "optional": [],
+  "reglages": {}
+}
