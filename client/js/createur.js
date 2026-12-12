@@ -11,14 +11,14 @@ const el = (tag, props = {}, ...enfants) => {
 
 const ICONES = {
   coffre: "📦", ressource: "🌳", evenement: "✨", apparition_pnj: "🧑", poste: "🛠️", point: "📍",
-  zone: "▭", obstacle: "⛔", zone_monstres: "🐺", porte: "🚪", propriete: "🏠",
+  zone: "▭", obstacle: "⛔", zone_monstres: "🐺", zone_jcj: "⚔️", porte: "🚪", propriete: "🏠",
 };
 const NOMS = {
   coffre: "Coffre", ressource: "Ressource", evenement: "Événement", apparition_pnj: "PNJ nommé", poste: "Poste de travail",
-  point: "Point nommé", zone: "Zone", obstacle: "Obstacle", zone_monstres: "Zone de monstres", porte: "Porte", propriete: "Propriété",
+  point: "Point nommé", zone: "Zone", obstacle: "Obstacle", zone_monstres: "Zone de monstres", zone_jcj: "Zone de combat (JcJ)", porte: "Porte", propriete: "Propriété",
 };
 // Taille par défaut d'un nouvel objet (cases).
-const TAILLES = { zone: [3, 3], zone_monstres: [4, 3] };
+const TAILLES = { zone: [3, 3], zone_monstres: [4, 3], zone_jcj: [6, 4] };
 
 export class Createur {
   constructor(scene, envoyer, $, message) {

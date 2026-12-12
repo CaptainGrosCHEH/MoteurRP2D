@@ -77,7 +77,13 @@ func (e *Engine) Cast(ctx *sim.Context, id ecs.EntityID, spellID string) {
 		return
 	}
 	var target ecs.EntityID
-	if s.Cible == items.TargetMonster && p.target != 0 && ecs.Has[core.Monstre](w, p.target) {
+	if s.Cible == items.TargetMonster && p.target != 0 && ecs.Has[core.Joueur](w, p.target) {
+		if ok, why := e.pvpAllowed(w, id, p.target); !ok {
+			e.notify(id, why)
+			return
+		}
+	}
+	if s.Cible == items.TargetMonster && p.target != 0 && (ecs.Has[core.Monstre](w, p.target) || ecs.Has[core.Joueur](w, p.target)) {
 		// La cible choisie, si elle est à portée.
 		tp := ecs.Get[core.Position](w, p.target)
 		if tp == nil || tp.Carte != pos.Carte || math.Hypot(tp.X-pos.X, tp.Y-pos.Y) > s.Range() {
@@ -108,24 +114,7 @@ func (e *Engine) Cast(ctx *sim.Context, id ecs.EntityID, spellID string) {
 	p.out.Send(protocol.SortLance{Type: protocol.TypeSortLance, Sort: s.ID, Recharge: s.Cooldown()})
 
 	if target != 0 {
-		m := ecs.Get[core.Monstre](w, target)
-		def := e.monsterDef(m.Espece)
-		defense := 0.0
-		if def != nil {
-			defense = float64(def.Defense)
-			if def.Attaque > 0 {
-				m.Cible = id
-			}
-		}
-		dmg := roll(float64(s.Degats)+e.Stats(w, id)[items.StatMagic], defense)
-		life := ecs.Get[core.Vie](w, target)
-		life.Points -= float64(dmg)
-		dead := life.Points <= 0
-		e.broadcast(w, pos.Carte, protocol.Combat{Type: protocol.TypeCombat, Source: uint64(id), Cible: uint64(target),
-			Degats: dmg, Mort: dead, Icone: s.Icone})
-		if dead {
-			e.killMonster(ctx, id, target, m, def)
-		}
+		e.strike(ctx, id, target, float64(s.Degats)+e.Stats(w, id)[items.StatMagic], s.Icone)
 	} else {
 		healed := 0
 		if s.Soin > 0 {

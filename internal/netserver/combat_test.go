@@ -138,7 +138,9 @@ func TestCombat(t *testing.T) {
 	h.mu.Lock()
 	ecs.Get[core.Vie](h.world, ecs.EntityID(me)).Points = 3
 	h.mu.Unlock()
-	c.walkTo(me, 30, 23)
+	c.walkTo(me, 30, 20)
+	// On s'approche sans attendre d'arriver : le loup peut frapper en chemin.
+	c.send(protocol.ClientMessage{Type: protocol.TypeDeplacer, X: 30, Y: 23})
 	c.notification("Vaincu par Loup")
 	c.waitEtat(func(ents []any) bool { e := find(ents, me); return e["x"] == 20.5 && e["y"] == 15.5 })
 	h.mu.Lock()

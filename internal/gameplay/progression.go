@@ -123,7 +123,7 @@ func (e *Engine) SetTarget(ctx *sim.Context, id ecs.EntityID, target string) {
 	w := ctx.World
 	if tid != 0 {
 		pos, tp := ecs.Get[core.Position](w, id), ecs.Get[core.Position](w, tid)
-		if !e.targetable(w, tid) || pos == nil || tp == nil || tp.Carte != pos.Carte {
+		if tid == id || !e.targetable(w, tid) || pos == nil || tp == nil || tp.Carte != pos.Carte {
 			tid = 0
 		}
 	}
@@ -131,9 +131,10 @@ func (e *Engine) SetTarget(ctx *sim.Context, id ecs.EntityID, target string) {
 	p.out.Send(protocol.Cible{Type: protocol.TypeCible, Entite: uint64(tid)})
 }
 
-// targetable : ce qu'on peut prendre pour cible (les monstres).
+// targetable : ce qu'on peut prendre pour cible (monstres, personnages
+// connectés : on ne les attaque que si le combat entre joueurs le permet).
 func (e *Engine) targetable(w *ecs.World, id ecs.EntityID) bool {
-	return ecs.Has[core.Monstre](w, id)
+	return ecs.Has[core.Monstre](w, id) || (ecs.Has[core.Joueur](w, id) && e.players[id] != nil)
 }
 
 // targetTick : la cible tombée ou partie sur une autre carte est oubliée.

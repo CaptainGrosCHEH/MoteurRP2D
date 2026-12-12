@@ -282,9 +282,19 @@
             ]
         },
         {
-            "color": "#ff6a5acd",
+            "color": "#ffe0115f",
             "drawFill": true,
             "id": 13,
+            "name": "zone_jcj",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff6a5acd",
+            "drawFill": true,
+            "id": 14,
             "members": [
                 {
                     "name": "tag",

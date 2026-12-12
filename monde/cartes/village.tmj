@@ -3433,6 +3433,17 @@
        "value": "habitants.minou"
       }
      ]
+    },
+    {
+     "id": 39,
+     "height": 128,
+     "name": "Arène",
+     "rotation": 0,
+     "type": "zone_jcj",
+     "visible": true,
+     "width": 192,
+     "x": 64,
+     "y": 704
     }
    ],
    "opacity": 1,
@@ -3443,7 +3454,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 39,
+ "nextobjectid": 40,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

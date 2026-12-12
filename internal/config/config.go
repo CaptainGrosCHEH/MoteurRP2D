@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -100,6 +101,10 @@ type Societe struct {
 	CanalMonde   bool    `json:"canal_monde"`   // canal « monde » (tout le serveur) ouvert
 	TailleGroupe int     `json:"taille_groupe"` // membres au plus dans un groupe
 	CoutGuilde   int     `json:"cout_guilde"`   // prix de fondation d'une guilde
+	// PartageButin : « hasard » (chaque objet du butin va à un membre du
+	// groupe proche, tiré au sort) ou « vainqueur » (tout à celui qui abat).
+	PartageButin string  `json:"partage_butin"`
+	RayonPartage float64 `json:"rayon_partage"` // cases : membres du groupe qui partagent
 }
 
 // API : API publique en lecture seule (statut, joueurs, guildes,
@@ -143,6 +148,14 @@ type Combat struct {
 	// Carte et point où l'on se réveille (vides : point de départ).
 	CarteReapparition string `json:"carte_reapparition"`
 	PointReapparition string `json:"point_reapparition"`
+	// JcJ : combat entre joueurs — « zones » (dans les zones_jcj des
+	// cartes), « partout » ou « jamais ».
+	JcJ string `json:"jcj"`
+	// JcJNiveauMin : niveau en dessous duquel on ne peut ni attaquer ni
+	// être attaqué par un joueur.
+	JcJNiveauMin int `json:"jcj_niveau_min"`
+	// JcJGuilde : les membres d'une même guilde peuvent se battre.
+	JcJGuilde bool `json:"jcj_guilde"`
 }
 
 // Economie : monnaie.
@@ -228,8 +241,8 @@ func Default() Config {
 		Admin:       Admin{Adresse: "127.0.0.1:8081"},
 		Progression: Progression{XPBase: 20, Facteur: 1.4, NiveauMax: 30, BonusNiveau: map[string]float64{"vie_max": 5, "force": 1, "mana_max": 3, "magie": 0.5, "defense": 0.3}},
 		API:         API{Active: true, NomServeur: "MoteurRP2D", RafraichirS: 10, ListeJoueurs: true, TailleClassements: 10, Origines: "*"},
-		Societe:     Societe{RayonLocal: 12, CanalMonde: true, TailleGroupe: 6, CoutGuilde: 100},
-		Combat:      Combat{RechargeAttaqueS: 1, DegatsBase: 3, PerteArgentPct: 10},
+		Societe:     Societe{RayonLocal: 12, CanalMonde: true, TailleGroupe: 6, CoutGuilde: 100, PartageButin: "hasard", RayonPartage: 20},
+		Combat:      Combat{RechargeAttaqueS: 1, DegatsBase: 3, PerteArgentPct: 10, JcJ: "zones", JcJNiveauMin: 3},
 		Personnages: Personnages{Caracteristiques: map[string]float64{
 			"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0,
 			"mana_max": 50, "mana_regen": 60, "magie": 0,
@@ -367,6 +380,12 @@ func (c Config) Validate() error {
 	}
 	if c.Progression.XPBase < 1 || c.Progression.Facteur < 1 || c.Progression.NiveauMax < 1 || c.Progression.NiveauMax > 200 {
 		return errors.New("progression : xp_base au moins 1, facteur au moins 1, niveau_max entre 1 et 200")
+	}
+	if !slices.Contains([]string{"zones", "partout", "jamais"}, c.Combat.JcJ) {
+		return errors.New("combat.jcj : zones, partout ou jamais")
+	}
+	if !slices.Contains([]string{"hasard", "vainqueur"}, c.Societe.PartageButin) || c.Societe.RayonPartage < 0 {
+		return errors.New("societe.partage_butin : hasard ou vainqueur ; rayon_partage positif")
 	}
 	if c.API.RafraichirS < 1 || c.API.TailleClassements < 1 || c.API.TailleClassements > 100 {
 		return errors.New("api_publique : rafraichir_s au moins 1, taille_classements entre 1 et 100")

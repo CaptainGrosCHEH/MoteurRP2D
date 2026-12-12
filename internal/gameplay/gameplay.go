@@ -104,7 +104,8 @@ type player struct {
 	lastCharacter string
 	lastResources string
 	attackWait    float64            // secondes avant de pouvoir frapper de nouveau
-	target        ecs.EntityID       // cible choisie (monstre)
+	target        ecs.EntityID       // cible choisie (monstre ou personnage)
+	inPvP         bool               // dans une zone de combat entre joueurs
 	spellWait     map[string]float64 // secondes avant de relancer chaque sort
 	lastTrade     string
 	chatTokens    float64
@@ -124,7 +125,7 @@ func New(atlas *tilemap.Atlas, lib *events.Library, log *slog.Logger) *Engine {
 	return &Engine{atlas: atlas, lib: lib, log: log, players: map[ecs.EntityID]*player{}, respawns: map[zoneKey][]int64{},
 		bagSize: DefaultBagSize, chestSize: DefaultChestSize, placement: DefaultPlacementRules, viaNotary: true,
 		combat:  CombatRules{Cooldown: 1, BaseDmg: 3, LossPct: 10},
-		society: SocietyRules{LocalRange: 12, World: true, GroupMax: 6, GuildCost: 100}, progression: DefaultProgression}
+		society: SocietyRules{LocalRange: 12, World: true, GroupMax: 6, GuildCost: 100, LootShare: "hasard", ShareRange: 20}, progression: DefaultProgression}
 }
 
 // SetBus relie le moteur au bus d'événements (joueur_entre, joueur_sort,
@@ -599,6 +600,7 @@ func (e *Engine) System() sim.System {
 			e.sendResources(w, p, pos.Carte)
 			e.creatorTick(w, id, p, pos.Carte)
 			e.targetTick(w, id, p, pos.Carte)
+			e.pvpTick(w, id, p)
 			e.sendShop(w, id, p)
 			e.sendGroup(w, id, p)
 			e.sendGuild(w, id, p)

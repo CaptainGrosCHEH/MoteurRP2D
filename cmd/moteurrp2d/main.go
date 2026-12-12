@@ -275,7 +275,8 @@ func serve(cfg config.Config, log *slog.Logger) error {
 		respawn = events.Destination{Carte: cfg.Cartes.CarteDepart, Point: cfg.Cartes.PointDepart}
 	}
 	game.SetSociety(gameplay.SocietyRules{LocalRange: cfg.Societe.RayonLocal, World: cfg.Societe.CanalMonde,
-		GroupMax: cfg.Societe.TailleGroupe, GuildCost: cfg.Societe.CoutGuilde})
+		GroupMax: cfg.Societe.TailleGroupe, GuildCost: cfg.Societe.CoutGuilde,
+		LootShare: cfg.Societe.PartageButin, ShareRange: cfg.Societe.RayonPartage})
 	if m, ok := atlas.Get(respawn.Carte); !ok {
 		return fmt.Errorf("combat : carte de réapparition %q introuvable", respawn.Carte)
 	} else if _, ok := m.Point(respawn.Point); !ok {
@@ -284,7 +285,8 @@ func serve(cfg config.Config, log *slog.Logger) error {
 	game.SetProgression(gameplay.Progression{Base: cfg.Progression.XPBase, Factor: cfg.Progression.Facteur,
 		Max: cfg.Progression.NiveauMax, Bonus: cfg.Progression.BonusNiveau})
 	game.SetCombat(gameplay.CombatRules{Cooldown: cfg.Combat.RechargeAttaqueS, BaseDmg: cfg.Combat.DegatsBase,
-		LossPct: cfg.Combat.PerteArgentPct, Respawn: respawn})
+		LossPct: cfg.Combat.PerteArgentPct, Respawn: respawn,
+		PvP: cfg.Combat.JcJ, PvPMinLevel: cfg.Combat.JcJNiveauMin, PvPGuild: cfg.Combat.JcJGuilde})
 	mods.SetLedger(ledger)
 	if fresh {
 		clockState.GameTimeMs = int64(cfg.Monde.HeureDepart * float64(clock.MsPerHour))

@@ -26,9 +26,24 @@
   },
   "modules": {
     "dossier": "modules",
-    "actifs": ["base", "accueil", "cloches", "artisanat", "ferme", "alchimie", "equipement", "bestiaire", "magie", "commerce", "habitants"],
+    "actifs": [
+      "base",
+      "accueil",
+      "cloches",
+      "artisanat",
+      "ferme",
+      "alchimie",
+      "equipement",
+      "bestiaire",
+      "magie",
+      "commerce",
+      "habitants"
+    ],
     "reglages": {
-      "cloches": {"heure_debut": 7, "heure_fin": 21}
+      "cloches": {
+        "heure_debut": 7,
+        "heure_fin": 21
+      }
     }
   },
   "inventaires": {
@@ -39,7 +54,16 @@
     "argent_depart": 200
   },
   "personnages": {
-    "caracteristiques": {"vie_max": 100, "vitesse": 1, "force": 0, "defense": 0, "recolte": 0, "mana_max": 50, "mana_regen": 60, "magie": 0}
+    "caracteristiques": {
+      "vie_max": 100,
+      "vitesse": 1,
+      "force": 0,
+      "defense": 0,
+      "recolte": 0,
+      "mana_max": 50,
+      "mana_regen": 60,
+      "magie": 0
+    }
   },
   "administration": {
     "adresse": "127.0.0.1:8081"
@@ -48,7 +72,13 @@
     "xp_base": 20,
     "facteur": 1.4,
     "niveau_max": 30,
-    "bonus_niveau": {"vie_max": 5, "force": 1, "mana_max": 3, "magie": 0.5, "defense": 0.3}
+    "bonus_niveau": {
+      "vie_max": 5,
+      "force": 1,
+      "mana_max": 3,
+      "magie": 0.5,
+      "defense": 0.3
+    }
   },
   "api_publique": {
     "active": true,
@@ -63,21 +93,38 @@
     "rayon_local": 12,
     "canal_monde": true,
     "taille_groupe": 6,
-    "cout_guilde": 100
+    "cout_guilde": 100,
+    "partage_butin": "hasard",
+    "rayon_partage": 20
   },
   "combat": {
     "recharge_attaque_s": 1,
     "degats_base": 3,
     "perte_argent_pct": 10,
     "carte_reapparition": "",
-    "point_reapparition": ""
+    "point_reapparition": "",
+    "jcj": "zones",
+    "jcj_niveau_min": 3,
+    "jcj_guilde": false
   },
   "proprietes": {
     "via_notaire": true,
     "tags_autorises": {
-      "maison": ["meuble", "decoration"],
-      "terrain_agricole": ["agricole", "cloture", "decoration"],
-      "terrain_constructible": ["construction", "cloture", "decoration", "meuble"]
+      "maison": [
+        "meuble",
+        "decoration"
+      ],
+      "terrain_agricole": [
+        "agricole",
+        "cloture",
+        "decoration"
+      ],
+      "terrain_constructible": [
+        "construction",
+        "cloture",
+        "decoration",
+        "meuble"
+      ]
     }
   },
   "persistance": {
