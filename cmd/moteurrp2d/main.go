@@ -69,7 +69,7 @@ func run(args []string, out io.Writer) error {
 	listTx := fs.Int("transactions", 0, "afficher les N dernières transactions monétaires et quitter")
 	projectPath := fs.String("projet-tiled", "", "écrire le fichier projet Tiled à ce chemin et quitter")
 	showVersion := fs.Bool("version", false, "afficher la version et quitter")
-	setRole := fs.String("role", "", "donner un rôle à un compte existant, par exemple -role \"Aldric=admin\" (joueur, moderateur, admin), et quitter")
+	setRole := fs.String("role", "", "donner un rôle à un compte existant, par exemple -role \"Aldric=admin\" (joueur, createur, moderateur, admin), et quitter")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -705,7 +705,7 @@ func applyRole(cfg config.Config, arg string, out io.Writer) error {
 	name, role, ok := strings.Cut(arg, "=")
 	name, role = strings.TrimSpace(name), strings.TrimSpace(role)
 	if !ok || !accounts.ValidRole(role) {
-		return errors.New(`-role attend « Nom=role », avec role parmi joueur, moderateur, admin`)
+		return errors.New(`-role attend « Nom=role », avec role parmi joueur, createur, moderateur, admin`)
 	}
 	store, err := sqlitestore.Open(cfg.Persistance.Chemin)
 	if err != nil {

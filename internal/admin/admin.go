@@ -506,7 +506,7 @@ func (s *Server) accountAction(_ http.ResponseWriter, r *http.Request, who *sess
 			return nil, bad("réservé aux administrateurs")
 		}
 		if !accounts.ValidRole(req.Role) {
-			return nil, bad("rôle inconnu (joueur, moderateur, admin)")
+			return nil, bad("rôle inconnu (joueur, createur, moderateur, admin)")
 		}
 		if err := s.opt.Store.SetRole(r.Context(), key, req.Role); err != nil {
 			return nil, err

@@ -177,7 +177,7 @@ const ONGLETS = {
         }
         if (moi.role === "admin") {
           bouton("Rôle", async () => {
-            const v = await demander(`Rôle de ${c.nom}`, [{ nom: "role", libelle: "Rôle", options: ["joueur", "moderateur", "admin"], valeur: c.role }]);
+            const v = await demander(`Rôle de ${c.nom}`, [{ nom: "role", libelle: "Rôle", options: ["joueur", "createur", "moderateur", "admin"], valeur: c.role }]);
             if (v) agir("POST", `/api/comptes/${encodeURIComponent(c.nom)}/role`, v);
           });
         }

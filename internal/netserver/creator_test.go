@@ -58,23 +58,23 @@ func TestCreatorMode(t *testing.T) {
 	h := newHarnessIn(t, dir, "base", "artisanat", "bestiaire", "habitants")
 	c, me := h.play("Arthur", "excalibur", "Arthur")
 
-	// Réservé aux administrateurs.
+	// Réservé aux créateurs (et aux administrateurs).
 	c.send(protocol.ClientMessage{Type: protocol.TypeCreateur, Createur: &protocol.Createur{Op: "ouvrir"}})
-	c.notification("réservé aux administrateurs")
+	c.notification("réservé aux créateurs")
 	h.mu.Lock()
-	h.net.SetAccountRole("arthur", "admin")
+	h.net.SetAccountRole("arthur", "createur")
 	h.mu.Unlock()
 
 	st := c.creator(protocol.Createur{Op: "ouvrir"})
-	if st["actif"] != true || st["carte"] != "village" || len(st["classes"].([]any)) != 11 || objectNamed(st, "coffre_place") == nil {
+	if st["actif"] != true || st["carte"] != "village" || len(st["classes"].([]any)) != 13 || objectNamed(st, "coffre_place") == nil {
 		t.Fatalf("%v", st["classes"])
 	}
 	if sug := st["suggestions"].(map[string]any); len(sug["monstres"].([]any)) == 0 || len(sug["evenements"].([]any)) == 0 {
 		t.Fatalf("%v", sug)
 	}
 	porte := objectNamed(st, "porte maison")
-	if porte["modifiable"] != false {
-		t.Fatalf("les portes restent dans Tiled : %v", porte)
+	if porte["modifiable"] != true {
+		t.Fatalf("les portes se modifient en jeu : %v", porte)
 	}
 
 	// Poser un pommier (ressource) : la carte est rechargée, on peut récolter.
@@ -108,7 +108,13 @@ func TestCreatorMode(t *testing.T) {
 		{Op: "ajouter", Classe: "apparition_pnj", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"pnj": "villageois"}},
 		{Op: "ajouter", Classe: "ressource", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"produit": "base.licorne"}},
 		{Op: "ajouter", Classe: "coffre", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"verrouille": true}},
-		{Op: "supprimer", Objet: int(porte["id"].(float64))},
+		{Op: "ajouter", Classe: "porte", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"carte_cible": "nulle_part", "point_cible": "x"}},
+		{Op: "ajouter", Classe: "porte", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"carte_cible": "crypte", "point_cible": "inexistant"}},
+		{Op: "ajouter", Classe: "porte", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"carte_cible": "crypte", "point_cible": "entree", "permis": "x.y"}},
+		{Op: "ajouter", Classe: "propriete", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"type": "maison"}},
+		{Op: "ajouter", Classe: "propriete", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"type": "chateau"}},
+		{Op: "ajouter", Classe: "propriete", Nom: "x", X: 2, Y: 2, Proprietes: map[string]any{"prix": -5.0}},
+		{Op: "supprimer", Objet: int(objectNamed(st, "sortie_maison")["id"].(float64))}, // arrivée de la porte de la maison
 	} {
 		if st := c.creator(bad); st["erreur"] == nil {
 			t.Errorf("accepté à tort : %+v", bad)
@@ -116,6 +122,61 @@ func TestCreatorMode(t *testing.T) {
 	}
 	if after, _ := os.ReadFile(file); string(after) != string(before) {
 		t.Fatal("un refus a modifié la carte")
+	}
+
+	// Une porte posée en jeu mène à la crypte.
+	st = c.creator(protocol.Createur{Op: "ajouter", Classe: "porte", Nom: "Soupirail", X: 24, Y: 22,
+		Proprietes: map[string]any{"carte_cible": "crypte", "point_cible": "entree"}})
+	if st["erreur"] != nil {
+		t.Fatal(st["erreur"])
+	}
+	// Un bien posé en jeu est à vendre aussitôt ; son prix suit la carte.
+	titre := func(name string) *core.Titre {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		var t *core.Titre
+		ecs.Each2(h.world, func(_ ecs.EntityID, p *core.Propriete, ti *core.Titre) {
+			if p.Nom == name {
+				t = ti
+			}
+		})
+		return t
+	}
+	st = c.creator(protocol.Createur{Op: "ajouter", Classe: "propriete", Nom: "Lopin du créateur", X: 30, Y: 22, W: 2, H: 2,
+		Proprietes: map[string]any{"type": "terrain_constructible", "prix": 50.0}})
+	if st["erreur"] != nil {
+		t.Fatal(st["erreur"])
+	}
+	lopin := objectNamed(st, "Lopin du créateur")
+	if ti := titre("Lopin du créateur"); ti == nil || ti.Prix != 50 {
+		t.Fatalf("%+v", ti)
+	}
+	st = c.creator(protocol.Createur{Op: "modifier", Objet: int(lopin["id"].(float64)), Nom: "Lopin du créateur", X: 30, Y: 22, W: 2, H: 2,
+		Proprietes: map[string]any{"type": "terrain_constructible", "prix": 60.0, "loyer": 3.0}})
+	if ti := titre("Lopin du créateur"); st["erreur"] != nil || ti.Prix != 60 || ti.Loyer != 3 {
+		t.Fatalf("%v %+v", st["erreur"], ti)
+	}
+	// Un bien vendu ne se supprime pas ; un bien de la commune, si.
+	h.mu.Lock()
+	var champ *tilemap.Object
+	m, _ := h.atlasMap("village")
+	for _, o := range m.Objects {
+		if o.Name == "Champ de l'est" {
+			champ = o
+		}
+	}
+	ecs.Each2(h.world, func(_ ecs.EntityID, p *core.Propriete, ti *core.Titre) {
+		if p.Nom == "Champ de l'est" {
+			ti.Proprietaire = ecs.EntityID(me)
+		}
+	})
+	h.mu.Unlock()
+	if st := c.creator(protocol.Createur{Op: "supprimer", Objet: champ.ID}); st["erreur"] == nil || !strings.Contains(st["erreur"].(string), "Arthur") {
+		t.Fatalf("%v", st["erreur"])
+	}
+	st = c.creator(protocol.Createur{Op: "supprimer", Objet: int(lopin["id"].(float64))})
+	if st["erreur"] != nil || titre("Lopin du créateur") != nil {
+		t.Fatalf("%v", st["erreur"])
 	}
 
 	// Zone de monstres : les lapins apparaissent ; zone supprimée : ils partent.
@@ -187,7 +248,7 @@ func TestCreatorMode(t *testing.T) {
 		t.Fatalf("%v", tu)
 	}
 	h.mu.Lock()
-	m, _ := h.atlasMap("village")
+	m, _ = h.atlasMap("village")
 	blocked := !m.Walkable(tilemap.Cell{X: 30, Y: 20})
 	h.mu.Unlock()
 	if !blocked {

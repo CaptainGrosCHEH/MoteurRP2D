@@ -224,7 +224,7 @@ $("ecran-connexion").addEventListener("submit", (ev) => {
   c.on("bienvenue", (msg) => {
     moi = msg;
     // Mode créateur : bouton pour les administrateurs seulement.
-    $("menu").querySelector('[data-action="createur"]').hidden = msg.role !== "admin";
+    $("menu").querySelector('[data-action="createur"]').hidden = msg.role !== "admin" && msg.role !== "createur";
     createur.recevoir({ actif: false });
     $("hud-nom").textContent = msg.nom;
     scene.setConnexion(c);
@@ -755,7 +755,7 @@ function executer(action) {
       ouvrirPanneau(action);
       break;
     case "createur":
-      if (moi?.role === "admin") createur.basculer();
+      if (moi?.role === "admin" || moi?.role === "createur") createur.basculer();
       break;
     case "carte":
       scene.basculerMiniCarte();

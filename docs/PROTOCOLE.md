@@ -67,7 +67,7 @@ Les noms de comptes et de personnages ne tiennent pas compte de la casse (« Ald
 | type | champs |
 |---|---|
 | `compte` | `version_protocole`, `compte`, `nouveau` (compte créé à l'instant), `personnages` [{`id`, `nom`, `carte`}], `max` |
-| `bienvenue` | `entite` (mon personnage), `nom`, `role` (joueur, moderateur, admin) |
+| `bienvenue` | `entite` (mon personnage), `nom`, `role` (joueur, createur, moderateur, admin) |
 | `carte` | `nom`, `url` (carte au format Tiled JSON, tilesets intégrés, images sous `/monde/…`) |
 | `etat` | `tick`, `heure` {`jour`, `heure`, `minute`, `periode`, `lumiere` 0→1, `saison`, `meteo`}, `entites` [{`id`, `nom`, `sprite`, `variante`, `x`, `y`, `joueur`, `vie` (en %, seulement si blessé), `guilde` (nom), `niveau` (personnage, ou monstre au niveau connu)}] |
 | `cible` | `entite` : cible choisie (0 : aucune — refusée, tombée ou partie) |

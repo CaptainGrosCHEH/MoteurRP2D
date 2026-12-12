@@ -417,7 +417,7 @@ export class Createur {
     form.append(el("h3", { textContent: `${ICONES[b.classe] ?? ""} ${b.nouveau ? "Nouveau : " : ""}${NOMS[b.classe] ?? b.classe}${b.nouveau ? "" : ` #${b.id}`}` }));
     if (c?.aide) form.append(el("p", { className: "createur-aide", textContent: c.aide }));
     if (!b.modifiable || !c) {
-      form.append(el("p", { className: "createur-aide", textContent: "Cet objet se modifie dans Tiled (portes et propriétés sont liées à d'autres cartes et aux actes)." }));
+      form.append(el("p", { className: "createur-aide", textContent: "Cet objet se modifie dans Tiled." }));
       for (const [k, v] of Object.entries(b.proprietes)) form.append(el("div", { className: "createur-discret", textContent: `${k} : ${v}` }));
       form.append(this.boutons([["Retour", () => this.annuler(), "secondaire"]]));
       return form;
@@ -462,7 +462,19 @@ export class Createur {
         champ.oninput = () => { b.proprietes[m.nom] = Number(champ.value) || 0; };
       } else {
         champ = el("input", { value: v ?? "", required: !!m.obligatoire });
-        if (m.suggestions && this.suggestions[m.suggestions]?.length) {
+        if (m.suggestions === "points") {
+          // Points de la carte cible (celle choisie dans le formulaire).
+          const relier = () => {
+            const carte = b.proprietes.carte_cible || this.etat?.carte;
+            const id = `createur-sugg-points-${carte}`;
+            if (!document.getElementById(id)) {
+              document.body.append(el("datalist", { id }, ...(this.suggestions[`points/${carte}`] ?? []).map((s) => el("option", { value: s }))));
+            }
+            champ.setAttribute("list", id);
+          };
+          champ.onfocus = relier;
+          relier();
+        } else if (m.suggestions && this.suggestions[m.suggestions]?.length) {
           const id = `createur-sugg-${m.suggestions}`;
           champ.setAttribute("list", id);
           if (!document.getElementById(id)) {

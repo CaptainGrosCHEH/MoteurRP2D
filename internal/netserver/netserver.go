@@ -417,7 +417,7 @@ func (s *Server) login(ctx context.Context, sess *session) bool {
 	if acc, err := s.accounts.Account(lctx, name); err == nil && acc != nil && acc.Role != "" {
 		sess.role = acc.Role
 	}
-	if sess.role == accounts.RoleAdmin {
+	if accounts.CanCreate(sess.role) {
 		sess.conn.SetReadLimit(maxAdminMessage)
 	}
 	sess.log = sess.log.With("compte", name)
